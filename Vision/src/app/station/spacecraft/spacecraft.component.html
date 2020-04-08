@@ -1,0 +1,18 @@
+<h1>
+    <mat-icon fontSet="fas" fontIcon="fa-satellite-dish"></mat-icon>
+    {{sid}}
+    <mat-icon>keyboard_arrow_right</mat-icon>
+    <mat-icon fontSet="fas" fontIcon="fa-satellite"></mat-icon>
+    {{scid}}
+</h1>
+<img class="spacecraft" src="/assets/{{spacecraft.image ? 'spacecraft.image' : 'default.jpg'}}">
+<div class="chart-container mat-card">
+    <canvas id="chart" class="chart" baseChart width="400" height="400"
+        [datasets]="chartData"
+        [options]="chartOptions"
+        [colors]="lineChartColors"
+        [legend]="chartLegend"
+        [chartType]="chartType"
+        [plugins]="chartPlugins">
+    </canvas>
+</div>

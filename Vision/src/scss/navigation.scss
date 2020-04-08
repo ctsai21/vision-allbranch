@@ -1,0 +1,24 @@
+/**
+ * Navigation styles
+ * =================
+ * See navigation.theme for theming of navigation elements
+ */
+
+#nav-main {
+  .mat-drawer-content.mat-sidenav-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mat-drawer-inner-container {
+    display: flex;
+    flex-direction: column;
+    app-nav-menu {
+      flex-grow: 1;
+    }
+  }
+
+  .mat-list-base .mat-list-item .mat-list-item-content {
+    padding: 0 8px;
+  }
+}

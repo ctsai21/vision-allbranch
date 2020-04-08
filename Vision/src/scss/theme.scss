@@ -1,0 +1,82 @@
+/**
+ * Angular Material Theming
+ */
+
+@import '~@angular/material/theming';
+@import './themes/dark';
+@import './themes/light';
+
+@include mat-core();
+
+$typeography-config: mat-typography-config();
+
+// Light theme by default
+@include angular-material-theme($light-theme);
+
+// Dark theme generic override
+.dark-theme {
+  @include angular-material-theme($dark-theme);
+}
+
+// Overrides
+.mat-card-header-text {
+  line-height: normal;
+}
+
+// @TODO: change to use color from theme palette
+.mat-snack-bar-container.error {
+  background-color: crimson;
+  .mat-simple-snackbar {
+    &>span {
+      white-space: pre-wrap;
+    }
+  }
+  &.transaction-failed {
+    .mat-simple-snackbar {
+      &>span::before {
+        content: "Transaction failed";
+        font-weight: bold;
+        display: block;
+      }
+    }
+  }
+}
+
+.main-content {
+  h1 {
+    .fas.icon,
+    mat-icon[fontset="fa"],
+    mat-icon[fontset="fas"] {
+      color: $light-disabled-icon-color;
+    }
+  }
+}
+
+$default-accent-hue: 'A400';
+// Theme custom components
+@import './navigation.theme';
+@import './chart.theme';
+@include nav-typography($typeography-config);
+@include nav-theme($light-theme);
+@include chart-theme($light-theme);
+
+// Dark theme custom components override
+.dark-theme {
+  @include nav-theme($dark-theme);
+  @include chart-theme($dark-theme);
+
+  .mat-dialog-container {
+    background: #1e2226;
+    color: #b4bec8;
+  }
+
+  .main-content {
+    h1 {
+      .fas.icon,
+      mat-icon[fontset="fa"],
+      mat-icon[fontset="fas"] {
+        color: $dark-disabled-icon-color;
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+/**
+ * Define app-wide style variables here.
+ */
+
+
+// Typography
+$logo-font-stack: Roboto, "Helvetica Neue", sans-serif;
+$logo-weight: 500;
+$display-font-stack: "Roboto Condensed", Robot, "Helvetica Neue", sans-serif;
+$display-font-weight: 300; 
+$font-stack: Roboto, "Helvetica Neue", sans-serif;
+$vertical-spacing: 0.5rem;
+
+// Sidenav
+$sidenav-margin-left: 1.45rem;
+
+// Main Content
+$margin-top:        2rem;
+$margin-left:       1.5rem;
+
+// Controls
+$disabled-opacity:  0.5;
+
+// General layout
+$vertical-gutter:   1rem;
+$horizontal-gutter: 1rem;
+
+// Indicator colors
+$finished-color:    rgba(64,255,228,0.25);
+$suspended-color:   rgba(128,128,128,0.1);
+$error-color:       rgba(255,64,128,0.5);
+$warning-color:     rgba(255, 220, 64, 0.5);

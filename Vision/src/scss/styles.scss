@@ -1,0 +1,110 @@
+/**
+ * Global styles
+ */
+
+$material-icons-font-path: '~material-icons/iconfont/';
+@import '~material-icons/iconfont/material-icons';
+@import '~@fortawesome/fontawesome-free/css/all.css';
+
+@import './theme';
+@import './chart';
+
+// Utilities and configs
+@import './variables';
+@import './mixins';
+
+// Layout
+html, body, app-root, mat-sidenav-container {
+  height: 100%;
+  margin: 0;
+}
+
+// Cards
+.card {
+  .mat-card-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mat-card-actions .mat-button:last-child {
+    margin-right: 0;
+  }
+}
+
+// Forms
+button[disabled] {
+  @include disabled-button();
+}
+
+// mat-list dictionary list
+.definitions .mat-list-item-content .mat-list-text .mat-line {
+  font-family: $font-stack;
+  display: flex;
+  flex-direction: row;
+  .label {
+    font-weight: 400;
+    margin-right: 2em;
+  }
+  .value {
+    font-weight: 100;
+    flex-grow: 1;
+  }
+}
+
+// spacer
+.spacer {
+  @include spacer();
+}
+
+// Typography
+h1, h2, h3, h4, h5, h6, .page-title {
+  font-family: $display-font-stack;
+  font-weight: $display-font-weight;
+}
+
+// Main toolbar
+.main-toolbar {
+  @include main-toolbar();
+}
+
+// Main content
+.main-content {
+  display: block;
+  flex-grow: 1;
+  padding: 2rem;
+  h1 {
+    mat-icon,
+    .fas.icon {
+      vertical-align: middle;
+      line-height: 80%;
+    }
+    mat-icon[fontset="fa"],
+    mat-icon[fontset="fas"] {
+      line-height: 100%;
+    }
+    .fas.icon,
+    mat-icon[fontset="fa"],
+    mat-icon[fontset="fas"] {
+      font-size: 80%;
+      margin-left: 0.4em;
+      margin-right: 0.1em;
+      &:first-child {
+        margin-left: 0;
+      }
+    }
+  }
+}
+
+// Tabs
+.mat-tab-header {
+  margin-bottom: $vertical-gutter;
+}
+
+// Tables
+table {
+  label.mat-checkbox-layout {
+    margin-bottom: 0;
+  }
+}
+
+@import './navigation';

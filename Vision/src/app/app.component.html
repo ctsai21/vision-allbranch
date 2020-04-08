@@ -1,0 +1,30 @@
+<mat-sidenav-container>
+  <mat-sidenav #sidenav id="nav-main" class="mat-elevation-z2" [mode]="'side'" fixedInViewport="true" [(opened)]="opened">
+    <app-nav-menu></app-nav-menu>
+    <mat-toolbar id="sidenav-header">
+      <button mat-icon-button aria-label="Collapse side nav" (click)="closeSidenav()">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+    </mat-toolbar>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="header-toolbar">
+      <button mat-icon-button aria-label="Open side nav" (click)="toggleSidenav()">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <span>Vision</span>
+      <section id="version">
+        <span class="version">{{version.version}}</span>
+      </section>
+      <span class="spacer"></span>
+      <div class="theme-toggle">
+        <mat-icon class="toggle-icon toggle-left">brightness_5</mat-icon>
+        <mat-slide-toggle color="accent" [(ngModel)]="useDarkTheme" (change)="toggleTheme()">
+        </mat-slide-toggle>
+        <mat-icon class="toggle-icon toggle-right">brightness_3</mat-icon>
+      </div>
+    </mat-toolbar>
+    <router-outlet></router-outlet>
+  </mat-sidenav-content>
+</mat-sidenav-container>

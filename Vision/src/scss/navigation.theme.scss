@@ -1,0 +1,89 @@
+/**
+* Navigation theming
+*/
+
+@import '~@angular/material/theming';
+@import './variables';
+
+@mixin nav-theme($theme) {
+  // Extract the palettes you need from the theme definition.
+  $primary: map-get($theme, primary);
+  $accent: map-get($theme, accent);
+  $background: map-get($theme, background);
+  $foreground: map-get($theme, foreground);
+  $active-text-color: mat-color($foreground, active-text);
+  $secondary-text-color: mat-color($foreground, secondary-text);
+  $icon-color: mat-color($foreground, icon);
+
+  #nav-main {
+    background: mat-color($background, card);
+    h1.logo {
+      color: $active-text-color;
+    }
+    mat-nav-list {
+      mat-tree {
+        background: transparent;
+      }
+      a {
+        color: mat-color($foreground, text);
+        border-left: 3px solid transparent;
+        &.is-active {
+          color: $active-text-color;
+        }
+      }
+      .expandable {
+        a {
+          &.is-active {
+            border-color: transparent;
+          }
+        }
+      }
+      .expandable[aria-expanded="true"] {
+        border-color: transparent;
+      }
+      mat-icon.spacecraft {
+        color: $icon-color;
+      }
+    }
+  }
+}
+
+@mixin nav-typography($config) {
+  $nav-font-size: mat-font-size($config, body-1);
+  $nav-font-weight: mat-font-weight($config, body-1);
+
+  #nav-main {
+    h1.logo {
+      margin-top: 2em;
+      margin-bottom: 0.5em;
+      margin-left: $sidenav-margin-left;
+      font-size: 1.6em;
+      font-family: $logo-font-stack;
+      font-weight: $logo-weight;
+    }
+    .theme-toggle {
+      margin-left: 2rem;
+      font-size: $nav-font-size;
+      font-weight: $nav-font-weight;
+    }
+    mat-nav-list {
+      a {
+        font: {
+          family: mat-font-family($config, body-1);
+          size: $nav-font-size;
+          weight: $nav-font-weight;
+        }
+      }
+      .expandable {
+        button {
+          margin-left: 1.5rem;
+        }
+        a {
+          .mat-list-item-content {
+            padding-left: 0.5rem;
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+@import '../scss/variables';
+
+.toggle-icon {
+  vertical-align: middle;
+  font-size: 1.25rem;
+  line-height: 1.15rem;
+}
+
+.toggle-left {
+  margin-right: 0.5rem;
+}
+.toggle-right {
+  margin-left: 0.5rem;
+}
+
+#sidenav-header {
+  display: flex;
+  flex-direction: row-reverse;
+  background: transparent;
+}
+#version {
+  margin-left: 2rem;
+  margin-right: 2rem;
+  font-size: 1.2rem;
+  font-weight: 100;
+}

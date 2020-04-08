@@ -1,0 +1,57 @@
+/**
+ * Dark theme
+ */
+
+$dark-primary: mat-palette($mat-blue-grey);
+$dark-accent:  mat-palette($mat-teal, A200, A100, A400);
+$dark-theme: mat-dark-theme($dark-primary, $dark-accent);
+$dark-background-color: rgb(20, 24, 28);
+$dark-dialog-color: rgba(20, 24, 28, 0.95);
+$dark-card-color: rgb(30, 34, 38);
+$dark-app-bar-color: $dark-card-color;
+$dark-text-color: rgb(180, 190, 200);
+$dark-icon-color: rgba(50, 255, 200, 0.75);
+$dark-disabled-icon-color: rgba(200, 255, 255, 0.15);
+
+// active-text color will be used for active nav items/tabs
+$dark-active-text-color: rgb(230, 240, 250);
+// dark-bg color is used for graphical elements like charts
+$dark-dark-bg-color: #14181c;
+
+// Use custom background colors
+$dark-bg: map-get($dark-theme, background);
+$dark-bg: map_merge($dark-bg, (
+  background: $dark-background-color,
+  app-bar: $dark-app-bar-color,
+  dialog: $dark-dialog-color,
+  card: $dark-card-color,
+  dark: $dark-dark-bg-color
+));
+
+// Use custom text colors
+$dark-fg: map-get($dark-theme, foreground);
+// insert 'active-text' color
+$dark-fg: map_merge($dark-fg, (
+  text: $dark-text-color,
+  active-text: $dark-active-text-color,
+  icon: $dark-icon-color,
+  disabled-icon: $dark-disabled-icon-color
+));
+
+$dark-theme: map_merge($dark-theme, (background: $dark-bg, foreground: $dark-fg));
+
+.dark-theme {
+  .main-toolbar.mat-toolbar {
+    background: none;
+  }
+}
+
+// @TODO: use palette color and move to theme.scss
+.dark-theme {
+  .mat-bottom-sheet-container {
+    background: rgba(20, 23, 26, 0.9) !important;
+  }
+  .mat-button-toggle-checked {
+    background: rgba(mat-color($dark-primary, A200), 0.5) !important;
+  }
+}

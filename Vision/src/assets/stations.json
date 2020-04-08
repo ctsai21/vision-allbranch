@@ -1,0 +1,11 @@
+{
+  "GDSS": {
+    "name": "Goldstone"
+  },
+  "CDSS": {
+    "name": "Canberra"
+  },
+  "MDSS": {
+    "name": "Madrid"
+  }
+}

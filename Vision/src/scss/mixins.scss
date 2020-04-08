@@ -1,0 +1,32 @@
+/**
+ * Reusable mixins
+ */
+
+@import './variables';
+
+@mixin fixed-width-labels($width: 6rem) {
+  .label {
+    width: $width;
+  }
+}
+
+@mixin spacer($grow: 1) {
+  flex-grow: $grow;
+}
+
+@mixin main-toolbar() {
+  margin-top: $margin-top;
+  padding-left: $margin-left;
+  background: transparent;
+  .mat-toolbar-row {
+    padding-left: 0;
+  }
+}
+
+@mixin top-level-content() {
+  margin: $margin-left;
+}
+
+@mixin disabled-button() {
+  opacity: $disabled-opacity;
+}

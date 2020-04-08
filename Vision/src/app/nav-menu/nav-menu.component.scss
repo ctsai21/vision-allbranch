@@ -1,0 +1,28 @@
+.nav-tree-invisible {
+  display: none;
+}
+
+.nav-tree ul,
+.nav-tree li {
+  margin-top: 0;
+  margin-bottom: 0;
+  list-style-type: none;
+}
+
+#nav-main {
+  width: 15em;
+  mat-nav-list {
+    width: 15em;
+    a {
+      mat-icon {
+        margin-right: .72em;
+        margin-left: .72em;
+      }
+    }
+  }
+  mat-icon[fontset="fa"],
+  mat-icon[fontset="fas"] {
+    line-height: 150%;
+    font-size: 115%;
+  }
+}
