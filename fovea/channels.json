@@ -1,0 +1,10 @@
+[
+    {
+        "id": "rt",
+        "name": "Real-time"
+    },
+    {
+        "id": "telem",
+        "name": "Telemetry"
+    }
+]

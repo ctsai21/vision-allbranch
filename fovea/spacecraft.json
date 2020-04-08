@@ -1,0 +1,54 @@
+[
+    {
+        "id": "hyb2",
+        "name": "Hayabusa2",
+        "image": "hyb2.jpg",
+        "operator": ["jaxa"],
+        "station": ["gdscc"]
+    },
+    {
+        "id": "vgr1",
+        "name": "Voyager 1",
+        "image": "voy.png",
+        "operator": ["nasa", "jpl"],
+        "station": [
+            "gdscc"
+        ]
+    },
+    {
+        "id": "vgr2",
+        "name": "Voyager 2",
+        "image": "voy2.jpg",
+        "operator": ["nasa", "jpl"],
+        "station": [
+            "gdscc"
+        ]
+    },
+    {
+        "id": "msl",
+        "name": "Curiosity Rover",
+        "operator": [
+            "nasa",
+            "jpl"
+        ],
+        "station": [
+            "cdscc"
+        ]
+    },
+    {
+        "id": "jwst",
+        "name": "James Webb Space Telescope",
+        "operator": ["nasa", "esa", "csa", "stsci"],
+        "station": [
+            "cdscc"
+        ]
+    },
+    {
+        "id": "spp",
+        "name": "Parker Solar Probe",
+        "operator": ["nasa", "apl"],
+        "station": [
+            "mdscc"
+        ]
+    }
+]

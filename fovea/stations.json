@@ -1,0 +1,17 @@
+[
+    {
+        "id": "gdscc",
+        "name": "Goldstone",
+        "country": "us"
+    },
+    {
+        "id": "cdscc",
+        "name": "Canberra",
+        "country": "au"
+    },
+    {
+        "id": "mdscc",
+        "name": "Madrid",
+        "country": "es"
+    }
+]
