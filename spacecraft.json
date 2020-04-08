@@ -1,0 +1,774 @@
+[
+  {
+    "id": "31", 
+    "name": "VGR1"
+  }, 
+  {
+    "id": "32", 
+    "name": "VGR2"
+  }, 
+  {
+    "id": "33", 
+    "name": "SVG1"
+  }, 
+  {
+    "id": "42", 
+    "name": "SVG2"
+  }, 
+  {
+    "id": "134", 
+    "name": "RLY"
+  }, 
+  {
+    "id": "55", 
+    "name": "ULS"
+  }, 
+  {
+    "id": "94", 
+    "name": "MGS1"
+  }, 
+  {
+    "id": "91", 
+    "name": "SMS1"
+  }, 
+  {
+    "id": "82", 
+    "name": "CAS"
+  }, 
+  {
+    "id": "81", 
+    "name": "ICAS"
+  }, 
+  {
+    "id": "90", 
+    "name": "SCAS"
+  }, 
+  {
+    "id": "149", 
+    "name": "HCAS"
+  }, 
+  {
+    "id": "30", 
+    "name": "DS1"
+  }, 
+  {
+    "id": "205", 
+    "name": "SMAP"
+  }, 
+  {
+    "id": "44", 
+    "name": "MMT"
+  }, 
+  {
+    "id": "99", 
+    "name": "DSNTST"
+  }, 
+  {
+    "id": "53", 
+    "name": "OR1"
+  }, 
+  {
+    "id": "34", 
+    "name": "OR1S"
+  }, 
+  {
+    "id": "29", 
+    "name": "SDU"
+  }, 
+  {
+    "id": "79", 
+    "name": "STF"
+  }, 
+  {
+    "id": "125", 
+    "name": "STFS"
+  }, 
+  {
+    "id": "47", 
+    "name": "GNS"
+  }, 
+  {
+    "id": "54", 
+    "name": "SGNS"
+  }, 
+  {
+    "id": "3", 
+    "name": "MOM"
+  }, 
+  {
+    "id": "4", 
+    "name": "TDR1"
+  }, 
+  {
+    "id": "5", 
+    "name": "PLC"
+  }, 
+  {
+    "id": "6", 
+    "name": "PLCS"
+  }, 
+  {
+    "id": "8", 
+    "name": "WIND"
+  }, 
+  {
+    "id": "9", 
+    "name": "WNDS"
+  }, 
+  {
+    "id": "11", 
+    "name": "GO13"
+  }, 
+  {
+    "id": "12", 
+    "name": "LADE"
+  }, 
+  {
+    "id": "14", 
+    "name": "EUCL"
+  }, 
+  {
+    "id": "15", 
+    "name": "GO14"
+  }, 
+  {
+    "id": "16", 
+    "name": "LADS"
+  }, 
+  {
+    "id": "17", 
+    "name": "GO15"
+  }, 
+  {
+    "id": "18", 
+    "name": "LCRO"
+  }, 
+  {
+    "id": "21", 
+    "name": "SOHO"
+  }, 
+  {
+    "id": "22", 
+    "name": "SOHS"
+  }, 
+  {
+    "id": "23", 
+    "name": "EM1"
+  }, 
+  {
+    "id": "24", 
+    "name": "EM2"
+  }, 
+  {
+    "id": "25", 
+    "name": "GO16"
+  }, 
+  {
+    "id": "35", 
+    "name": "PRCN"
+  }, 
+  {
+    "id": "37", 
+    "name": "HYB2"
+  }, 
+  {
+    "id": "38", 
+    "name": "MPCS"
+  }, 
+  {
+    "id": "40", 
+    "name": "MEXS"
+  }, 
+  {
+    "id": "41", 
+    "name": "MEX"
+  }, 
+  {
+    "id": "43", 
+    "name": "GSC3"
+  }, 
+  {
+    "id": "56", 
+    "name": "NMRA"
+  }, 
+  {
+    "id": "60", 
+    "name": "XMM"
+  }, 
+  {
+    "id": "62", 
+    "name": "EMM"
+  }, 
+  {
+    "id": "64", 
+    "name": "ORX"
+  }, 
+  {
+    "id": "67", 
+    "name": "ORXS"
+  }, 
+  {
+    "id": "68", 
+    "name": "MMO"
+  }, 
+  {
+    "id": "78", 
+    "name": "DSCO"
+  }, 
+  {
+    "id": "85", 
+    "name": "LRO"
+  }, 
+  {
+    "id": "86", 
+    "name": "CH1"
+  }, 
+  {
+    "id": "92", 
+    "name": "ACE"
+  }, 
+  {
+    "id": "95", 
+    "name": "TESS"
+  }, 
+  {
+    "id": "96", 
+    "name": "SPP"
+  }, 
+  {
+    "id": "97", 
+    "name": "SPPS"
+  }, 
+  {
+    "id": "98", 
+    "name": "NHPC"
+  }, 
+  {
+    "id": "108", 
+    "name": "MMS1"
+  }, 
+  {
+    "id": "109", 
+    "name": "MMS2"
+  }, 
+  {
+    "id": "110", 
+    "name": "MMS3"
+  }, 
+  {
+    "id": "111", 
+    "name": "ICE"
+  }, 
+  {
+    "id": "113", 
+    "name": "MMS4"
+  }, 
+  {
+    "id": "117", 
+    "name": "EDM"
+  }, 
+  {
+    "id": "118", 
+    "name": "LIPF"
+  }, 
+  {
+    "id": "119", 
+    "name": "HERS"
+  }, 
+  {
+    "id": "121", 
+    "name": "BEPI"
+  }, 
+  {
+    "id": "123", 
+    "name": "GAIA"
+  }, 
+  {
+    "id": "124", 
+    "name": "TDR3"
+  }, 
+  {
+    "id": "128", 
+    "name": "TDR4"
+  }, 
+  {
+    "id": "129", 
+    "name": "PEGA"
+  }, 
+  {
+    "id": "130", 
+    "name": "MUSC"
+  }, 
+  {
+    "id": "131", 
+    "name": "SELE"
+  }, 
+  {
+    "id": "132", 
+    "name": "TDR5"
+  }, 
+  {
+    "id": "136", 
+    "name": "TDR6"
+  }, 
+  {
+    "id": "137", 
+    "name": "TDR7"
+  }, 
+  {
+    "id": "138", 
+    "name": "TDR8"
+  }, 
+  {
+    "id": "139", 
+    "name": "TDR9"
+  }, 
+  {
+    "id": "141", 
+    "name": "TD10"
+  }, 
+  {
+    "id": "143", 
+    "name": "TGO"
+  }, 
+  {
+    "id": "144", 
+    "name": "SOLO"
+  }, 
+  {
+    "id": "151", 
+    "name": "CHDR"
+  }, 
+  {
+    "id": "152", 
+    "name": "CH2O"
+  }, 
+  {
+    "id": "153", 
+    "name": "CH2L"
+  }, 
+  {
+    "id": "157", 
+    "name": "EMS"
+  }, 
+  {
+    "id": "164", 
+    "name": "LFL"
+  }, 
+  {
+    "id": "180", 
+    "name": "LFS"
+  }, 
+  {
+    "id": "182", 
+    "name": "NEAS"
+  }, 
+  {
+    "id": "183", 
+    "name": "CLU1"
+  }, 
+  {
+    "id": "184", 
+    "name": "NEAM"
+  }, 
+  {
+    "id": "185", 
+    "name": "CLU2"
+  }, 
+  {
+    "id": "192", 
+    "name": "THB"
+  }, 
+  {
+    "id": "193", 
+    "name": "THC"
+  }, 
+  {
+    "id": "194", 
+    "name": "CLU3"
+  }, 
+  {
+    "id": "196", 
+    "name": "CLU4"
+  }, 
+  {
+    "id": "198", 
+    "name": "INTG"
+  }, 
+  {
+    "id": "201", 
+    "name": "MVNS"
+  }, 
+  {
+    "id": "202", 
+    "name": "MVN"
+  }, 
+  {
+    "id": "220", 
+    "name": "TD11"
+  }, 
+  {
+    "id": "221", 
+    "name": "TD12"
+  }, 
+  {
+    "id": "222", 
+    "name": "TD13"
+  }, 
+  {
+    "id": "223", 
+    "name": "TD14"
+  }, 
+  {
+    "id": "226", 
+    "name": "ROSE"
+  }, 
+  {
+    "id": "227", 
+    "name": "KEPL"
+  }, 
+  {
+    "id": "228", 
+    "name": "ROSS"
+  }, 
+  {
+    "id": "230", 
+    "name": "KEPS"
+  }, 
+  {
+    "id": "234", 
+    "name": "STA"
+  }, 
+  {
+    "id": "235", 
+    "name": "STB"
+  }, 
+  {
+    "id": "236", 
+    "name": "MSGR"
+  }, 
+  {
+    "id": "248", 
+    "name": "VEX"
+  }, 
+  {
+    "id": "253", 
+    "name": "MER1"
+  }, 
+  {
+    "id": "252", 
+    "name": "MER1S"
+  }, 
+  {
+    "id": "254", 
+    "name": "MER2"
+  }, 
+  {
+    "id": "255", 
+    "name": "MER2S"
+  }, 
+  {
+    "id": "140", 
+    "name": "DIF"
+  }, 
+  {
+    "id": "70", 
+    "name": "DII"
+  }, 
+  {
+    "id": "171", 
+    "name": "DIFS"
+  }, 
+  {
+    "id": "199", 
+    "name": "DIIS"
+  }, 
+  {
+    "id": "74", 
+    "name": "MRO"
+  }, 
+  {
+    "id": "208", 
+    "name": "MROS"
+  }, 
+  {
+    "id": "203", 
+    "name": "DAWN"
+  }, 
+  {
+    "id": "245", 
+    "name": "DAWNS"
+  }, 
+  {
+    "id": "84", 
+    "name": "PHX"
+  }, 
+  {
+    "id": "10", 
+    "name": "MSAP"
+  }, 
+  {
+    "id": "76", 
+    "name": "MSL"
+  }, 
+  {
+    "id": "158", 
+    "name": "MSLS"
+  }, 
+  {
+    "id": "61", 
+    "name": "JNO"
+  }, 
+  {
+    "id": "63", 
+    "name": "JNOS"
+  }, 
+  {
+    "id": "45", 
+    "name": "GRSA"
+  }, 
+  {
+    "id": "46", 
+    "name": "GRSB"
+  }, 
+  {
+    "id": "177", 
+    "name": "GRLA"
+  }, 
+  {
+    "id": "181", 
+    "name": "GRLB"
+  }, 
+  {
+    "id": "189", 
+    "name": "NSYT"
+  }, 
+  {
+    "id": "71", 
+    "name": "NSYS"
+  }, 
+  {
+    "id": "87", 
+    "name": "NSPA"
+  }, 
+  {
+    "id": "88", 
+    "name": "NSPB"
+  }, 
+  {
+    "id": "105", 
+    "name": "NSPS"
+  }, 
+  {
+    "id": "168", 
+    "name": "M20"
+  }, 
+  {
+    "id": "135", 
+    "name": "M20S"
+  }, 
+  {
+    "id": "65", 
+    "name": "MCOA"
+  }, 
+  {
+    "id": "66", 
+    "name": "MCOB"
+  }, 
+  {
+    "id": "89", 
+    "name": "MCOS"
+  }, 
+  {
+    "id": "159", 
+    "name": "EURC"
+  }, 
+  {
+    "id": "160", 
+    "name": "EUCS"
+  }, 
+  {
+    "id": "7", 
+    "name": "BIOS"
+  }, 
+  {
+    "id": "170", 
+    "name": "JWST"
+  }, 
+  {
+    "id": "187", 
+    "name": "JWSS"
+  }, 
+  {
+    "id": "120", 
+    "name": "GO17"
+  }, 
+  {
+    "id": "1", 
+    "name": "GTL"
+  }, 
+  {
+    "id": "2", 
+    "name": "GTLS"
+  }, 
+  {
+    "id": "13", 
+    "name": "POLR"
+  }, 
+  {
+    "id": "20", 
+    "name": "GSC1"
+  }, 
+  {
+    "id": "48", 
+    "name": "HST"
+  }, 
+  {
+    "id": "50", 
+    "name": "VLBI1"
+  }, 
+  {
+    "id": "51", 
+    "name": "VLBI2"
+  }, 
+  {
+    "id": "52", 
+    "name": "VLBI3"
+  }, 
+  {
+    "id": "58", 
+    "name": "VSOP"
+  }, 
+  {
+    "id": "59", 
+    "name": "RADI"
+  }, 
+  {
+    "id": "73", 
+    "name": "NO15"
+  }, 
+  {
+    "id": "80", 
+    "name": "NO16"
+  }, 
+  {
+    "id": "83", 
+    "name": "NO17"
+  }, 
+  {
+    "id": "93", 
+    "name": "NEAR"
+  }, 
+  {
+    "id": "100", 
+    "name": "ACE2"
+  }, 
+  {
+    "id": "102", 
+    "name": "GOE9"
+  }, 
+  {
+    "id": "103", 
+    "name": "NO18"
+  }, 
+  {
+    "id": "104", 
+    "name": "GOE8"
+  }, 
+  {
+    "id": "106", 
+    "name": "GO10"
+  }, 
+  {
+    "id": "107", 
+    "name": "TRMM"
+  }, 
+  {
+    "id": "112", 
+    "name": "NO19"
+  }, 
+  {
+    "id": "122", 
+    "name": "GO11"
+  }, 
+  {
+    "id": "126", 
+    "name": "GO12"
+  }, 
+  {
+    "id": "133", 
+    "name": "RSAT"
+  }, 
+  {
+    "id": "142", 
+    "name": "TERR"
+  }, 
+  {
+    "id": "146", 
+    "name": "LUNA"
+  }, 
+  {
+    "id": "147", 
+    "name": "LUNS"
+  }, 
+  {
+    "id": "154", 
+    "name": "EOSP"
+  }, 
+  {
+    "id": "165", 
+    "name": "MAP"
+  }, 
+  {
+    "id": "166", 
+    "name": "IMAG"
+  }, 
+  {
+    "id": "169", 
+    "name": "VLBS"
+  }, 
+  {
+    "id": "178", 
+    "name": "PLNB"
+  }, 
+  {
+    "id": "179", 
+    "name": "FAST"
+  }, 
+  {
+    "id": "188", 
+    "name": "MUSB"
+  }, 
+  {
+    "id": "190", 
+    "name": "SIM"
+  }, 
+  {
+    "id": "191", 
+    "name": "SIMS"
+  }, 
+  {
+    "id": "200", 
+    "name": "CNTR"
+  }, 
+  {
+    "id": "204", 
+    "name": "AURS"
+  }, 
+  {
+    "id": "212", 
+    "name": "ST51"
+  }, 
+  {
+    "id": "213", 
+    "name": "ST52"
+  }, 
+  {
+    "id": "214", 
+    "name": "ST53"
+  }, 
+  {
+    "id": "0", 
+    "name": "GEN"
+  }
+]
