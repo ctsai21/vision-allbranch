@@ -1,10 +1,24 @@
-# Vision
+Vision frontend
+===============
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 8.0.4.
+This project was generated with [Angular
+CLI](https://github.com/angular/angular-cli) version 8.0.4 and uses the `yarn`
+package manager.
+
+Installation
+------------
+
+To install project dependencies, run the following:
+
+```bash
+yarn install
+```
 
 ## Development server
 
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+
+The `yarn serve` command also does the exact same thing.
 
 ## Code scaffolding
 
