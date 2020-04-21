@@ -5,16 +5,20 @@ Vision test server
 """
 
 import json
-import threading
 import atexit
 import math
 import random
+import re
 # from pprint import pprint
 from time import sleep, monotonic, time
 from getpass import getpass
 from flask import Flask
 from flask_cors import CORS
 from flask_sockets import Sockets
+from threading import Thread, Event
+
+import splunklib.client as client
+import splunklib.results as results
 
 STATIONS_JSON_PATH = "stations.json"
 SPACECRAFT_JSON_PATH = "spacecraft.json"
@@ -27,6 +31,8 @@ sockets = Sockets(app)
 THREAD_INTERVAL = 5.0
 THREAD_SEPARATION = 0.5
 
+SPLUNK_HOST = 'splunk.jpl.nasa.gov'
+SPLUNK_PORT = 8089
 SPLUNK_USER = 'dsn_dcd-application'
 
 
@@ -40,21 +46,8 @@ class FoveaModel:
         self.channel_data = {}
         self.spacecrafts = None
         self.stations_dict = None
-        self.spacecrafts_dict = dict()
-        self.__get_credentials()
+        self.spacecrafts_dict = {}
         self.__initialize_model()
-    
-    def __get_credentials(self):
-        """
-        Get Splunk application credentials
-
-        Future implementation may use something like keyring to securely store
-        the credentials. For now, the user has to enter the password.
-        """
-        self.splunk = dict()
-        self.splunk['user'] = SPLUNK_USER
-        self.splunk['pass'] = getpass(
-            f"Enter password for Splunk user '{SPLUNK_USER}':\t")
 
     def __initialize_model(self):
         stations_dict = {station['id']: station for station in self.__load_stations()}
@@ -98,22 +91,59 @@ class FoveaController:
         self.workers = {}
         self.stop_flags = {}
         self.subscriptions = {}
+        self.connect_service()
         self.model = FoveaModel()
         self.start_workers()
+
+    def __get_credentials(self):
+        """
+        Get Splunk application credentials
+
+        Future implementation may use something like keyring to securely store
+        the credentials. For now, the user has to enter the password.
+        """
+        cred = {}
+        cred['user'] = SPLUNK_USER
+        cred['pass'] = getpass(
+            f"Enter password for Splunk user '{SPLUNK_USER}':\t")
+        return cred
+
+    def connect_service(self):
+        cred = self.__get_credentials()
+        self.service = client.connect(
+            host= SPLUNK_HOST,
+            port= SPLUNK_PORT,
+            username=cred['user'],
+            password=cred['pass']
+        )
 
     def start_workers(self):
         """Start pumping fake spacecraft data"""
         for spacecraft in self.model.spacecrafts:
             sleep(THREAD_SEPARATION)
-            self.start_worker(spacecraft['id'])
+            self.start_worker('sc', scid=spacecraft['id'])
+        self.start_worker('sclist')
 
-    def start_worker(self, scid):
+    def start_worker(self, w_type, **kwargs):
         """Start worker to generate data for spacecraft"""
-        self.stop_flags[scid] = threading.Event()
-        self.workers[scid] = SpacecraftThread(
-            event=self.stop_flags[scid], scid=scid, thread_interval=THREAD_INTERVAL)
-        print("Starting '%s' worker..." % (scid))
-        self.workers[scid].start()
+        if w_type == 'sc':
+            self.stop_flags[kwargs['scid']] = Event()
+            self.workers[kwargs['scid']] = SpacecraftThread(
+                event=self.stop_flags[kwargs['scid']],
+                scid=kwargs['scid'],
+                thread_interval=THREAD_INTERVAL
+            )
+            print("Starting '%s' worker..." % (kwargs['scid']))
+            self.workers[kwargs['scid']].start()
+        elif w_type == 'sclist':
+            self.stop_flags[w_type] = Event()
+            self.workers[w_type] = SpacecraftListThread(
+                event=self.stop_flags[w_type],
+                service=self.service,
+                thread_interval=THREAD_INTERVAL
+            )
+            print("Starting '%s' worker..." % (w_type))
+            self.workers[w_type].start()
 
     def interrupt(self):
         """Terminate all threads on termination"""
@@ -179,18 +209,23 @@ class FoveaController:
         self.model.channel_data[channel_key].append(datum)
         self.broadcast(channel_key, datum)
 
+    def update_station_data(self, stid, key, datum):
+        if stid not in self.model.stations_dict:
+            self.model.stations_dict[stid] = {}
+        self.model.stations_dict[stid][key] = datum
+
     def send_sc_list(self, web_socket, stid):
         """Send list of spacecraft connected to station"""
         if stid in self.model.stations_dict:
             self.send_json(web_socket, self.model.stations_dict[stid].keys())
 
 
-class SpacecraftThread(threading.Thread):
+class SpacecraftThread(Thread):
     """
     Thread to generate data for a single spacecraft
     """
     def __init__(self, event, scid, thread_interval):
-        threading.Thread.__init__(self)
+        Thread.__init__(self)
         self.thread_interval = thread_interval
         self.stopped = event
         self.scid = scid
@@ -210,6 +245,30 @@ class SpacecraftThread(threading.Thread):
         fovea.add_telem_data(self.scid, [t2, y2])
         print("Added data to '%s'." % (self.scid))
 
+class SpacecraftListThread(Thread):
+    """
+    Thread to generate data for a single spacecraft
+    """
+    def __init__(self, event, service, thread_interval):
+        Thread.__init__(self)
+        self.thread_interval = thread_interval
+        self.stopped = event
+        self.service = service
+        self.search_query = "search index=dsn_dcd earliest=-30d | " \
+            + "stats values(scId) as scId by msgSrc"
+
+    def run(self):
+        while not self.stopped.wait(self.thread_interval):
+            self.update_sc_list()
+        print("'%s' thread stopped!" % ('sclist'))
+
+    def update_sc_list(self):
+        job = self.service.jobs.create(self.search_query, exec_mode="blocking")
+        for result in results.ResultsReader(job.results()):
+            stid = re.sub(r'.*\@', '', result['msgSrc'])
+            fovea.update_station_data(stid, 'scid', result['scId'])
+            print("Updated data for '%s'." % stid)
+        job.cancel()
 
 fovea = FoveaController()
 atexit.register(fovea.interrupt)
