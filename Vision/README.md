@@ -12,6 +12,7 @@ To install project dependencies, run the following:
 
 ```bash
 yarn install
+npm install -g @angular/cli
 ```
 
 ## Development server
