@@ -13,5 +13,50 @@
         "id": "mdscc",
         "name": "Madrid",
         "country": "es"
+    },
+    {
+        "id": "TEST33NOCC",
+        "name": "Test 33",
+        "country": "us"
+    },
+    {
+        "id": "TEST34SITE",
+        "name": "Test 34",
+        "country": "us"
+    },
+    {
+        "id": "TEST56SITE",
+        "name": "Test 56",
+        "country": "us"
+    },
+    {
+        "id": "TEST72NOCC",
+        "name": "Test 72",
+        "country": "us"
+    },
+    {
+        "id": "TEST73SITE",
+        "name": "Test 73",
+        "country": "us"
+    },
+    {
+        "id": "TEST74NOCC",
+        "name": "Test 74",
+        "country": "us"
+    },
+    {
+        "id": "TEST75SITE",
+        "name": "Test 75",
+        "country": "us"
+    },
+    {
+        "id": "TEST77SITE",
+        "name": "Test 77",
+        "country": "us"
+    },
+    {
+        "id": "DEV",
+        "name": "Dev",
+        "country": "us"
     }
 ]
