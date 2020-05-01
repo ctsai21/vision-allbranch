@@ -1,6 +1,7 @@
 import re
 import splunklib.results as results
 from threading import Thread
+from time import sleep
 
 class SpacecraftListThread(Thread):
     """
@@ -21,7 +22,13 @@ class SpacecraftListThread(Thread):
         print("'%s' thread stopped!" % ('sclist'))
 
     def update_sc_list(self):
-        job = self.service.jobs.create(self.search_query, exec_mode="blocking")
+        job = self.service.jobs.create(self.search_query, exec_mode="normal")
+        while True:
+            while not job.is_ready():
+                pass
+            if job['isDone'] == '1':
+                break
+            sleep(2)
         for result in results.ResultsReader(job.results()):
             stid = re.sub(r'.*\@', '', result['msgSrc'])
             self.controller.update_station_data(stid, 'scid', result['scId'])
