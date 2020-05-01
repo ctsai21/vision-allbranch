@@ -1,5 +1,2 @@
-flask
-flask-cors
-flask_sockets
-gunicorn
+uvicorn
 splunk-sdk

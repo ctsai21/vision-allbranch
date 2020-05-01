@@ -99,12 +99,14 @@ class FoveaController:
 
     def send_json(self, web_socket, data):
         """Encode data as JSON before sending over websocket"""
-        if not web_socket.closed:
-            web_socket.send(json.dumps(data))
-        else:
-            if isinstance(data, dict):
-                self.remove_subscription(web_socket, data['channel'])
-            print("Unabled to send %s because socket is closed." % (repr(data)))
+        # if not web_socket.closed:
+        #     web_socket.send(json.dumps(data))
+        # else:
+        #     if isinstance(data, dict):
+        #         self.remove_subscription(web_socket, data['channel'])
+        #     print("Unabled to send %s because socket is closed." % (repr(data)))
+        web_socket.send_text(json.dumps(data))
+
 
     def add_subscription(self, web_socket, channel):
         """
