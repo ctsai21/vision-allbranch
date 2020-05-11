@@ -1,25 +1,24 @@
+import re
 import json
+import math
+import random
 import config
 import splunklib.client as client
+import splunklib.results as results
 
-from time import sleep
+from time import sleep, monotonic, time
 from getpass import getpass
-from threading import Event
 from model import FoveaModel
-from spacecraft import SpacecraftThread
-from spacecraft_list import SpacecraftListThread
 
 class FoveaController:
     """
     Application controller
     """
     def __init__(self):
-        self.workers = {}
         self.stop_flags = {}
         self.subscriptions = {}
         self.connect_service()
         self.model = FoveaModel()
-        self.start_workers()
 
     def __get_credentials(self):
         """
@@ -44,69 +43,16 @@ class FoveaController:
             password=cred['pass']
         )
 
-    def start_workers(self):
-        """
-        Start fetching spacecraft list.
-        Start pumping fake spacecraft data.
-        """
-        self.start_worker('sclist')
-        for spacecraft in self.model.spacecrafts:
-            sleep(config.THREAD_SEPARATION)
-            self.start_worker('sc', scid=spacecraft['id'])
-
-    def start_worker(self, w_type, **kwargs):
-        """
-        Start worker to fetch spacecraft list or generate data for spacecraft
-        """
-        if w_type == 'sclist':
-            self.stop_flags[w_type] = Event()
-            self.workers[w_type] = SpacecraftListThread(
-                event=self.stop_flags[w_type],
-                service=self.service,
-                thread_interval=config.THREAD_INTERVAL,
-                controller=self
-            )
-            print("Starting '%s' worker..." % (w_type))
-            self.workers[w_type].start()
-        elif w_type == 'sc':
-            self.stop_flags[kwargs['scid']] = Event()
-            self.workers[kwargs['scid']] = SpacecraftThread(
-                event=self.stop_flags[kwargs['scid']],
-                scid=kwargs['scid'],
-                thread_interval=config.THREAD_INTERVAL,
-                controller=self
-            )
-            print("Starting '%s' worker..." % (kwargs['scid']))
-            self.workers[kwargs['scid']].start()
-
-
-    def interrupt(self):
-        """Terminate all threads on termination"""
-        for key in self.workers:
-            print("Cancelling '%s' thread..." % (key))
-            self.stop_flags[key].set()
-
-    def broadcast(self, channel, data):
+    async def broadcast(self, channel, data):
         """
         Broadcast data on a particular channel
         """
         if channel in self.subscriptions:
             for web_socket in self.subscriptions[channel]:
-                self.send_json(web_socket, {
+                await web_socket.send_json({
                     "channel": channel,
                     "data": data
                 })
-
-    def send_json(self, web_socket, data):
-        """Encode data as JSON before sending over websocket"""
-        # if not web_socket.closed:
-        #     web_socket.send(json.dumps(data))
-        # else:
-        #     if isinstance(data, dict):
-        #         self.remove_subscription(web_socket, data['channel'])
-        #     print("Unabled to send %s because socket is closed." % (repr(data)))
-        web_socket.send_text(json.dumps(data))
-
 
     def add_subscription(self, web_socket, channel):
         """
@@ -130,28 +76,59 @@ class FoveaController:
                 print("Removed from %s (%d)." % (
                     channel, len(self.subscriptions[channel])))
 
-    def add_rt_data(self, scid, datum):
+    async def add_rt_data(self, scid, datum):
         """
         Add datum to a spacecraft's real-time channel.
         """
         channel_key = scid + '.rt'
         self.model.channel_data[channel_key].append(datum)
-        self.broadcast(channel_key, datum)
+        await self.broadcast(channel_key, datum)
 
-    def add_telem_data(self, scid, datum):
+    async def add_telem_data(self, scid, datum):
         """
         Add datum to a spacecraft's telem channel.
         """
         channel_key = scid + '.telem'
         self.model.channel_data[channel_key].append(datum)
-        self.broadcast(channel_key, datum)
+        await self.broadcast(channel_key, datum)
 
     def update_station_data(self, stid, key, datum):
         if stid not in self.model.stations_dict:
             self.model.stations_dict[stid] = {}
         self.model.stations_dict[stid][key] = datum
 
-    def send_sc_list(self, web_socket, stid):
+    async def send_sc_list(self, web_socket, stid):
         """Send list of spacecraft connected to station"""
         if stid in self.model.stations_dict:
-            self.send_json(web_socket, self.model.stations_dict[stid].keys())
+            await web_socket.send_json(self.model.stations_dict[stid].keys())
+
+    async def update_sc(self, scid):
+        """Add data to spacecraft"""
+        t = monotonic()
+        t2 = time()
+        y = 2*math.sin(t/10) + random.uniform(-1, 1)
+        y2 = 2*math.cos(t/10) + random.uniform(-1, 1)
+        await self.add_rt_data(scid, [t2, y])
+        await self.add_telem_data(scid, [t2, y2])
+        print("Added data to spacecraft '%s'." % (scid))
+
+    async def update_sc_data(self):
+        for spacecraft in self.model.spacecrafts:
+            sleep(config.DATA_GEN_SEPARATION)
+            await self.update_sc(spacecraft['id'])
+
+    def update_sc_list(self):
+        search_query = "search index=dsn_dcd earliest=-30d | " \
+            + "stats values(scId) as scId by msgSrc"
+        job = self.service.jobs.create(search_query, exec_mode="normal")
+        while True:
+            while not job.is_ready():
+                pass
+            if job['isDone'] == '1':
+                break
+            sleep(2)
+        for result in results.ResultsReader(job.results()):
+            stid = re.sub(r'.*\@', '', result['msgSrc'])
+            self.update_station_data(stid, 'scid', result['scId'])
+            print("Updated data for station '%s'." % stid)
+        job.cancel()
