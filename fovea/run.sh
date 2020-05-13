@@ -1,3 +1,3 @@
 #!/bin/bash
 
-gunicorn -k flask_sockets.worker fovea:app -b 0.0.0.0:9090
+uvicorn fovea:app --host 0.0.0.0 --port 9090
