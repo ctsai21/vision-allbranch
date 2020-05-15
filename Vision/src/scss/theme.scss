@@ -13,6 +13,25 @@ $typeography-config: mat-typography-config();
 // Light theme by default
 @include angular-material-theme($light-theme);
 
+// Theme text colors
+@mixin type-theme($theme, $highlight: lighter) {
+  $primary: map-get($theme, primary);
+  $accent: map-get($theme, accent);
+  $link-color: map-get($primary, default);
+  $link-active-color: map-get($primary, $highlight);
+
+  a:link, a:visited {
+    color: $link-color;
+    text-decoration: none;
+  }
+  a:active, a:hover {
+    color: $link-active-color;
+    text-decoration: underline;
+  }
+}
+
+@include type-theme($light-theme, darker);
+
 // Dark theme generic override
 .dark-theme {
   @include angular-material-theme($dark-theme);
@@ -62,6 +81,7 @@ $default-accent-hue: 'A400';
 
 // Dark theme custom components override
 .dark-theme {
+  @include type-theme($dark-theme);
   @include nav-theme($dark-theme);
   @include chart-theme($dark-theme);
 

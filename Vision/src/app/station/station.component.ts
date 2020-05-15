@@ -24,6 +24,10 @@ export class StationComponent implements OnInit {
     });
   }
 
+  getSpacecraftIndex(sc: {id: string}) {
+    return sc.id;
+  }
+
   public sid: string;
   public station = {};
 

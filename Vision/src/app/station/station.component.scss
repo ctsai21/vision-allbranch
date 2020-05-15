@@ -1,0 +1,20 @@
+mat-icon.mat-card-avatar {
+    font-size: 40px;
+}
+.spacecraft-cards {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-right: -1rem;
+    
+    mat-card.spacecraft {
+        max-width: 50%;
+        margin-right: 1rem;
+        mat-card-subtitle.institution {
+            text-transform: uppercase;
+        }
+        .station-id {
+            text-transform: uppercase;
+        }
+    }
+}
