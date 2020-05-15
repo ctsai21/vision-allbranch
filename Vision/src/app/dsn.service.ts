@@ -39,6 +39,10 @@ export class DsnService {
     return this.http.get('http://localhost:9090/spacecraft/' + scid);
   }
 
+  public getStation(sid: string) {
+    return this.http.get('http://localhost:9090/station/' + sid);
+  }
+
   store: Map<string, number[][]> = new Map();
   store$ = {};
 }

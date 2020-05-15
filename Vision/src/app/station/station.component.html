@@ -1,1 +1,24 @@
-<p>station works!</p>
+<h1>
+    <mat-icon fontSet="fas" fontIcon="fa-satellite-dish"></mat-icon>
+    {{station.name}}
+</h1>
+<section class="spacecraft-cards">
+    <mat-card class="spacecraft" *ngFor="let spacecraft of station.spacecraft; index as i; trackBy: getSpacecraftIndex">
+        <mat-card-header>
+            <mat-icon mat-card-avatar fontSet="fas" fontIcon="fa-satellite"></mat-icon>
+            <mat-card-title>{{spacecraft.name}}</mat-card-title>
+            <mat-card-subtitle class="institution">{{spacecraft.operator.join(', ')}}</mat-card-subtitle>
+        </mat-card-header>
+        <img class="spacecraft-image" mat-card-image src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}"
+            alt="Photo of {{spacecraft.name}}">
+        <mat-card-content>
+            <p>
+                {{spacecraft.name}} is in contact with: <a *ngFor="let sid of spacecraft.station" class="station-id" href="/station/{{sid}}">{{sid}}</a>
+            </p>
+        </mat-card-content>
+        <mat-card-actions>
+            <button mat-button [routerLink]="['/station', sid, spacecraft.id]">View</button>
+            <button mat-button>Share</button>
+        </mat-card-actions>
+    </mat-card>
+</section>

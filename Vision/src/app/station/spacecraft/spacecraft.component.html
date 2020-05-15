@@ -5,7 +5,7 @@
     <mat-icon fontSet="fas" fontIcon="fa-satellite"></mat-icon>
     {{scid}}
 </h1>
-<img class="spacecraft" src="/assets/{{spacecraft.image ? 'spacecraft.image' : 'default.jpg'}}">
+<img class="spacecraft" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}">
 <div class="chart-container mat-card">
     <canvas id="chart" class="chart" baseChart width="400" height="400"
         [datasets]="chartData"
