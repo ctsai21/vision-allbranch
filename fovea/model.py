@@ -12,6 +12,9 @@ class FoveaModel:
         self.spacecrafts = None
         self.stations_dict = None
         self.spacecrafts_dict = {}
+        self.streams_dict = {}
+        self.tlm_stream_ids_dict = {}
+        self.trk_stream_ids_dict = {}
         self.__initialize_model()
 
     def __initialize_model(self):
