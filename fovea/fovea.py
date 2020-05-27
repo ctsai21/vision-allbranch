@@ -8,6 +8,8 @@ import sys
 import json
 import signal
 import config
+import logging
+import os
 
 from time import sleep
 from fastapi import FastAPI, WebSocket
@@ -28,14 +30,26 @@ app.add_middleware(
     allow_headers=['*']
 )
 
+logger = logging.getLogger('fovea')
+if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
+    logger.setLevel(logging.DEBUG)
+
 fovea = FoveaController()
+if not fovea.connected:
+    logger.info("Couldn't reach data source. Fovea startup aborted.")
+    sys.exit(0)
+
+def signal_handler(signum: int, frame):
+    logger.info('Shutting down Fovea...')
+    sys.exit(0)
+signal.signal(signal.SIGINT, signal_handler)
 
 @app.websocket('/ws')
 async def data_socket(web_socket: WebSocket):
     await web_socket.accept()
     while True:
         msg = await web_socket.receive_json()
-        print('Received %s from client.' % (msg))
+        logger.info('Received %s from client.' % (msg))
         if not msg is None:
             command = msg
             if 'type' in command:

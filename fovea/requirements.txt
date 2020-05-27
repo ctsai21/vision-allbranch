@@ -1,3 +1,4 @@
 uvicorn
 splunk-sdk
 fastapi-utils
+python-dotenv
