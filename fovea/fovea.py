@@ -88,9 +88,19 @@ async def update_sc_data() -> None:
     await fovea.update_sc_data()
 
 @app.on_event('startup')
-@repeat_every(seconds=5)
+@repeat_every(seconds=60)
 def update_sc_list() -> None:
     fovea.update_sc_list()
+
+@app.on_event('startup')
+@repeat_every(seconds=60)
+def update_tlm_stream_data() -> None:
+    fovea.update_tlm_stream_data()
+
+@app.on_event('startup')
+@repeat_every(seconds=60)
+def update_trk_stream_data() -> None:
+    fovea.update_trk_stream_data()
 
 if __name__ == "__main__":
     import uvicorn

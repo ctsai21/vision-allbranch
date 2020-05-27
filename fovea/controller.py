@@ -2,6 +2,7 @@ import re
 import json
 import math
 import random
+import urllib
 import config
 import splunklib.client as client
 import splunklib.results as results
@@ -9,7 +10,8 @@ from splunklib.binding import AuthenticationError
 import logging
 import sys
 
-from time import sleep, monotonic, time
+from time import sleep, monotonic, time, mktime
+from datetime import datetime
 from getpass import getpass
 from model import FoveaModel
 
@@ -53,7 +55,8 @@ class FoveaController:
                 host=config.SPLUNK_HOST,
                 port=config.SPLUNK_PORT,
                 username=cred['user'],
-                password=cred['pass']
+                password=cred['pass'],
+                app=config.SPLUNK_APP
             )
         except AuthenticationError:
             self.logger.error(f'Splunk authentication error.')
@@ -135,10 +138,31 @@ class FoveaController:
             sleep(config.DATA_GEN_SEPARATION)
             await self.update_sc(spacecraft['id'])
 
+    def udpate_stream_data(self, stream_id, stream_data):
+        data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
+        lat_rate_data = \
+            [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
+        timestamp = mktime(datetime.strptime(stream_data['msgTime'], '%Y-%m-%dT%H:%M:%S').timetuple())
+        if stream_id not in self.model.streams_dict:
+            self.model.streams_dict[stream_id] = {}
+        for idx, val in enumerate(lat_rate_data):
+            key = data_keys[idx]
+            datum = {'msg_time': timestamp, 'data': val}
+            if key not in self.model.streams_dict[stream_id]:
+                self.model.streams_dict[stream_id][key] = [datum]
+            else:
+                duplicate = False
+                for model_datum in self.model.streams_dict[stream_id][key]:
+                    if timestamp == model_datum['msg_time']:
+                        duplicate = True
+                        break
+                if not duplicate:
+                    self.model.streams_dict[stream_id][key].append(datum)
+
     def update_sc_list(self):
         self.logger.debug('Querying spacecraft list...')
-        search_query = "search index=dsn_dcd earliest=-30d | " \
-            + "stats values(scId) as scId by msgSrc"
+        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
+            + ' | stats values(scId) as scId by msgSrc'
         job = self.service.jobs.create(search_query, exec_mode="normal")
         self.logger.debug(f'Waiting for job {job.name} to finish...')
         while True:
@@ -149,10 +173,111 @@ class FoveaController:
                     self.logger.debug(f'Job {job.name} cancelled. Exiting...')
                     sys.exit(0)
                 sleep(2)
-            if job['isDone'] == '1':
+            if job['isDone'] == '1' or job['isFailed'] == '1':
+                self.logger.debug(f'Job {job.name} finished')
                 break
-        for result in results.ResultsReader(job.results()):
-            stid = re.sub(r'.*\@', '', result['msgSrc'])
-            self.update_station_data(stid, 'scid', result['scId'])
-            self.logger.info("Updated data for station '%s'." % stid)
+        if job['isDone'] == '1':
+            for result in results.ResultsReader(job.results()):
+                stid = re.sub(r'.*\@', '', result['msgSrc'])
+                self.update_station_data(stid, 'scid', result['scId'])
+                self.logger.info("Updated data for station '%s'." % stid)
         job.cancel()
+
+    def update_tlm_stream_data(self):
+        self.logger.debug('Querying tlm stream list...')
+        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
+            + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
+            + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
+            + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval seriesInterval=EndTime-StartTime' \
+            + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
+            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
+            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
+            + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
+            + ' | where like(scId,"%") and like(msgSrc,"%")'
+        job = self.service.jobs.create(search_query, exec_mode="normal")
+        self.logger.debug(f'Waiting for job {job.name} to finish...')
+        while True:
+            while not job.is_ready():
+                if self.shutting_down:
+                    self.logger.debug(f'Aborting job {job.name}...')
+                    job.cancel()
+                    self.logger.debug(f'Job {job.name} cancelled. Exiting...')
+                    sys.exit(0)
+                sleep(2)
+            if job['isDone'] == '1' or job['isFailed'] == '1':
+                self.logger.debug(f'Job {job.name} finished')
+                break
+            sleep(2)
+        if job['isDone'] == '1':
+            self.model.tlm_stream_ids_dict = {}
+            for result in results.ResultsReader(job.results()):
+                st_sc_id = re.sub(r'.*\@', '', result['msgSrc']) + result['scId']
+                stream_id = '.'.join((
+                    result['scId'],
+                    result['msgSrc'],
+                    result['dssId'],
+                    result['equipId'],
+                    result['vsId'],
+                    result['vcId'],
+                    result['pcId']
+                ))
+                if st_sc_id in self.model.tlm_stream_ids_dict:
+                    self.model.tlm_stream_ids_dict[st_sc_id].append(stream_id)
+                else:
+                    self.model.tlm_stream_ids_dict[st_sc_id] = [stream_id]
+                if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
+                    self.udpate_stream_data(stream_id, result)
+                self.logger.info("Updated data for tlm stream ID '%s'." % stream_id)
+            job.cancel() 
+
+    def update_trk_stream_data(self):
+        self.logger.debug('Querying tracking stream list...')
+        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
+            + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
+            + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
+            + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval seriesInterval=EndTime-StartTime' \
+            + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
+            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
+            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
+            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime' \
+            + ' | where like(scId,"%") and like(msgSrc,"%")'
+        job = self.service.jobs.create(search_query, exec_mode="normal")
+        self.logger.debug(f'Waiting for job {job.name} to finish...')
+        while True:
+            while not job.is_ready():
+                if self.shutting_down:
+                    self.logger.debug(f'Aborting job {job.name}...')
+                    job.cancel()
+                    self.logger.debug(f'Job {job.name} cancelled. Exiting...')
+                    sys.exit(0)
+                sleep(2)
+            if job['isDone'] == '1' or job['isFailed'] == '1':
+                self.logger.debug(f'Job {job.name} finished')
+                break
+            sleep(2)
+        if job['isDone'] == '1':
+            self.model.trk_stream_ids_dict = {}
+            for result in results.ResultsReader(job.results()):
+                st_sc_id = re.sub(r'.*\@', '', result['msgSrc']) + result['scId']
+                stream_id = '.'.join((
+                    result['scId'],
+                    result['msgSrc'],
+                    result['dssId'],
+                    result['trkType'],
+                    result['trkSubType'],
+                    result['trkChanNum']
+                ))
+                if st_sc_id in self.model.trk_stream_ids_dict:
+                    self.model.trk_stream_ids_dict[st_sc_id].append(stream_id)
+                else:
+                    self.model.trk_stream_ids_dict[st_sc_id] = [stream_id]
+                if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
+                    self.udpate_stream_data(stream_id, result)
+                self.logger.info("Updated data for track stream ID '%s'." % stream_id)
+            job.cancel()
