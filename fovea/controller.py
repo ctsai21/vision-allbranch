@@ -75,6 +75,10 @@ class FoveaController:
                     "data": data
                 })
 
+    async def broadcast_streams(self, stream_list):
+        for stream_id in stream_list:
+            await self.broadcast(stream_id, self.model.streams_dict[stream_id])
+
     def add_subscription(self, web_socket, channel):
         """
         Subscribe a socket to specified channel.
@@ -178,12 +182,12 @@ class FoveaController:
                 break
         if job['isDone'] == '1':
             for result in results.ResultsReader(job.results()):
-                stid = re.sub(r'.*\@', '', result['msgSrc'])
+                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                 self.update_station_data(stid, 'scid', result['scId'])
                 self.logger.info("Updated data for station '%s'." % stid)
         job.cancel()
 
-    def update_tlm_stream_data(self):
+    async def update_tlm_stream_data(self):
         self.logger.debug('Querying tlm stream list...')
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
             + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
@@ -212,9 +216,10 @@ class FoveaController:
                 break
             sleep(2)
         if job['isDone'] == '1':
+            broadcast_list = []
             self.model.tlm_stream_ids_dict = {}
             for result in results.ResultsReader(job.results()):
-                st_sc_id = re.sub(r'.*\@', '', result['msgSrc']) + result['scId']
+                st_sc_id = '.'.join((re.sub(r'.*\@', '', result['msgSrc']), result['scId'])).lower()
                 stream_id = '.'.join((
                     result['scId'],
                     result['msgSrc'],
@@ -223,7 +228,8 @@ class FoveaController:
                     result['vsId'],
                     result['vcId'],
                     result['pcId']
-                ))
+                )).lower()
+                broadcast_list.append(stream_id)
                 if st_sc_id in self.model.tlm_stream_ids_dict:
                     self.model.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                 else:
@@ -231,9 +237,10 @@ class FoveaController:
                 if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
                     self.udpate_stream_data(stream_id, result)
                 self.logger.info("Updated data for tlm stream ID '%s'." % stream_id)
+            await self.broadcast_streams(list(set(broadcast_list)))
             job.cancel() 
 
-    def update_trk_stream_data(self):
+    async def update_trk_stream_data(self):
         self.logger.debug('Querying tracking stream list...')
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
             + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
@@ -262,9 +269,10 @@ class FoveaController:
                 break
             sleep(2)
         if job['isDone'] == '1':
+            broadcast_list = []
             self.model.trk_stream_ids_dict = {}
             for result in results.ResultsReader(job.results()):
-                st_sc_id = re.sub(r'.*\@', '', result['msgSrc']) + result['scId']
+                st_sc_id = '.'.join((re.sub(r'.*\@', '', result['msgSrc']), result['scId']))
                 stream_id = '.'.join((
                     result['scId'],
                     result['msgSrc'],
@@ -273,11 +281,13 @@ class FoveaController:
                     result['trkSubType'],
                     result['trkChanNum']
                 ))
+                broadcast_list.append(stream_id)
                 if st_sc_id in self.model.trk_stream_ids_dict:
                     self.model.trk_stream_ids_dict[st_sc_id].append(stream_id)
-                else:
+                elif stream_id not in self.model.trk_stream_ids_dict[st_sc_id]:
                     self.model.trk_stream_ids_dict[st_sc_id] = [stream_id]
                 if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
                     self.udpate_stream_data(stream_id, result)
                 self.logger.info("Updated data for track stream ID '%s'." % stream_id)
+            await self.broadcast_streams(list(set(broadcast_list)))
             job.cancel()
