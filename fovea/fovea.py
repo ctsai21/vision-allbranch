@@ -70,12 +70,33 @@ def get_station(stid: str):
         return fovea.model.stations_dict[stid]
     return {"error": "Station not found."}
 
+@app.get('/station/{stid}/{scid}')
+def get_stream_ids(stid: str, scid: str):
+    """Stream ID list for station and spacecraft REST endpoint"""
+    tlm_stream_ids = []
+    trk_stream_ids = []
+    st_sc_id = '.'.join((stid, scid))
+    if st_sc_id in fovea.model.tlm_stream_ids_dict:
+        tlm_stream_ids = fovea.model.tlm_stream_ids_dict[st_sc_id]
+    if st_sc_id in fovea.model.trk_stream_ids_dict:
+        trk_stream_ids = fovea.model.trk_stream_ids_dict[st_sc_id]
+    if len(tlm_stream_ids + trk_stream_ids):
+        return tlm_stream_ids + trk_stream_ids
+    return {"error": "Station and/or spacecraft not found."}
+
 @app.get('/spacecraft/{scid}')
 def get_spacecraft(scid: str):
-    """Spacecraft info REST endpoing"""
+    """Spacecraft info REST endpoint"""
     if scid in fovea.model.spacecrafts_dict:
         return fovea.model.spacecrafts_dict[scid]
     return {"error": "Spacecraft not found."}
+
+@app.get('/stream/{stream_id}')
+def get_stream(stream_id: str):
+    """Stream data REST endpoint"""
+    if stream_id in fovea.model.streams_dict:
+        return fovea.model.streams_dict[stream_id]
+    return {"error": "Stream ID not found."}
 
 @app.get('/')
 def hello():
@@ -94,13 +115,13 @@ def update_sc_list() -> None:
 
 @app.on_event('startup')
 @repeat_every(seconds=60)
-def update_tlm_stream_data() -> None:
-    fovea.update_tlm_stream_data()
+async def update_tlm_stream_data() -> None:
+    await fovea.update_tlm_stream_data()
 
 @app.on_event('startup')
 @repeat_every(seconds=60)
-def update_trk_stream_data() -> None:
-    fovea.update_trk_stream_data()
+async def update_trk_stream_data() -> None:
+    await fovea.update_trk_stream_data()
 
 if __name__ == "__main__":
     import uvicorn
