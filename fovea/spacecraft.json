@@ -1,54 +1,794 @@
 [
     {
-        "id": "hyb2",
-        "name": "Hayabusa2",
+        "id": "37",
+        "name": "hyb2",
+        "display_name": "Hayabusa2",
         "image": "hyb2.jpg",
-        "operator": ["jaxa"],
         "station": ["gdscc"]
     },
     {
-        "id": "vgr1",
-        "name": "Voyager 1",
+        "id": "31",
+        "name": "vgr1",
+        "display_name": "Voyager 1",
         "image": "voy.png",
-        "operator": ["nasa", "jpl"],
-        "station": [
-            "gdscc"
-        ]
+        "station": ["gdscc"]
     },
     {
-        "id": "vgr2",
-        "name": "Voyager 2",
+        "id": "32",
+        "name": "vgr2",
+        "display_name": "Voyager 2",
         "image": "voy2.jpg",
-        "operator": ["nasa", "jpl"],
-        "station": [
-            "gdscc"
-        ]
+        "station": ["gdscc"]
     },
     {
-        "id": "msl",
-        "name": "Curiosity Rover",
-        "operator": [
-            "nasa",
-            "jpl"
-        ],
-        "station": [
-            "cdscc"
-        ]
+        "id": "76",
+        "name": "msl",
+        "display_name": "Curiosity Rover",
+        "station": ["cdscc"]
     },
     {
-        "id": "jwst",
-        "name": "James Webb Space Telescope",
-        "operator": ["nasa", "esa", "csa", "stsci"],
-        "station": [
-            "cdscc"
-        ]
+        "id": "170",
+        "name": "jwst",
+        "display_name": "James Webb Space Telescope",
+        "station": ["cdscc"]
     },
     {
-        "id": "spp",
-        "name": "Parker Solar Probe",
-        "operator": ["nasa", "apl"],
-        "station": [
-            "mdscc"
-        ]
+        "id": "96",
+        "name": "spp",
+        "display_name": "Parker Solar Probe",
+        "station": ["mdscc"]
+    },
+    {
+        "id": "33",
+        "name": "svg1"
+    },
+    {
+        "id": "42",
+        "name": "svg2"
+    },
+    {
+        "id": "134",
+        "name": "rly"
+    },
+    {
+        "id": "55",
+        "name": "uls"
+    },
+    {
+        "id": "94",
+        "name": "mgs1"
+    },
+    {
+        "id": "91",
+        "name": "sms1"
+    },
+    {
+        "id": "82",
+        "name": "cas"
+    },
+    {
+        "id": "81",
+        "name": "icas"
+    },
+    {
+        "id": "90",
+        "name": "scas"
+    },
+    {
+        "id": "149",
+        "name": "hcas"
+    },
+    {
+        "id": "30",
+        "name": "ds1"
+    },
+    {
+        "id": "205",
+        "name": "smap"
+    },
+    {
+        "id": "44",
+        "name": "mmt"
+    },
+    {
+        "id": "99",
+        "name": "dsntst"
+    },
+    {
+        "id": "53",
+        "name": "or1"
+    },
+    {
+        "id": "34",
+        "name": "or1s"
+    },
+    {
+        "id": "29",
+        "name": "sdu"
+    },
+    {
+        "id": "79",
+        "name": "stf"
+    },
+    {
+        "id": "125",
+        "name": "stfs"
+    },
+    {
+        "id": "47",
+        "name": "gns"
+    },
+    {
+        "id": "54",
+        "name": "sgns"
+    },
+    {
+        "id": "3",
+        "name": "mom"
+    },
+    {
+        "id": "4",
+        "name": "tdr1"
+    },
+    {
+        "id": "5",
+        "name": "plc"
+    },
+    {
+        "id": "6",
+        "name": "plcs"
+    },
+    {
+        "id": "8",
+        "name": "wind"
+    },
+    {
+        "id": "9",
+        "name": "wnds"
+    },
+    {
+        "id": "11",
+        "name": "go13"
+    },
+    {
+        "id": "12",
+        "name": "lade"
+    },
+    {
+        "id": "14",
+        "name": "eucl"
+    },
+    {
+        "id": "15",
+        "name": "go14"
+    },
+    {
+        "id": "16",
+        "name": "lads"
+    },
+    {
+        "id": "17",
+        "name": "go15"
+    },
+    {
+        "id": "18",
+        "name": "lcro"
+    },
+    {
+        "id": "21",
+        "name": "soho"
+    },
+    {
+        "id": "22",
+        "name": "sohs"
+    },
+    {
+        "id": "23",
+        "name": "em1"
+    },
+    {
+        "id": "24",
+        "name": "em2"
+    },
+    {
+        "id": "25",
+        "name": "go16"
+    },
+    {
+        "id": "35",
+        "name": "prcn"
+    },
+
+    {
+        "id": "38",
+        "name": "mpcs"
+    },
+    {
+        "id": "40",
+        "name": "mexs"
+    },
+    {
+        "id": "41",
+        "name": "mex"
+    },
+    {
+        "id": "43",
+        "name": "gsc3"
+    },
+    {
+        "id": "56",
+        "name": "nmra"
+    },
+    {
+        "id": "60",
+        "name": "xmm"
+    },
+    {
+        "id": "62",
+        "name": "emm"
+    },
+    {
+        "id": "64",
+        "name": "orx"
+    },
+    {
+        "id": "67",
+        "name": "orxs"
+    },
+    {
+        "id": "68",
+        "name": "mmo"
+    },
+    {
+        "id": "78",
+        "name": "dsco"
+    },
+    {
+        "id": "85",
+        "name": "lro"
+    },
+    {
+        "id": "86",
+        "name": "ch1"
+    },
+    {
+        "id": "92",
+        "name": "ace"
+    },
+    {
+        "id": "95",
+        "name": "tess"
+    },
+
+    {
+        "id": "97",
+        "name": "spps"
+    },
+    {
+        "id": "98",
+        "name": "nhpc"
+    },
+    {
+        "id": "108",
+        "name": "mms1"
+    },
+    {
+        "id": "109",
+        "name": "mms2"
+    },
+    {
+        "id": "110",
+        "name": "mms3"
+    },
+    {
+        "id": "111",
+        "name": "ice"
+    },
+    {
+        "id": "113",
+        "name": "mms4"
+    },
+    {
+        "id": "117",
+        "name": "edm"
+    },
+    {
+        "id": "118",
+        "name": "lipf"
+    },
+    {
+        "id": "119",
+        "name": "hers"
+    },
+    {
+        "id": "121",
+        "name": "bepi"
+    },
+    {
+        "id": "123",
+        "name": "gaia"
+    },
+    {
+        "id": "124",
+        "name": "tdr3"
+    },
+    {
+        "id": "128",
+        "name": "tdr4"
+    },
+    {
+        "id": "129",
+        "name": "pega"
+    },
+    {
+        "id": "130",
+        "name": "musc"
+    },
+    {
+        "id": "131",
+        "name": "sele"
+    },
+    {
+        "id": "132",
+        "name": "tdr5"
+    },
+    {
+        "id": "136",
+        "name": "tdr6"
+    },
+    {
+        "id": "137",
+        "name": "tdr7"
+    },
+    {
+        "id": "138",
+        "name": "tdr8"
+    },
+    {
+        "id": "139",
+        "name": "tdr9"
+    },
+    {
+        "id": "141",
+        "name": "td10"
+    },
+    {
+        "id": "143",
+        "name": "tgo"
+    },
+    {
+        "id": "144",
+        "name": "solo"
+    },
+    {
+        "id": "151",
+        "name": "chdr"
+    },
+    {
+        "id": "152",
+        "name": "ch2o"
+    },
+    {
+        "id": "153",
+        "name": "ch2l"
+    },
+    {
+        "id": "157",
+        "name": "ems"
+    },
+    {
+        "id": "164",
+        "name": "lfl"
+    },
+    {
+        "id": "180",
+        "name": "lfs"
+    },
+    {
+        "id": "182",
+        "name": "neas"
+    },
+    {
+        "id": "183",
+        "name": "clu1"
+    },
+    {
+        "id": "184",
+        "name": "neam"
+    },
+    {
+        "id": "185",
+        "name": "clu2"
+    },
+    {
+        "id": "192",
+        "name": "thb"
+    },
+    {
+        "id": "193",
+        "name": "thc"
+    },
+    {
+        "id": "194",
+        "name": "clu3"
+    },
+    {
+        "id": "196",
+        "name": "clu4"
+    },
+    {
+        "id": "198",
+        "name": "intg"
+    },
+    {
+        "id": "201",
+        "name": "mvns"
+    },
+    {
+        "id": "202",
+        "name": "mvn"
+    },
+    {
+        "id": "220",
+        "name": "td11"
+    },
+    {
+        "id": "221",
+        "name": "td12"
+    },
+    {
+        "id": "222",
+        "name": "td13"
+    },
+    {
+        "id": "223",
+        "name": "td14"
+    },
+    {
+        "id": "226",
+        "name": "rose"
+    },
+    {
+        "id": "227",
+        "name": "kepl"
+    },
+    {
+        "id": "228",
+        "name": "ross"
+    },
+    {
+        "id": "230",
+        "name": "keps"
+    },
+    {
+        "id": "234",
+        "name": "sta"
+    },
+    {
+        "id": "235",
+        "name": "stb"
+    },
+    {
+        "id": "236",
+        "name": "msgr"
+    },
+    {
+        "id": "248",
+        "name": "vex"
+    },
+    {
+        "id": "253",
+        "name": "mer1"
+    },
+    {
+        "id": "252",
+        "name": "mer1s"
+    },
+    {
+        "id": "254",
+        "name": "mer2"
+    },
+    {
+        "id": "255",
+        "name": "mer2s"
+    },
+    {
+        "id": "140",
+        "name": "dif"
+    },
+    {
+        "id": "70",
+        "name": "dii"
+    },
+    {
+        "id": "171",
+        "name": "difs"
+    },
+    {
+        "id": "199",
+        "name": "diis"
+    },
+    {
+        "id": "74",
+        "name": "mro"
+    },
+    {
+        "id": "208",
+        "name": "mros"
+    },
+    {
+        "id": "203",
+        "name": "dawn"
+    },
+    {
+        "id": "245",
+        "name": "dawns"
+    },
+    {
+        "id": "84",
+        "name": "phx"
+    },
+    {
+        "id": "10",
+        "name": "msap"
+    },
+
+    {
+        "id": "158",
+        "name": "msls"
+    },
+    {
+        "id": "61",
+        "name": "jno"
+    },
+    {
+        "id": "63",
+        "name": "jnos"
+    },
+    {
+        "id": "45",
+        "name": "grsa"
+    },
+    {
+        "id": "46",
+        "name": "grsb"
+    },
+    {
+        "id": "177",
+        "name": "grla"
+    },
+    {
+        "id": "181",
+        "name": "grlb"
+    },
+    {
+        "id": "189",
+        "name": "nsyt"
+    },
+    {
+        "id": "71",
+        "name": "nsys"
+    },
+    {
+        "id": "87",
+        "name": "nspa"
+    },
+    {
+        "id": "88",
+        "name": "nspb"
+    },
+    {
+        "id": "105",
+        "name": "nsps"
+    },
+    {
+        "id": "168",
+        "name": "m20"
+    },
+    {
+        "id": "135",
+        "name": "m20s"
+    },
+    {
+        "id": "65",
+        "name": "mcoa"
+    },
+    {
+        "id": "66",
+        "name": "mcob"
+    },
+    {
+        "id": "89",
+        "name": "mcos"
+    },
+    {
+        "id": "159",
+        "name": "eurc"
+    },
+    {
+        "id": "160",
+        "name": "eucs"
+    },
+    {
+        "id": "7",
+        "name": "bios"
+    },
+
+    {
+        "id": "187",
+        "name": "jwss"
+    },
+    {
+        "id": "120",
+        "name": "go17"
+    },
+    {
+        "id": "1",
+        "name": "GTL"
+    },
+    {
+        "id": "2",
+        "name": "gtls"
+    },
+    {
+        "id": "13",
+        "name": "polr"
+    },
+    {
+        "id": "20",
+        "name": "gsc1"
+    },
+    {
+        "id": "48",
+        "name": "hst"
+    },
+    {
+        "id": "50",
+        "name": "vlbi1"
+    },
+    {
+        "id": "51",
+        "name": "vlbi2"
+    },
+    {
+        "id": "52",
+        "name": "vlbi3"
+    },
+    {
+        "id": "58",
+        "name": "vsop"
+    },
+    {
+        "id": "59",
+        "name": "radi"
+    },
+    {
+        "id": "73",
+        "name": "no15"
+    },
+    {
+        "id": "80",
+        "name": "no16"
+    },
+    {
+        "id": "83",
+        "name": "no17"
+    },
+    {
+        "id": "93",
+        "name": "near"
+    },
+    {
+        "id": "100",
+        "name": "ace2"
+    },
+    {
+        "id": "102",
+        "name": "goe9"
+    },
+    {
+        "id": "103",
+        "name": "no18"
+    },
+    {
+        "id": "104",
+        "name": "goe8"
+    },
+    {
+        "id": "106",
+        "name": "go10"
+    },
+    {
+        "id": "107",
+        "name": "trmm"
+    },
+    {
+        "id": "112",
+        "name": "no19"
+    },
+    {
+        "id": "122",
+        "name": "go11"
+    },
+    {
+        "id": "126",
+        "name": "go12"
+    },
+    {
+        "id": "133",
+        "name": "rsat"
+    },
+    {
+        "id": "142",
+        "name": "terr"
+    },
+    {
+        "id": "146",
+        "name": "luna"
+    },
+    {
+        "id": "147",
+        "name": "luns"
+    },
+    {
+        "id": "154",
+        "name": "eosp"
+    },
+    {
+        "id": "165",
+        "name": "map"
+    },
+    {
+        "id": "166",
+        "name": "imag"
+    },
+    {
+        "id": "169",
+        "name": "vlbs"
+    },
+    {
+        "id": "178",
+        "name": "plnb"
+    },
+    {
+        "id": "179",
+        "name": "fast"
+    },
+    {
+        "id": "188",
+        "name": "musb"
+    },
+    {
+        "id": "190",
+        "name": "sim"
+    },
+    {
+        "id": "191",
+        "name": "sims"
+    },
+    {
+        "id": "200",
+        "name": "cntr"
+    },
+    {
+        "id": "204",
+        "name": "aurs"
+    },
+    {
+        "id": "212",
+        "name": "st51"
+    },
+    {
+        "id": "213",
+        "name": "st52"
+    },
+    {
+        "id": "214",
+        "name": "st53"
+    },
+    {
+        "id": "0",
+        "name": "gen"
     }
+
 ]

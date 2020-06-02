@@ -22,8 +22,9 @@ class FoveaModel:
         self.spacecrafts = self.__load_spacecrafts()
         for spacecraft in self.spacecrafts:
             self.__initialize_channel_data(spacecraft['id'])
-            for station_id in spacecraft['station']:
-                stations_dict[station_id]['spacecraft'].append(spacecraft)
+            if 'station' in spacecraft:
+                for station_id in spacecraft['station']:
+                    stations_dict[station_id]['spacecraft'].append(spacecraft)
             self.spacecrafts_dict[spacecraft['id']] = spacecraft
         self.stations_dict = stations_dict
 

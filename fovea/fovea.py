@@ -104,11 +104,6 @@ def hello():
     return 'Hello, World!'
 
 @app.on_event('startup')
-@repeat_every(seconds=5)
-async def update_sc_data() -> None:
-    await fovea.update_sc_data()
-
-@app.on_event('startup')
 @repeat_every(seconds=60)
 def update_sc_list() -> None:
     fovea.update_sc_list()

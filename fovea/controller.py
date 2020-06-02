@@ -122,26 +122,6 @@ class FoveaController:
             self.model.stations_dict[stid] = {}
         self.model.stations_dict[stid][key] = datum
 
-    async def send_sc_list(self, web_socket, stid):
-        """Send list of spacecraft connected to station"""
-        if stid in self.model.stations_dict:
-            await web_socket.send_json(self.model.stations_dict[stid].keys())
-
-    async def update_sc(self, scid):
-        """Add data to spacecraft"""
-        t = monotonic()
-        t2 = time()
-        y = 2*math.sin(t/10) + random.uniform(-1, 1)
-        y2 = 2*math.cos(t/10) + random.uniform(-1, 1)
-        await self.add_rt_data(scid, [t2, y])
-        await self.add_telem_data(scid, [t2, y2])
-        self.logger.info("Added data to spacecraft '%s'." % (scid))
-
-    async def update_sc_data(self):
-        for spacecraft in self.model.spacecrafts:
-            sleep(config.DATA_GEN_SEPARATION)
-            await self.update_sc(spacecraft['id'])
-
     def udpate_stream_data(self, stream_id, stream_data):
         data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
         lat_rate_data = \
@@ -184,7 +164,7 @@ class FoveaController:
             for result in results.ResultsReader(job.results()):
                 stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                 self.update_station_data(stid, 'scid', result['scId'])
-                self.logger.info("Updated data for station '%s'." % stid)
+                self.logger.info("Updated spacecraft list for station '%s'." % stid)
         job.cancel()
 
     async def update_tlm_stream_data(self):
