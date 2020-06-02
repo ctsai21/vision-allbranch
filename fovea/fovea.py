@@ -59,19 +59,19 @@ async def data_socket(web_socket: WebSocket):
                     fovea.remove_subscription(web_socket, command['message'])
 
 @app.get('/stations')
-def get_stations():
+async def get_stations():
     """Stations list REST endpoint"""
     return fovea.model.stations_dict
 
 @app.get('/station/{stid}')
-def get_station(stid: str):
+async def get_station(stid: str):
     """Station info REST endpoint"""
     if stid in fovea.model.stations_dict:
         return fovea.model.stations_dict[stid]
     return {"error": "Station not found."}
 
 @app.get('/station/{stid}/{scid}')
-def get_stream_ids(stid: str, scid: str):
+async def get_stream_ids(stid: str, scid: str):
     """Stream ID list for station and spacecraft REST endpoint"""
     tlm_stream_ids = []
     trk_stream_ids = []
@@ -85,14 +85,14 @@ def get_stream_ids(stid: str, scid: str):
     return {"error": "Station and/or spacecraft not found."}
 
 @app.get('/spacecraft/{scid}')
-def get_spacecraft(scid: str):
+async def get_spacecraft(scid: str):
     """Spacecraft info REST endpoint"""
     if scid in fovea.model.spacecrafts_dict:
         return fovea.model.spacecrafts_dict[scid]
     return {"error": "Spacecraft not found."}
 
 @app.get('/stream/{stream_id}')
-def get_stream(stream_id: str):
+async def get_stream(stream_id: str):
     """Stream data REST endpoint"""
     if stream_id in fovea.model.streams_dict:
         return fovea.model.streams_dict[stream_id]
@@ -105,18 +105,8 @@ def hello():
 
 @app.on_event('startup')
 @repeat_every(seconds=60)
-def update_sc_list() -> None:
-    fovea.update_sc_list()
-
-@app.on_event('startup')
-@repeat_every(seconds=60)
-async def update_tlm_stream_data() -> None:
-    await fovea.update_tlm_stream_data()
-
-@app.on_event('startup')
-@repeat_every(seconds=60)
-async def update_trk_stream_data() -> None:
-    await fovea.update_trk_stream_data()
+async def update_all_data() -> None:
+    await fovea.update_all_data()
 
 if __name__ == "__main__":
     import uvicorn
