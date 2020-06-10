@@ -15,6 +15,7 @@ from time import sleep
 from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_utils.tasks import repeat_every
+from starlette.websockets import WebSocketDisconnect
 from controller import FoveaController
 
 app = FastAPI()
@@ -48,15 +49,19 @@ signal.signal(signal.SIGINT, signal_handler)
 async def data_socket(web_socket: WebSocket):
     await web_socket.accept()
     while True:
-        msg = await web_socket.receive_json()
-        logger.info('Received %s from client.' % (msg))
-        if not msg is None:
-            command = msg
-            if 'type' in command:
-                if command['type'] == 'subscribe':
-                    fovea.add_subscription(web_socket, command['message'])
-                if command['type'] == 'unsubscribe':
-                    fovea.remove_subscription(web_socket, command['message'])
+        try:
+            msg = await web_socket.receive_json()
+            logger.info('Received %s from client.' % (msg))
+            if not msg is None:
+                command = msg
+                if 'type' in command:
+                    if command['type'] == 'subscribe':
+                        fovea.add_subscription(web_socket, command['message'])
+                    if command['type'] == 'unsubscribe':
+                        fovea.remove_subscription(web_socket, command['message'])
+        except (WebSocketDisconnect, RuntimeError):
+            logger.debug('Web socket(s) unexpectedly disconnected.')
+            break
 
 @app.get('/stations')
 async def get_stations():
