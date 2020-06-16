@@ -1,5 +1,6 @@
 import logging
 import sys
+import atexit
 
 from model import FoveaModel
 
@@ -14,13 +15,12 @@ class FoveaController:
         self.logger = logging.getLogger('fovea.controller')
         self.model = FoveaModel()
         self.connected = self.model.connect_service()
+        atexit.register(self.shutdown)
 
     def shutdown(self):
         """
         Set shutdown flag.
-
-        This function is currently not being used,
-        but may be necessary for future implementation of clean exit.
+        Shut down model.
         """
         self.logger.debug('Shutting down controller...')
         self.shutting_down = True
