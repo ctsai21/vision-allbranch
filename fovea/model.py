@@ -10,7 +10,7 @@ from getpass import getpass
 
 import splunklib.client as client
 import splunklib.results as results
-from splunklib.binding import AuthenticationError
+from splunklib.binding import AuthenticationError, HTTPError
 
 class FoveaModel:
     """
@@ -77,8 +77,27 @@ class FoveaModel:
         return successful
 
     def shutdown(self):
+        """
+        Set shutdown flag.
+        Stop any jobs in progress.
+        """
         self.logger.debug('Shutting down model...')
         self.shutting_down = True
+        self.stop_jobs()
+
+    def stop_jobs(self):
+        self.logger.debug('Stopping search jobs in progress...')
+        for query_type in self.jobs_in_progress:
+            if self.jobs_in_progress[query_type]:
+                try:
+                    for job in self.service.jobs:
+                        if self.jobs_in_progress[query_type] == job.content['sid']:
+                            self.logger.debug(f'Found job ID {self.jobs_in_progress[query_type]}')
+                            job.cancel()
+                            break
+                except HTTPError:
+                    self.logger.debug(f'Job ID {self.jobs_in_progress[query_type]} not found.')
+                self.jobs_in_progress[query_type] = None
 
     @staticmethod
     def __load_stations():
@@ -105,7 +124,13 @@ class FoveaModel:
 
     def do_query(self, query_type, search_query):
         job = self.service.jobs.create(search_query, exec_mode="normal")
-        self.logger.debug(f'Waiting for job {job.sid} to finish...')
+        self.logger.debug(f'Waiting for search job {job.sid} to finish...')
+        self.jobs_in_progress[query_type] = job.sid
+
+    def do_saved_search(self, query_type, search_name):
+        current_search = self.service.saved_searches[search_name]
+        job = current_search.dispatch()
+        self.logger.debug(f'Waiting for search job {job.sid} to finish...')
         self.jobs_in_progress[query_type] = job.sid
 
     def update_station(self, stid, key, datum):
@@ -145,7 +170,7 @@ class FoveaModel:
                         for result in results.ResultsReader(job.results()):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             self.update_station(stid, 'scid', result['scId'])
-                            self.logger.info("Updated spacecraft list for station '%s'." % stid)
+                            self.logger.info(f'Updated spacecraft list for station {stid}.')
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
                         self.jobs_in_progress['sc_list'] = None
@@ -184,7 +209,7 @@ class FoveaModel:
                                 self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                             if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
                                 self.update_stream(stream_id, result)
-                            self.logger.info("Updated data for telemetry stream ID '%s'." % stream_id)
+                            self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
                         self.unique_tlm_stream_ids = list(set(unique_ids))
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
@@ -233,7 +258,7 @@ class FoveaModel:
                                 self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                             if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
                                 self.update_stream(stream_id, result)
-                            self.logger.info("Updated data for tracking stream ID '%s'." % stream_id)
+                            self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
                         self.unique_tlm_stream_ids = list(set(unique_ids))
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
