@@ -17,9 +17,15 @@ export class StationComponent implements OnInit {
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       this.sid = params.get('sid');
-      this.dsn.getStation(this.sid).subscribe((data: {}) => {
+      this.dsn.getStation(this.sid).subscribe((data: { scid: [], spacecraft: []}) => {
         this.station = data;
         console.log('station %s:', this.sid, data);
+        this.station.spacecraft = [];
+        this.station.scid.forEach(scid => {
+          this.dsn.getSpacecraft(scid).subscribe(data => {
+            this.station.spacecraft.push(data);
+          });
+        });
       });
     });
   }
@@ -29,6 +35,6 @@ export class StationComponent implements OnInit {
   }
 
   public sid: string;
-  public station = {};
+  public station = {scid: [], spacecraft: []};
 
 }

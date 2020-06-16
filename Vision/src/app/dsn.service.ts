@@ -6,12 +6,13 @@ import * as Stations from '../assets/stations.json';
 import { VisionSocketService } from './vision-socket.service';
 import { VisionUpdate } from './vision-socket.model';
 
+const REST_BASE = 'http://localhost:9090/';
+
 @Injectable({
   providedIn: 'root'
 })
 export class DsnService {
   constructor(private visionSocket: VisionSocketService, private http: HttpClient) {
-    console.log(Stations);
     visionSocket.ws$.subscribe((msg:VisionUpdate) => {
       if (msg.channel) {
         if (!this.store.get(msg.channel)) {
@@ -36,11 +37,15 @@ export class DsnService {
   }
 
   public getSpacecraft(scid: string) {
-    return this.http.get('http://localhost:9090/spacecraft/' + scid);
+    return this.http.get(REST_BASE + 'spacecraft/' + scid);
   }
 
   public getStation(sid: string) {
-    return this.http.get('http://localhost:9090/station/' + sid);
+    return this.http.get(REST_BASE + 'station/' + sid);
+  }
+
+  public getStations() {
+    return this.http.get(REST_BASE + 'stations');
   }
 
   store: Map<string, number[][]> = new Map();

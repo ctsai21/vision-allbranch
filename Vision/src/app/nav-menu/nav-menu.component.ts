@@ -2,6 +2,11 @@ import { Component, OnInit } from '@angular/core';
 import { NestedTreeControl } from '@angular/cdk/tree';
 import { MatTreeNestedDataSource } from '@angular/material/tree';
 
+import { forkJoin, of, timer } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
+
+import { DsnService } from '../dsn.service';
+
 /**
  * Food data with nested structure.
  * Each node has a name and an optiona list of children.
@@ -16,7 +21,9 @@ interface NavNode {
   children?: NavNode[];
 }
 
-const TREE_DATA: NavNode[] = [
+const TREE_DATA: NavNode[] = [];
+
+const TREE_DATA2: NavNode[] = [
   {
     name: 'Goldstone',
     data: {
@@ -132,13 +139,65 @@ export class NavMenuComponent implements OnInit {
   treeControl = new NestedTreeControl<NavNode>(node => node.children);
   dataSource = new MatTreeNestedDataSource<NavNode>();
 
-  constructor() {
+  constructor(private dsn: DsnService) {
     this.dataSource.data = TREE_DATA;
   }
 
   hasChild = (_: number, node: NavNode) => !!node.children && node.children.length > 0;
 
+  /**
+   * Generates Observable<NavNode[]> from /stations REST endpoint data.
+   * 
+   * This function only generates the root station nodes without spacecraft child nodes.
+   * @param data Raw output of /stations endpoint
+   */
+  convertToTree(data: {}) {
+    const tree_data = [];
+    for (let key in data) {
+      const station = {
+        name: data[key].name ? data[key].name : key,
+        data: {
+          routerLink: 'station/' + key,
+          flag: data[key].country
+        },
+        children: [],
+      };
+      tree_data.push(station);
+    }
+    return of(tree_data);
+  }
+
+  /**
+   * Generates Observable<NavNode[]> from /stations REST endpoint data.
+   * @param data Raw output of /stations endpoint
+   */
+  fetchSpacecrafts(data: []) {
+    for (let key in data) {
+    }
+    return scids.map(scid => {
+      this.dsn.getSpacecraft(scid)
+        .pipe(
+          map((sc_data: { name: string, id: string }) => {
+            return {
+              name: sc_data.name,
+              data: {
+                routerLink: 'station/' + stid + '/' + sc_data.name
+              }
+            }
+          })
+        );
+    });
+  }
+
   ngOnInit() {
+    timer(0, 500)
+      .pipe(
+        map(this.dsn.getStations),
+        this.convertToTree,
+        tap(data => console.log(`TREE_DATA: ${data}`)),
+        tap((data:NavNode[]) => {this.dataSource.data = data})
+      )
+      .subscribe();
   }
 
 }

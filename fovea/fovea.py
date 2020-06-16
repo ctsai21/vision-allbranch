@@ -89,6 +89,11 @@ async def get_stream_ids(stid: str, scid: str):
         return tlm_stream_ids + trk_stream_ids
     return {"error": "Station and/or spacecraft not found."}
 
+@app.get('/spacecrafts')
+async def get_spacecrafts():
+    """Spacecraft list REST endpoint"""
+    return fovea.model.spacecrafts_dict
+
 @app.get('/spacecraft/{scid}')
 async def get_spacecraft(scid: str):
     """Spacecraft info REST endpoint"""
