@@ -3,7 +3,7 @@ import { NestedTreeControl } from '@angular/cdk/tree';
 import { MatTreeNestedDataSource } from '@angular/material/tree';
 
 import { forkJoin, of, timer } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { map, tap, mergeMap } from 'rxjs/operators';
 
 import { DsnService } from '../dsn.service';
 
@@ -171,33 +171,61 @@ export class NavMenuComponent implements OnInit {
    * Generates Observable<NavNode[]> from /stations REST endpoint data.
    * @param data Raw output of /stations endpoint
    */
-  fetchSpacecrafts(data: []) {
-    for (let key in data) {
+  // fetchSpacecrafts(data: []) {
+  //   for (let key in data) {
+  //   }
+  //   return scids.map(scid => {
+  //     this.dsn.getSpacecraft(scid)
+  //       .pipe(
+  //         map((sc_data: { name: string, id: string }) => {
+  //           return {
+  //             name: sc_data.name,
+  //             data: {
+  //               routerLink: 'station/' + stid + '/' + sc_data.name
+  //             }
+  //           }
+  //         })
+  //       );
+  //   });
+  // }
+
+  collectSpacecrafts(stations) {
+    const scids = [];
+    for (const stid in stations) {
+      const station = stations[stid];
+      console.log('Station:', station);
+      // console.log(`Getting spacecraft IDs for ${station.id}...`);
+      if (station.scid) {
+        scids.push(...station.scid.filter(scid => !scids.includes(scid)));
+      } else {
+        console.debug(`${station.id} has no spacecraft.`);
+      }
     }
-    return scids.map(scid => {
-      this.dsn.getSpacecraft(scid)
-        .pipe(
-          map((sc_data: { name: string, id: string }) => {
-            return {
-              name: sc_data.name,
-              data: {
-                routerLink: 'station/' + stid + '/' + sc_data.name
-              }
-            }
-          })
-        );
+    return forkJoin(
+      of(stations),
+      ...scids.map(scid => this.dsn.getSpacecraft(scid))
+    );
+  }
+
+  injectSpacecraftObjects([stations, ...spacecrafts]) {
+    // console.log('stations:', stations);
+    // console.log('spacecrafts:', spacecrafts);
+    stations.forEach(station => {
+      station.spacecrafts = spacecrafts.filter(sc => station.scid.includes(sc.id));
     });
+    return stations;
   }
 
   ngOnInit() {
     timer(0, 500)
       .pipe(
-        map(this.dsn.getStations),
-        this.convertToTree,
-        tap(data => console.log(`TREE_DATA: ${data}`)),
-        tap((data:NavNode[]) => {this.dataSource.data = data})
+        mergeMap(() => this.dsn.getStations()),
+        mergeMap(this.collectSpacecrafts),
+        map(this.injectSpacecraftObjects),
+        tap(data => console.log(`TREE_DATA:`, data)),
+        // tap((data:NavNode[]) => {this.dataSource.data = data})
       )
-      .subscribe();
+      .subscribe(console.log);
   }
 
 }
