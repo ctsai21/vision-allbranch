@@ -1,14 +1,18 @@
 <mat-nav-list id="nav-main">
-  <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" class="nav-tree">
+  <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" [trackBy]="getStationIndex" class="nav-tree">
     <!-- This is the tree node template for leaf nodes -->
     <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle>
       <li class="mat-tree-node">
         <!-- use a disabled button to provide padding for tree leaf -->
         <a mat-list-item [routerLink]="node.data.routerLink ? node.data.routerLink : node.path"
           [routerLinkActive]="['is-active']">
-          <mat-icon *ngIf="node.data.icon; else spacecraftIcon">{{node.data.icon}}</mat-icon> {{node.name}}
-          <ng-template #spacecraftIcon>
-            <mat-icon fontSet="fa" fontIcon="fa-satellite" class="spacecraft"></mat-icon>
+          <mat-icon *ngIf="node.data.type !== 'station'; else emptyStationPadding"
+            fontSet="fa" fontIcon="fa-satellite" class="spacecraft"></mat-icon>
+          {{node.name}}
+          <ng-template #emptyStationPadding>
+            <button mat-icon-button disabled matTreeNodeToggle [attr.aria-label]="'toggle ' + node.name">
+              <mat-icon class="mat-icon-rtl-mirror">chevron_right</mat-icon>
+            </button>
           </ng-template>
           <span *ngIf="node.data.flag" class="flag-icon flag-icon-squared flag-icon-{{node.data.flag}}"></span>
         </a>

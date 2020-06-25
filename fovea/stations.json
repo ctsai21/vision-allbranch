@@ -58,5 +58,10 @@
         "id": "DEV",
         "name": "Dev",
         "country": "us"
+    },
+    {
+        "id": "dsoc",
+        "name": "DSOC",
+        "country": "us"
     }
 ]

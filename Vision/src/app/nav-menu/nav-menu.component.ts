@@ -23,112 +23,6 @@ interface NavNode {
 
 const TREE_DATA: NavNode[] = [];
 
-const TREE_DATA2: NavNode[] = [
-  {
-    name: 'Goldstone',
-    data: {
-      routerLink: 'station/gdscc',
-      flag: 'us'
-    },
-    children: [
-      {
-        name: 'HYB2',
-        data: {
-          routerLink: 'station/gdscc/hyb2'
-        }
-      }, {
-        name: 'VGR1',
-        data: {
-          routerLink: 'station/gdscc/vgr1'
-        }
-      }, {
-        name: 'VGR2',
-        data: {
-          routerLink: 'station/gdscc/vgr2'
-        }
-      },
-    ]
-  }, {
-    name: 'Canberra',
-    data: {
-      routerLink: 'station/cdscc',
-      flag: 'au'
-    },
-    children: [
-      {
-        name: 'MSL',
-        data: {
-          routerLink: 'station/cdscc/msl',
-        },
-        children: [
-          {
-            name: 'Realtime',
-            data: {
-              routerLink: 'station/cdscc/msl/rt',
-              icon: 'sync'
-            },
-          }, {
-            name: 'Telemetry',
-            data: {
-              routerLink: 'station/cdscc/msl/telem',
-              icon: 'leak_add'
-            },
-          },
-        ]
-      }, {
-        name: 'JWST',
-        data: {
-          routerLink: 'station/cdscc/jwst',
-        },
-        children: [
-          {
-            name: 'Realtime',
-            data: {
-              routerLink: 'station/cdscc/jwst/rt',
-              icon: 'sync'
-            },
-          }, {
-            name: 'Telemetry',
-            data: {
-              routerLink: 'station/cdscc/jwst/telem',
-              icon: 'leak_add'
-            },
-          },
-        ]
-      },
-    ]
-  }, {
-    name: 'Madrid',
-    data: {
-      routerLink: 'station/mdscc',
-      flag: 'es'
-    },
-    children: [
-      {
-        name: 'SPP',
-        data: {
-          routerLink: 'station/mdscc/spp',
-        },
-        children: [
-          {
-            name: 'Realtime',
-            data: {
-              routerLink: 'station/mdscc/spp/rt',
-              icon: 'sync'
-            },
-          }, {
-            name: 'Telemetry',
-            data: {
-              routerLink: 'station/mdscc/spp/telem',
-              icon: 'leak_add'
-            },
-          },
-        ]
-      }
-    ]
-  }
-];
-
 @Component({
   selector: 'app-nav-menu',
   templateUrl: './nav-menu.component.html',
@@ -157,48 +51,39 @@ export class NavMenuComponent implements OnInit {
       const station = {
         name: data[key].name ? data[key].name : key,
         data: {
+          type: 'station',
           routerLink: 'station/' + key,
-          flag: data[key].country
+          flag: data[key].country,
         },
         children: [],
       };
+      if (data[key].spacecrafts) {
+        data[key].spacecrafts.forEach(sc => {
+          station.children.push({
+            name: sc.name,
+            data: {
+              type: 'spacecraft',
+              routerLink: 'station/' + key + '/' + sc.id
+            }
+          })
+        });
+      }
       tree_data.push(station);
     }
-    return of(tree_data);
+    return tree_data;
   }
-
-  /**
-   * Generates Observable<NavNode[]> from /stations REST endpoint data.
-   * @param data Raw output of /stations endpoint
-   */
-  // fetchSpacecrafts(data: []) {
-  //   for (let key in data) {
-  //   }
-  //   return scids.map(scid => {
-  //     this.dsn.getSpacecraft(scid)
-  //       .pipe(
-  //         map((sc_data: { name: string, id: string }) => {
-  //           return {
-  //             name: sc_data.name,
-  //             data: {
-  //               routerLink: 'station/' + stid + '/' + sc_data.name
-  //             }
-  //           }
-  //         })
-  //       );
-  //   });
-  // }
 
   collectSpacecrafts(stations) {
     const scids = [];
     for (const stid in stations) {
       const station = stations[stid];
-      console.log('Station:', station);
-      // console.log(`Getting spacecraft IDs for ${station.id}...`);
       if (station.scid) {
+        if (typeof station.scid === 'string') {
+          station.scid = [station.scid];
+        }
         scids.push(...station.scid.filter(scid => !scids.includes(scid)));
       } else {
-        console.debug(`${station.id} has no spacecraft.`);
+        station.scid = [];
       }
     }
     return forkJoin(
@@ -208,11 +93,10 @@ export class NavMenuComponent implements OnInit {
   }
 
   injectSpacecraftObjects([stations, ...spacecrafts]) {
-    // console.log('stations:', stations);
-    // console.log('spacecrafts:', spacecrafts);
-    stations.forEach(station => {
+    for (const stid in stations) {
+      const station = stations[stid];
       station.spacecrafts = spacecrafts.filter(sc => station.scid.includes(sc.id));
-    });
+    }
     return stations;
   }
 
@@ -220,12 +104,15 @@ export class NavMenuComponent implements OnInit {
     timer(0, 500)
       .pipe(
         mergeMap(() => this.dsn.getStations()),
-        mergeMap(this.collectSpacecrafts),
-        map(this.injectSpacecraftObjects),
-        tap(data => console.log(`TREE_DATA:`, data)),
-        // tap((data:NavNode[]) => {this.dataSource.data = data})
+        mergeMap(stations => this.collectSpacecrafts(stations)),
+        map(this.injectSpacecraftObjects.bind(this)),
+        map(this.convertToTree.bind(this))
       )
-      .subscribe(console.log);
+      .subscribe((data: NavNode[]) => { this.dataSource.data = data });
+  }
+
+  getStationIndex(i, station) {
+    return i;
   }
 
 }
