@@ -21,11 +21,17 @@ export class StationComponent implements OnInit {
         this.station = data;
         console.log('station %s:', this.sid, data);
         this.station.spacecraft = [];
-        this.station.scid.forEach(scid => {
-          this.dsn.getSpacecraft(scid).subscribe(data => {
-            this.station.spacecraft.push(data);
+        if (this.station.scid) {
+          this.station.scid.forEach(scid => {
+            this.dsn.getSpacecraft(scid).subscribe(data => {
+              if (typeof data.operator === 'undefined') {
+                data.operator = [];
+              }
+              this.station.spacecraft.push(data);
+            });
           });
-        });
+        }
+        
       });
     });
   }

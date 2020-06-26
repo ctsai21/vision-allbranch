@@ -4,155 +4,280 @@
         "name": "hyb2",
         "display_name": "Hayabusa2",
         "image": "hyb2.jpg",
-        "station": ["gdscc"]
+        "operator": ["jaxa"]
     },
     {
         "id": "31",
         "name": "vgr1",
         "display_name": "Voyager 1",
         "image": "voy.png",
-        "station": ["gdscc"]
+        "operator": ["nasa"]
     },
     {
         "id": "32",
         "name": "vgr2",
         "display_name": "Voyager 2",
         "image": "voy2.jpg",
-        "station": ["gdscc"]
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "76",
         "name": "msl",
         "display_name": "Curiosity Rover",
-        "station": ["cdscc"]
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "170",
         "name": "jwst",
         "display_name": "James Webb Space Telescope",
-        "station": ["cdscc"]
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "96",
         "name": "spp",
         "display_name": "Parker Solar Probe",
-        "station": ["mdscc"]
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "33",
-        "name": "svg1"
+        "name": "svg1",
+        "display_name": "Simulated Voyager 1",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "42",
-        "name": "svg2"
+        "name": "svg2",
+        "display_name": "Simulated Voyager 2",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "134",
-        "name": "rly"
+        "name": "rly",
+        "display_name": "TTC Generic Relay",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "55",
-        "name": "uls"
+        "name": "uls",
+        "display_name": "Ulysses",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "94",
-        "name": "mgs1"
+        "name": "mgs1",
+        "display_name": "Mars Global Surveyor",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "91",
-        "name": "sms1"
+        "name": "sms1",
+        "display_name": "Simulated Mar Global Surveyor",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "82",
-        "name": "cas"
+        "name": "cas",
+        "display_name": "Cassini",
+        "image": "cas.jpg",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "81",
-        "name": "icas"
+        "name": "icas",
+        "display_name": "Cassini Integrated Test Laboratory",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "90",
-        "name": "scas"
+        "name": "scas",
+        "display_name": "Simulated Cassini",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "149",
-        "name": "hcas"
+        "name": "hcas",
+        "display_name": "Cassini HS Sim",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "30",
-        "name": "ds1"
+        "name": "ds1",
+        "display_name": "Deep Space 1",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "205",
-        "name": "smap"
+        "name": "smap",
+        "display_name": "SMAP",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "44",
-        "name": "mmt"
+        "name": "mmt",
+        "display_name": "Cassini Integrated Test Laboratory",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "99",
-        "name": "dsntst"
+        "name": "dsntst",
+        "display_name": "DSN Test Spacecraft",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "53",
-        "name": "or1"
+        "name": "or1",
+        "display_name": "Mars Surveyor 1 Orbiter",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "34",
-        "name": "or1s"
+        "name": "or1s",
+        "display_name": "Mars Surveyor 1 Orbiter Simulated",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "29",
-        "name": "sdu"
+        "name": "sdu",
+        "display_name": "Stardust",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "79",
-        "name": "stf"
+        "name": "stf",
+        "display_name": "Spitzer Space Telescope",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "125",
-        "name": "stfs"
+        "name": "stfs",
+        "display_name": "Spitzer Space Telescope Simulated",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "47",
-        "name": "gns"
+        "name": "gns",
+        "display_name": "Genesis",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "54",
-        "name": "sgns"
+        "name": "sgns",
+        "display_name": "Simulated Genesis",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "3",
-        "name": "mom"
+        "name": "mom",
+        "display_name": "Mars Orbiter Mission",
+        "operator": [
+            "isro"
+        ]
     },
     {
         "id": "4",
-        "name": "tdr1"
+        "name": "tdr1",
+        "display_name": "TDR1",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "5",
-        "name": "plc"
+        "name": "plc",
+        "display_name": "PLC",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "6",
-        "name": "plcs"
+        "name": "plcs",
+        "display_name": "PLC Simulated",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "8",
-        "name": "wind"
+        "name": "wind",
+        "display_name": "WIND",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "9",
-        "name": "wnds"
+        "name": "wnds",
+        "display_name": "WIND Simulated",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "11",
-        "name": "go13"
+        "name": "go13",
+        "display_name": "GOES-13",
+        "operator": [
+            "dod", "noaa"
+        ]
     },
     {
         "id": "12",
-        "name": "lade"
+        "name": "lade",
+        "display_name": "LADEE",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "14",
@@ -510,11 +635,20 @@
     },
     {
         "id": "74",
-        "name": "mro"
+        "name": "mro",
+        "display_name": "Mars Reconnaissance Orbiter",
+        "image": "mro.jpg",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "208",
-        "name": "mros"
+        "name": "mros",
+        "display_name": "Mars Reconnaissance Orbiter Simulated",
+        "operator": [
+            "nasa"
+        ]
     },
     {
         "id": "203",
