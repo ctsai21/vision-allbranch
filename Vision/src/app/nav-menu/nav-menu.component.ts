@@ -2,6 +2,11 @@ import { Component, OnInit } from '@angular/core';
 import { NestedTreeControl } from '@angular/cdk/tree';
 import { MatTreeNestedDataSource } from '@angular/material/tree';
 
+import { forkJoin, of, timer } from 'rxjs';
+import { map, tap, mergeMap } from 'rxjs/operators';
+
+import { DsnService } from '../dsn.service';
+
 /**
  * Food data with nested structure.
  * Each node has a name and an optiona list of children.
@@ -16,111 +21,7 @@ interface NavNode {
   children?: NavNode[];
 }
 
-const TREE_DATA: NavNode[] = [
-  {
-    name: 'Goldstone',
-    data: {
-      routerLink: 'station/gdscc',
-      flag: 'us'
-    },
-    children: [
-      {
-        name: 'HYB2',
-        data: {
-          routerLink: 'station/gdscc/hyb2'
-        }
-      }, {
-        name: 'VGR1',
-        data: {
-          routerLink: 'station/gdscc/vgr1'
-        }
-      }, {
-        name: 'VGR2',
-        data: {
-          routerLink: 'station/gdscc/vgr2'
-        }
-      },
-    ]
-  }, {
-    name: 'Canberra',
-    data: {
-      routerLink: 'station/cdscc',
-      flag: 'au'
-    },
-    children: [
-      {
-        name: 'MSL',
-        data: {
-          routerLink: 'station/cdscc/msl',
-        },
-        children: [
-          {
-            name: 'Realtime',
-            data: {
-              routerLink: 'station/cdscc/msl/rt',
-              icon: 'sync'
-            },
-          }, {
-            name: 'Telemetry',
-            data: {
-              routerLink: 'station/cdscc/msl/telem',
-              icon: 'leak_add'
-            },
-          },
-        ]
-      }, {
-        name: 'JWST',
-        data: {
-          routerLink: 'station/cdscc/jwst',
-        },
-        children: [
-          {
-            name: 'Realtime',
-            data: {
-              routerLink: 'station/cdscc/jwst/rt',
-              icon: 'sync'
-            },
-          }, {
-            name: 'Telemetry',
-            data: {
-              routerLink: 'station/cdscc/jwst/telem',
-              icon: 'leak_add'
-            },
-          },
-        ]
-      },
-    ]
-  }, {
-    name: 'Madrid',
-    data: {
-      routerLink: 'station/mdscc',
-      flag: 'es'
-    },
-    children: [
-      {
-        name: 'SPP',
-        data: {
-          routerLink: 'station/mdscc/spp',
-        },
-        children: [
-          {
-            name: 'Realtime',
-            data: {
-              routerLink: 'station/mdscc/spp/rt',
-              icon: 'sync'
-            },
-          }, {
-            name: 'Telemetry',
-            data: {
-              routerLink: 'station/mdscc/spp/telem',
-              icon: 'leak_add'
-            },
-          },
-        ]
-      }
-    ]
-  }
-];
+const TREE_DATA: NavNode[] = [];
 
 @Component({
   selector: 'app-nav-menu',
@@ -132,13 +33,86 @@ export class NavMenuComponent implements OnInit {
   treeControl = new NestedTreeControl<NavNode>(node => node.children);
   dataSource = new MatTreeNestedDataSource<NavNode>();
 
-  constructor() {
+  constructor(private dsn: DsnService) {
     this.dataSource.data = TREE_DATA;
   }
 
   hasChild = (_: number, node: NavNode) => !!node.children && node.children.length > 0;
 
+  /**
+   * Generates Observable<NavNode[]> from /stations REST endpoint data.
+   * 
+   * This function only generates the root station nodes without spacecraft child nodes.
+   * @param data Raw output of /stations endpoint
+   */
+  convertToTree(data: {}) {
+    const tree_data = [];
+    for (let key in data) {
+      const station = {
+        name: data[key].name ? data[key].name : key,
+        data: {
+          type: 'station',
+          routerLink: 'station/' + key,
+          flag: data[key].country,
+        },
+        children: [],
+      };
+      if (data[key].spacecrafts) {
+        data[key].spacecrafts.forEach(sc => {
+          station.children.push({
+            name: sc.name,
+            data: {
+              type: 'spacecraft',
+              routerLink: 'station/' + key + '/' + sc.id
+            }
+          })
+        });
+      }
+      tree_data.push(station);
+    }
+    return tree_data;
+  }
+
+  collectSpacecrafts(stations) {
+    const scids = [];
+    for (const stid in stations) {
+      const station = stations[stid];
+      if (station.scid) {
+        if (typeof station.scid === 'string') {
+          station.scid = [station.scid];
+        }
+        scids.push(...station.scid.filter(scid => !scids.includes(scid)));
+      } else {
+        station.scid = [];
+      }
+    }
+    return forkJoin(
+      of(stations),
+      ...scids.map(scid => this.dsn.getSpacecraft(scid))
+    );
+  }
+
+  injectSpacecraftObjects([stations, ...spacecrafts]) {
+    for (const stid in stations) {
+      const station = stations[stid];
+      station.spacecrafts = spacecrafts.filter(sc => station.scid.includes(sc.id));
+    }
+    return stations;
+  }
+
   ngOnInit() {
+    timer(0, 5000)
+      .pipe(
+        mergeMap(() => this.dsn.getStations()),
+        mergeMap(stations => this.collectSpacecrafts(stations)),
+        map(this.injectSpacecraftObjects.bind(this)),
+        map(this.convertToTree.bind(this))
+      )
+      .subscribe((data: NavNode[]) => { this.dataSource.data = data });
+  }
+
+  getStationIndex(i, station) {
+    return i;
   }
 
 }
