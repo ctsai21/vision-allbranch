@@ -101,7 +101,7 @@ export class NavMenuComponent implements OnInit {
   }
 
   ngOnInit() {
-    timer(0, 500)
+    timer(0, 5000)
       .pipe(
         mergeMap(() => this.dsn.getStations()),
         mergeMap(stations => this.collectSpacecrafts(stations)),
