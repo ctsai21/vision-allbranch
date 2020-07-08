@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { filter } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
 
 import * as Stations from '../assets/stations.json';
 import { VisionSocketService } from './vision-socket.service';
 import { VisionUpdate } from './vision-socket.model';
+import { Spacecraft } from './spacecraft.model';
 
 const REST_BASE = 'http://localhost:9090/';
 
@@ -37,7 +38,14 @@ export class DsnService {
   }
 
   public getSpacecraft(scid: string) {
-    return this.http.get(REST_BASE + 'spacecraft/' + scid);
+    return this.http.get(REST_BASE + 'spacecraft/' + scid).pipe(
+      map((data: Spacecraft) => {
+        if (!data.display_name) {
+          data.display_name = data.name.toUpperCase();
+        }
+        return data;
+      })
+    );
   }
 
   public getStation(sid: string) {

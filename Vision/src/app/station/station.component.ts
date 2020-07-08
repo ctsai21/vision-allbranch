@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
 import { DsnService } from '../dsn.service';
+import { Spacecraft } from '../spacecraft.model';
 
 @Component({
   selector: 'app-station',
@@ -17,13 +18,13 @@ export class StationComponent implements OnInit {
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       this.sid = params.get('sid');
-      this.dsn.getStation(this.sid).subscribe((data: { scid: [], spacecraft: []}) => {
+      this.dsn.getStation(this.sid).subscribe((data: { scid: string[], spacecraft: [] }) => {
         this.station = data;
-        console.log('station %s:', this.sid, data);
+        console.debug('station %s:', this.sid, data);
         this.station.spacecraft = [];
         if (this.station.scid) {
           this.station.scid.forEach(scid => {
-            this.dsn.getSpacecraft(scid).subscribe(data => {
+            this.dsn.getSpacecraft(scid).subscribe((data: Spacecraft) => {
               if (typeof data.operator === 'undefined') {
                 data.operator = [];
               }

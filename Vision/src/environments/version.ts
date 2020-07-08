@@ -1,13 +1,13 @@
 // IMPORTANT: THIS FILE IS AUTO GENERATED! DO NOT MANUALLY EDIT OR CHECKIN!
 /* tslint:disable */
 export const VERSION = {
-    "dirty": false,
-    "raw": "43e6192",
-    "hash": "43e6192",
+    "dirty": true,
+    "raw": "2ba27875-dirty",
+    "hash": "2ba27875",
     "distance": null,
     "tag": null,
     "semver": null,
-    "suffix": "43e6192",
+    "suffix": "2ba27875-dirty",
     "semverString": null,
     "version": "0.1.0"
 };
