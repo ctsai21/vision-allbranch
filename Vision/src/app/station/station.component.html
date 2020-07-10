@@ -3,7 +3,7 @@
     {{station.name}}
 </h1>
 <section class="spacecraft-cards">
-    <mat-card class="spacecraft" *ngFor="let spacecraft of station.spacecraft; index as i; trackBy: getSpacecraftIndex">
+    <mat-card class="spacecraft" *ngFor="let spacecraft of station.spacecraft; trackBy: getSpacecraftIndex">
         <mat-card-header>
             <mat-icon mat-card-avatar fontSet="fas" fontIcon="fa-satellite"></mat-icon>
             <mat-card-title>{{spacecraft.display_name}}</mat-card-title>

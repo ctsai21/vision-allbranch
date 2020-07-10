@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-
 import { DsnService } from '../dsn.service';
+
+import { timer } from 'rxjs';
+import { mergeMap } from 'rxjs/operators';
 
 @Component({
   selector: 'app-home',
@@ -8,11 +10,18 @@ import { DsnService } from '../dsn.service';
   styleUrls: ['./home.component.scss']
 })
 export class HomeComponent implements OnInit {
+  stations: any[];
 
   constructor(private dsn: DsnService) { }
 
   ngOnInit() {
-    this.dsn.getStation('gdscc').subscribe(data => console.log(data));
+    timer(0, 10000).pipe(
+      mergeMap(() => this.dsn.getStations())
+    ).subscribe(data => this.stations = Object.keys(data).map(idx => data[idx]));
+  }
+
+  getDataRouteIndex(index: number, station: any) {
+    return station.id;
   }
 
 }

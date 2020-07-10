@@ -28,6 +28,8 @@ class FoveaModel:
         self.unique_trk_stream_ids = []
         self.tlm_stream_ids_dict = {}
         self.trk_stream_ids_dict = {}
+        self.tlm_station_latency_dict = {}
+        self.trk_station_latency_dict = {}
         self.jobs_in_progress = {}
         self.shutting_down = False
         self.logger = logging.getLogger('fovea.model')
@@ -37,10 +39,9 @@ class FoveaModel:
         stations_dict = {station['id']: station for station in self.__load_stations()}
         self.spacecrafts = self.__load_spacecrafts()
         for spacecraft in self.spacecrafts:
-            self.__initialize_channel_data(spacecraft['id'])
             if 'station' in spacecraft:
                 for station_id in spacecraft['station']:
-                    stations_dict[station_id]['spacecraft'].append(spacecraft)
+                    stations_dict[station_id]['scid'].append(spacecraft['id'])
             self.spacecrafts_dict[spacecraft['id']] = spacecraft
         self.stations_dict = stations_dict
 
@@ -105,7 +106,15 @@ class FoveaModel:
         Load stations data from JSON file.
         """
         with open(config.STATIONS_JSON_PATH) as json_file:
-            return [dict(station, spacecraft=[]) for station in json.load(json_file)]
+            return [dict(
+                station,
+                scid=[],
+                latency={
+                    'cfdp': 0,
+                    'complete': 0,
+                    'expedited': 0,
+                    'hsf': 0
+                }) for station in json.load(json_file)]
 
     @staticmethod
     def __load_spacecrafts():
@@ -135,7 +144,13 @@ class FoveaModel:
 
     def update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
-            self.stations_dict[stid] = {}
+            self.stations_dict[stid] = {
+                'id': stid,
+                'name': stid.upper(),
+                'country': 'us',
+                'scid': [],
+                'latency': {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
+            }
         self.stations_dict[stid][key] = datum
 
     def update_stream(self, stream_id, stream_data):
@@ -147,7 +162,7 @@ class FoveaModel:
             self.streams_dict[stream_id] = {}
         for idx, val in enumerate(lat_rate_data):
             key = data_keys[idx]
-            datum = {'msg_time': timestamp, 'data': val}
+            datum = {'msg_time': timestamp, 'data': float(val)}
             if key not in self.streams_dict[stream_id]:
                 self.streams_dict[stream_id][key] = [datum]
             else:
@@ -158,6 +173,40 @@ class FoveaModel:
                         break
                 if not duplicate:
                     self.streams_dict[stream_id][key].append(datum)
+
+    def update_station_latency(self, stid, stream_type, stream_data):
+        data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
+        lat_rate_data = \
+            [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
+        for idx, val in enumerate(lat_rate_data):
+            if data_keys[idx] == 'max_latency':
+                latency = val
+                if stream_type == 'tlm' and stid in self.tlm_station_latency_dict:
+                    station_latency = self.tlm_station_latency_dict[stid]
+                elif stream_type == 'trk' and stid in self.trk_station_latency_dict:
+                    station_latency = self.trk_station_latency_dict[stid]
+                else:
+                    station_latency = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
+                if float(latency) > station_latency[stream_data['dataRoute']]:
+                    station_latency[stream_data['dataRoute']] = float(latency)
+                if stream_type == 'tlm':
+                    self.tlm_station_latency_dict[stid] = station_latency
+                elif stream_type == 'trk':
+                    self.trk_station_latency_dict[stid] = station_latency
+
+    def merge_station_latency(self):
+        merged_station_latency = {}
+        for stid in self.tlm_station_latency_dict.keys():
+            if stid in self.trk_station_latency_dict:
+                for data_route in self.tlm_station_latency_dict[stid].keys():
+                    if self.tlm_station_latency_dict[stid][data_route] < self.trk_station_latency_dict[stid][data_route]:
+                        self.tlm_station_latency_dict[stid][data_route] = self.trk_station_latency_dict[stid][data_route]
+            merged_station_latency[stid] = self.tlm_station_latency_dict[stid]
+        for stid in self.trk_station_latency_dict.keys():
+            if stid not in self.tlm_station_latency_dict:
+                merged_station_latency[stid] = self.trk_station_latency_dict[stid]
+        for stid in merged_station_latency.keys():
+            self.stations_dict[stid]['latency'] = merged_station_latency[stid]
 
     def update_sc_list(self):
         """
@@ -177,7 +226,7 @@ class FoveaModel:
                     break
         else:
             self.logger.debug('Querying spacecraft list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
+            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-1h' \
                 + ' | stats values(scId) as scId by msgSrc'
             self.do_query('sc_list', search_query)
 
@@ -191,8 +240,11 @@ class FoveaModel:
                     if job.content['isDone'] == '1':
                         unique_ids = []
                         self.tlm_stream_ids_dict = {}
+                        for key in self.tlm_station_latency_dict.keys():
+                            self.tlm_station_latency_dict[key]['latency'] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
                         for result in results.ResultsReader(job.results()):
-                            st_sc_id = '.'.join((re.sub(r'.*\@', '', result['msgSrc']), result['scId'])).lower()
+                            stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
+                            st_sc_id = '.'.join((stid, result['scId'])).lower()
                             stream_id = '.'.join((
                                 result['scId'],
                                 result['msgSrc'],
@@ -209,15 +261,17 @@ class FoveaModel:
                                 self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                             if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
                                 self.update_stream(stream_id, result)
+                                self.update_station_latency(stid, 'tlm', result)
                             self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
                         self.unique_tlm_stream_ids = list(set(unique_ids))
+                        self.merge_station_latency()
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
                         self.jobs_in_progress['tlm_stream'] = None
                     break
         else:
             self.logger.debug('Querying tlm stream list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
+            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-1h' \
                 + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
                 + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
                 + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
@@ -241,8 +295,11 @@ class FoveaModel:
                     if job.content['isDone'] == '1':
                         unique_ids = []
                         self.tlm_stream_ids_dict = {}
+                        for key in self.trk_station_latency_dict.keys():
+                            self.trk_station_latency_dict[key]['latency'] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
                         for result in results.ResultsReader(job.results()):
-                            st_sc_id = '.'.join((re.sub(r'.*\@', '', result['msgSrc']), result['scId'])).lower()
+                            stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
+                            st_sc_id = '.'.join((stid, result['scId'])).lower()
                             stream_id = '.'.join((
                                 result['scId'],
                                 result['msgSrc'],
@@ -258,15 +315,17 @@ class FoveaModel:
                                 self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                             if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
                                 self.update_stream(stream_id, result)
+                                self.update_station_latency(stid, 'trk', result)
                             self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
                         self.unique_tlm_stream_ids = list(set(unique_ids))
+                        self.merge_station_latency()
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
                         self.jobs_in_progress['trk_stream'] = None
                     break
         else:
             self.logger.debug('Querying tracking stream list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-24h' \
+            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-1h' \
                 + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
                 + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
                 + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \

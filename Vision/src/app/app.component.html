@@ -13,7 +13,11 @@
       <button mat-icon-button aria-label="Open side nav" (click)="toggleSidenav()">
         <mat-icon>menu</mat-icon>
       </button>
-      <span>Vision</span>
+      <section id="app-title">
+        <span>
+          <a [routerLink]="['/']">Vision</a>
+        </span>
+      </section>
       <section id="version">
         <span class="version">{{version.version}}</span>
       </section>
