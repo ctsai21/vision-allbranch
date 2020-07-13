@@ -7,10 +7,13 @@ import logging
 from datetime import datetime
 from time import sleep, mktime
 from getpass import getpass
+from typing import Dict, List
 
 import splunklib.client as client
 import splunklib.results as results
 from splunklib.binding import AuthenticationError, HTTPError
+
+from spacecraft import Spacecraft
 
 class FoveaModel:
     """
@@ -20,9 +23,9 @@ class FoveaModel:
         with open(config.CHANNELS_JSON_PATH) as json_file:
             self.channels = json.load(json_file)
         self.channel_data = {}
-        self.spacecrafts = None
+        self.spacecrafts: List[Spacecraft] = None
         self.stations_dict = None
-        self.spacecrafts_dict = {}
+        self.spacecrafts_dict: Dict[str, Spacecraft] = {}
         self.streams_dict = {}
         self.unique_tlm_stream_ids = []
         self.unique_trk_stream_ids = []
@@ -39,10 +42,12 @@ class FoveaModel:
         stations_dict = {station['id']: station for station in self.__load_stations()}
         self.spacecrafts = self.__load_spacecrafts()
         for spacecraft in self.spacecrafts:
-            if 'station' in spacecraft:
-                for station_id in spacecraft['station']:
-                    stations_dict[station_id]['scid'].append(spacecraft['id'])
-            self.spacecrafts_dict[spacecraft['id']] = spacecraft
+            self.spacecrafts_dict[spacecraft.id] = spacecraft
+            self.__initialize_channel_data(spacecraft.id)
+            for station_id in spacecraft.station:
+                stations_dict[station_id]['spacecraft'].append(spacecraft)
+                stations_dict[station_id]['scid'].append(spacecraft['id'])
+            self.spacecrafts_dict[spacecraft.id] = spacecraft
         self.stations_dict = stations_dict
 
     def __get_credentials(self):
@@ -117,12 +122,12 @@ class FoveaModel:
                 }) for station in json.load(json_file)]
 
     @staticmethod
-    def __load_spacecrafts():
+    def __load_spacecrafts() -> List[Spacecraft]:
         """
         Load spacecrafts data from JSON file.
         """
         with open(config.SPACECRAFT_JSON_PATH) as json_file:
-            return json.load(json_file)
+            return list(map(Spacecraft.from_json, json.load(json_file)))
 
     def __initialize_channel_data(self, scid):
         """
