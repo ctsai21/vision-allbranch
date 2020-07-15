@@ -10,5 +10,11 @@ export interface VisionMsg {
 
 export interface VisionUpdate {
     channel: string,
-    data: number[]
+    data: VisionDatum
 };
+
+export interface VisionDatum {
+    msg_time: number,
+    data: number,
+    index?: number,
+}
