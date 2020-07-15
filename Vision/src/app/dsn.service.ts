@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 
 import * as Stations from '../assets/stations.json';
 import { VisionSocketService } from './vision-socket.service';
-import { VisionUpdate } from './vision-socket.model';
+import { VisionUpdate, VisionDatum } from './vision-socket.model';
 import { Spacecraft } from './spacecraft.model';
 
 const REST_BASE = 'http://localhost:9090/';

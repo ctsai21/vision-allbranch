@@ -13,6 +13,8 @@ import { NavMenuComponent } from './nav-menu/nav-menu.component';
 import { StationComponent } from './station/station.component';
 import { StationRoutingModule } from './station/station-routing.module';
 import { SpacecraftComponent } from './station/spacecraft/spacecraft.component';
+import { VisionStreamComponent } from './vision-stream/vision-stream.component';
+import { StreamFilterPipe } from './stream-filter.pipe';
 
 @NgModule({
   declarations: [
@@ -20,7 +22,9 @@ import { SpacecraftComponent } from './station/spacecraft/spacecraft.component';
     HomeComponent,
     NavMenuComponent,
     StationComponent,
-    SpacecraftComponent
+    SpacecraftComponent,
+    VisionStreamComponent,
+    StreamFilterPipe
   ],
   imports: [
     BrowserModule,
