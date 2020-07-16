@@ -7,10 +7,13 @@ import logging
 from datetime import datetime
 from time import sleep, mktime
 from getpass import getpass
+from typing import Dict, List, Callable, Optional, Awaitable
 
 import splunklib.client as client
 import splunklib.results as results
 from splunklib.binding import AuthenticationError, HTTPError
+
+from spacecraft import Spacecraft
 
 class FoveaModel:
     """
@@ -20,9 +23,9 @@ class FoveaModel:
         with open(config.CHANNELS_JSON_PATH) as json_file:
             self.channels = json.load(json_file)
         self.channel_data = {}
-        self.spacecrafts = None
+        self.spacecrafts: List[Spacecraft] = None
         self.stations_dict = None
-        self.spacecrafts_dict = {}
+        self.spacecrafts_dict: Dict[str, Spacecraft] = {}
         self.streams_dict = {}
         self.unique_tlm_stream_ids = []
         self.unique_trk_stream_ids = []
@@ -39,10 +42,12 @@ class FoveaModel:
         stations_dict = {station['id']: station for station in self.__load_stations()}
         self.spacecrafts = self.__load_spacecrafts()
         for spacecraft in self.spacecrafts:
-            if 'station' in spacecraft:
-                for station_id in spacecraft['station']:
-                    stations_dict[station_id]['scid'].append(spacecraft['id'])
-            self.spacecrafts_dict[spacecraft['id']] = spacecraft
+            self.spacecrafts_dict[spacecraft.id] = spacecraft
+            self.__initialize_channel_data(spacecraft.id)
+            for station_id in spacecraft.station:
+                stations_dict[station_id]['spacecraft'].append(spacecraft)
+                stations_dict[station_id]['scid'].append(spacecraft['id'])
+            self.spacecrafts_dict[spacecraft.id] = spacecraft
         self.stations_dict = stations_dict
 
     def __get_credentials(self):
@@ -117,12 +122,12 @@ class FoveaModel:
                 }) for station in json.load(json_file)]
 
     @staticmethod
-    def __load_spacecrafts():
+    def __load_spacecrafts() -> List[Spacecraft]:
         """
         Load spacecrafts data from JSON file.
         """
         with open(config.SPACECRAFT_JSON_PATH) as json_file:
-            return json.load(json_file)
+            return list(map(Spacecraft.from_json, json.load(json_file)))
 
     def __initialize_channel_data(self, scid):
         """
@@ -153,7 +158,7 @@ class FoveaModel:
             }
         self.stations_dict[stid][key] = datum
 
-    def update_stream(self, stream_id, stream_data):
+    async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
         lat_rate_data = \
             [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
@@ -172,7 +177,17 @@ class FoveaModel:
                         duplicate = True
                         break
                 if not duplicate:
+                    datum_string = repr(datum)
+                    self.logger.info(
+                        f'New datum for {stream_id}: {datum_string}')
                     self.streams_dict[stream_id][key].append(datum)
+            if cb is not None:
+                self.logger.debug(
+                    f'Triggering callback for updating {stream_id}...')
+                await cb(stream_id, datum)
+            else:
+                self.logger.debug(
+                    f'No callback passed for updating {stream_id}...')
 
     def update_station_latency(self, stid, stream_type, stream_data):
         data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
@@ -230,7 +245,7 @@ class FoveaModel:
                 + ' | stats values(scId) as scId by msgSrc'
             self.do_query('sc_list', search_query)
 
-    def update_tlm_stream_data(self):
+    async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
         Query aggregate telemetry stream stats and update telemetry model data.
         """
@@ -255,12 +270,14 @@ class FoveaModel:
                                 result['pcId']
                             )).lower()
                             unique_ids.append(stream_id)
+                            self.spacecrafts_dict[result['scId']].add_stream(
+                                stream_id)
                             if st_sc_id not in self.tlm_stream_ids_dict:
                                 self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
                             elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
                                 self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                             if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
-                                self.update_stream(stream_id, result)
+                                await self.update_stream(stream_id, result, cb)
                                 self.update_station_latency(stid, 'tlm', result)
                             self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
                         self.unique_tlm_stream_ids = list(set(unique_ids))
@@ -285,7 +302,7 @@ class FoveaModel:
                 + ' | where like(scId,"%") and like(msgSrc,"%")'
             self.do_query('tlm_stream', search_query)
 
-    def update_trk_stream_data(self):
+    async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
         Query aggregate tracking stream stats and update tracking model data.
         """
@@ -309,12 +326,14 @@ class FoveaModel:
                                 result['trkChanNum']
                             )).lower()
                             unique_ids.append(stream_id)
+                            self.spacecrafts_dict[result['scId']].add_stream(
+                                stream_id)
                             if st_sc_id not in self.tlm_stream_ids_dict:
                                 self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
                             elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
                                 self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
                             if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
-                                self.update_stream(stream_id, result)
+                                await self.update_stream(stream_id, result, cb)
                                 self.update_station_latency(stid, 'trk', result)
                             self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
                         self.unique_tlm_stream_ids = list(set(unique_ids))

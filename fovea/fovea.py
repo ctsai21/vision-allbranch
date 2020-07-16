@@ -51,7 +51,7 @@ async def data_socket(web_socket: WebSocket):
     while True:
         try:
             msg = await web_socket.receive_json()
-            logger.info('Received %s from client.' % (msg))
+            logger.debug('Received %s from client.' % (msg))
             if not msg is None:
                 command = msg
                 if 'type' in command:

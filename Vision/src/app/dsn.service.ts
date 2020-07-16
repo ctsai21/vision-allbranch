@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 
 import * as Stations from '../assets/stations.json';
 import { VisionSocketService } from './vision-socket.service';
-import { VisionUpdate } from './vision-socket.model';
+import { VisionUpdate, VisionDatum } from './vision-socket.model';
 import { Spacecraft } from './spacecraft.model';
 
 const REST_BASE = 'http://localhost:9090/';
@@ -19,9 +19,17 @@ export class DsnService {
         if (!this.store.get(msg.channel)) {
           this.store.set(msg.channel, []);
         }
+        this.processTimestamp(msg.data);
         this.store.get(msg.channel).push(msg.data);
       }
     });
+  }
+
+  private processTimestamp(datum: VisionDatum) {
+    /**
+     * Convert seconds to milliseconds.
+     */
+    datum.msg_time *= 1000;
   }
 
   public subscribeToChannel(channel: string) {
@@ -56,6 +64,6 @@ export class DsnService {
     return this.http.get(REST_BASE + 'stations');
   }
 
-  store: Map<string, number[][]> = new Map();
+  store: Map<string, VisionDatum[]> = new Map();
   store$ = {};
 }

@@ -23,6 +23,7 @@ export class StationComponent implements OnInit {
         console.debug('station %s:', this.sid, data);
         this.station.spacecraft = [];
         if (this.station.scid) {
+          Array.isArray(this.station.scid) || this.station.scid == [this.station.scid];
           this.station.scid.forEach(scid => {
             this.dsn.getSpacecraft(scid).subscribe((data: Spacecraft) => {
               if (typeof data.operator === 'undefined') {
