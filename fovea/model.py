@@ -234,6 +234,7 @@ class FoveaModel:
                         for result in results.ResultsReader(job.results()):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             self.update_station(stid, 'scid', result['scId'])
+                            self.spacecrafts_dict[result['scId']].add_station(stid)
                             self.logger.info(f'Updated spacecraft list for station {stid}.')
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
