@@ -14,6 +14,7 @@ import splunklib.results as results
 from splunklib.binding import AuthenticationError, HTTPError
 
 from spacecraft import Spacecraft
+from station import Station
 
 class FoveaModel:
     """
@@ -23,8 +24,7 @@ class FoveaModel:
         with open(config.CHANNELS_JSON_PATH) as json_file:
             self.channels = json.load(json_file)
         self.channel_data = {}
-        self.spacecrafts: List[Spacecraft] = None
-        self.stations_dict = None
+        self.stations_dict: Dict[str, Station] = {}
         self.spacecrafts_dict: Dict[str, Spacecraft] = {}
         self.streams_dict = {}
         self.unique_tlm_stream_ids = []
@@ -39,16 +39,14 @@ class FoveaModel:
         self.__initialize_model()
 
     def __initialize_model(self):
-        stations_dict = {station['id']: station for station in self.__load_stations()}
-        self.spacecrafts = self.__load_spacecrafts()
-        for spacecraft in self.spacecrafts:
+        for station in self.__load_stations():
+            self.stations_dict[station.id] = station
+        for spacecraft in self.__load_spacecrafts():
             self.spacecrafts_dict[spacecraft.id] = spacecraft
             self.__initialize_channel_data(spacecraft.id)
             for station_id in spacecraft.station:
-                stations_dict[station_id]['spacecraft'].append(spacecraft)
-                stations_dict[station_id]['scid'].append(spacecraft['id'])
+                self.stations_dict[station_id].add_scid(spacecraft['id'])
             self.spacecrafts_dict[spacecraft.id] = spacecraft
-        self.stations_dict = stations_dict
 
     def __get_credentials(self):
         """
@@ -106,20 +104,12 @@ class FoveaModel:
                 self.jobs_in_progress[query_type] = None
 
     @staticmethod
-    def __load_stations():
+    def __load_stations() -> List[Station]:
         """
         Load stations data from JSON file.
         """
         with open(config.STATIONS_JSON_PATH) as json_file:
-            return [dict(
-                station,
-                scid=[],
-                latency={
-                    'cfdp': 0,
-                    'complete': 0,
-                    'expedited': 0,
-                    'hsf': 0
-                }) for station in json.load(json_file)]
+            return list(map(Station.from_json, json.load(json_file)))
 
     @staticmethod
     def __load_spacecrafts() -> List[Spacecraft]:
@@ -149,14 +139,11 @@ class FoveaModel:
 
     def update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
-            self.stations_dict[stid] = {
-                'id': stid,
-                'name': stid.upper(),
-                'country': 'us',
-                'scid': [],
-                'latency': {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
-            }
-        self.stations_dict[stid][key] = datum
+            self.stations_dict[stid] = Station(id=stid)
+        if key == 'scid':
+            self.stations_dict[stid].update_scid_list(datum)
+        elif key == 'latency':
+            self.stations_dict[stid].update_latency(datum)
 
     async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
@@ -221,7 +208,7 @@ class FoveaModel:
             if stid not in self.tlm_station_latency_dict:
                 merged_station_latency[stid] = self.trk_station_latency_dict[stid]
         for stid in merged_station_latency.keys():
-            self.stations_dict[stid]['latency'] = merged_station_latency[stid]
+            self.update_station(stid, 'latency', merged_station_latency[stid])
 
     def update_sc_list(self):
         """
@@ -260,7 +247,7 @@ class FoveaModel:
                         unique_ids = []
                         self.tlm_stream_ids_dict = {}
                         for key in self.tlm_station_latency_dict.keys():
-                            self.tlm_station_latency_dict[key]['latency'] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
+                            self.tlm_station_latency_dict[key] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
                         for result in results.ResultsReader(job.results()):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             st_sc_id = '.'.join((stid, result['scId'])).lower()
@@ -316,7 +303,7 @@ class FoveaModel:
                         unique_ids = []
                         self.tlm_stream_ids_dict = {}
                         for key in self.trk_station_latency_dict.keys():
-                            self.trk_station_latency_dict[key]['latency'] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
+                            self.trk_station_latency_dict[key] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
                         for result in results.ResultsReader(job.results()):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             st_sc_id = '.'.join((stid, result['scId'])).lower()
