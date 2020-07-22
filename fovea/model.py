@@ -234,7 +234,10 @@ class FoveaModel:
                         for result in results.ResultsReader(job.results()):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             self.update_station(stid, 'scid', result['scId'])
-                            self.spacecrafts_dict[result['scId']].add_station(stid)
+                            for scid in result['scId']:
+                                if scid not in self.spacecrafts_dict:
+                                    self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
+                                self.spacecrafts_dict[scid].add_station(stid)
                             self.logger.info(f'Updated spacecraft list for station {stid}.')
                     if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
                         job.cancel()
@@ -271,8 +274,7 @@ class FoveaModel:
                                 result['pcId']
                             )).lower()
                             unique_ids.append(stream_id)
-                            self.spacecrafts_dict[result['scId']].add_stream(
-                                stream_id)
+                            self.spacecrafts_dict[result['scId']].add_stream(stream_id)
                             if st_sc_id not in self.tlm_stream_ids_dict:
                                 self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
                             elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
@@ -327,8 +329,7 @@ class FoveaModel:
                                 result['trkChanNum']
                             )).lower()
                             unique_ids.append(stream_id)
-                            self.spacecrafts_dict[result['scId']].add_stream(
-                                stream_id)
+                            self.spacecrafts_dict[result['scId']].add_stream(stream_id)
                             if st_sc_id not in self.tlm_stream_ids_dict:
                                 self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
                             elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:

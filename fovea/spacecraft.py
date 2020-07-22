@@ -18,7 +18,7 @@ class Spacecraft(object):
         """
         Associate a stream with spacecraft
         """
-        if id not in self.streams:
+        if strid not in self.streams:
             self.streams.append(strid)
 
     def remove_stream(self, strid: str):
@@ -32,14 +32,14 @@ class Spacecraft(object):
         """
         Associate a station with spacecraft
         """
-        if id not in self.station:
+        if stid not in self.station:
             self.station.append(stid)
 
     def remove_station(self, stid: str):
         """
         Disassociate a station from spacecraft
         """
-        if stid in self.streams:
+        if stid in self.station:
             self.station.remove(stid)
 
     @classmethod
