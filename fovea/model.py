@@ -168,13 +168,13 @@ class FoveaModel:
                     self.logger.info(
                         f'New datum for {stream_id}: {datum_string}')
                     self.streams_dict[stream_id][key].append(datum)
-            if cb is not None:
-                self.logger.debug(
-                    f'Triggering callback for updating {stream_id}...')
-                await cb(stream_id, datum)
-            else:
-                self.logger.debug(
-                    f'No callback passed for updating {stream_id}...')
+                    if cb is not None:
+                        self.logger.debug(
+                            f'Triggering callback for updating {stream_id}...')
+                        await cb(stream_id, datum)
+                    else:
+                        self.logger.debug(
+                            f'No callback passed for updating {stream_id}...')
 
     def update_station_latency(self, stid, stream_type, stream_data):
         data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
@@ -289,7 +289,8 @@ class FoveaModel:
                 + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
                 + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
                 + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
-                + ' | where like(scId,"%") and like(msgSrc,"%")'
+                + ' | where like(scId,"%") and like(msgSrc,"%")' \
+                + ' | sort msgTime'
             self.do_query('tlm_stream', search_query)
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
@@ -344,5 +345,6 @@ class FoveaModel:
                 + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
                 + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
                 + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime' \
-                + ' | where like(scId,"%") and like(msgSrc,"%")'
+                + ' | where like(scId,"%") and like(msgSrc,"%")' \
+                + ' | sort msgTime'
             self.do_query('trk_stream', search_query)
