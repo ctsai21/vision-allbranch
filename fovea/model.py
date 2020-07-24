@@ -16,6 +16,8 @@ from splunklib.binding import AuthenticationError, HTTPError
 from spacecraft import Spacecraft
 from station import Station
 
+telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
+
 class FoveaModel:
     """
     Application model
@@ -145,21 +147,20 @@ class FoveaModel:
         elif key == 'latency':
             self.stations_dict[stid].update_latency(datum)
 
-    async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
+    async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):        
         lat_rate_data = \
             [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
         timestamp = mktime(datetime.strptime(stream_data['msgTime'], '%Y-%m-%dT%H:%M:%S').timetuple())
         if stream_id not in self.streams_dict:
             self.streams_dict[stream_id] = {}
         for idx, val in enumerate(lat_rate_data):
-            key = data_keys[idx]
-            datum = {'msg_time': timestamp, 'data': float(val)}
-            if key not in self.streams_dict[stream_id]:
-                self.streams_dict[stream_id][key] = [datum]
+            telem_type = telem_types[idx]
+            datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
+            if telem_type not in self.streams_dict[stream_id]:
+                self.streams_dict[stream_id][telem_type] = [datum]
             else:
                 duplicate = False
-                for model_datum in self.streams_dict[stream_id][key]:
+                for model_datum in self.streams_dict[stream_id][telem_type]:
                     if timestamp == model_datum['msg_time']:
                         duplicate = True
                         break
@@ -167,7 +168,7 @@ class FoveaModel:
                     datum_string = repr(datum)
                     self.logger.info(
                         f'New datum for {stream_id}: {datum_string}')
-                    self.streams_dict[stream_id][key].append(datum)
+                    self.streams_dict[stream_id][telem_type].append(datum)
                     if cb is not None:
                         self.logger.debug(
                             f'Triggering callback for updating {stream_id}...')
@@ -177,11 +178,10 @@ class FoveaModel:
                             f'No callback passed for updating {stream_id}...')
 
     def update_station_latency(self, stid, stream_type, stream_data):
-        data_keys = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
         lat_rate_data = \
             [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
         for idx, val in enumerate(lat_rate_data):
-            if data_keys[idx] == 'max_latency':
+            if telem_types[idx] == 'max_latency':
                 latency = val
                 if stream_type == 'tlm' and stid in self.tlm_station_latency_dict:
                     station_latency = self.tlm_station_latency_dict[stid]
