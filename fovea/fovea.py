@@ -60,6 +60,8 @@ async def data_socket(web_socket: WebSocket):
                     if command['type'] == 'unsubscribe':
                         fovea.remove_subscription(web_socket, command['message'])
         except (WebSocketDisconnect, RuntimeError):
+            await web_socket.close()
+            fovea.remove_socket(web_socket)
             logger.debug('Web socket(s) unexpectedly disconnected.')
             break
 

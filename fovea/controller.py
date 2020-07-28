@@ -68,6 +68,10 @@ class FoveaController:
                 print("Removed from %s (%d)." % (
                     channel, len(self.subscriptions[channel])))
 
+    def remove_socket(self, web_socket):
+        for channel in self.subscriptions.keys():
+            self.remove_subscription(web_socket, channel)
+
     async def update_all_data(self):
         self.model.update_sc_list()
         await self.model.update_tlm_stream_data(self.broadcast)
