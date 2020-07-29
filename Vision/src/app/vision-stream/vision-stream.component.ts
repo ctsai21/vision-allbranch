@@ -8,6 +8,14 @@ import { VisionUpdate, VisionDatum } from '../vision-socket.model';
 import { BaseChartDirective, Color, Label } from 'ng2-charts';
 import * as pluginAnnotations from 'chartjs-plugin-annotation';
 
+enum TelemType {
+  min_latency = 'min_latency',
+  avg_latency = 'avg_latency',
+  max_latency = 'max_latency',
+  bit_rate = 'bit_rate',
+  record_count = 'record_count'
+}
+
 @Component({
   selector: 'vision-stream',
   templateUrl: './vision-stream.component.html',
@@ -96,7 +104,10 @@ export class VisionStreamComponent implements OnInit {
     if (typeof (this.data[channel]) === 'undefined') {
       console.debug('No historical data for %s', channel, this.dsn.store);
       this.data[channel] = [];
-      this.chartData.push(this.formatSeriesData(this.data[channel], 'n/a'));
+      for (let tt in TelemType) {
+        let timeSeriesName = this.getTimeSeriesName(channel, tt);
+        this.chartData.push(this.formatSeriesData([], timeSeriesName));
+      }
     } else {
       console.debug('Found historical data for %s', channel, this.data[channel]);
       this.data[channel].forEach(datum => {
