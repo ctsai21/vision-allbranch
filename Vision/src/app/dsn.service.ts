@@ -43,8 +43,6 @@ export class DsnService {
         localTime.getHours(), localTime.getMinutes(),
         this.utcOffsetMin
       );
-      // this is a temp hack
-      this.utcOffsetMin -= 60;
     }
     datum.msg_time -= this.utcOffsetMin * 60 * 1000;
   }
