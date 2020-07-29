@@ -198,7 +198,7 @@ export class VisionStreamComponent implements OnInit {
         },
         type: 'realtime',
         realtime: {
-          duration: 120000,
+          duration: 1000 * 60 * 30, // 30 minute window
           frameRate: 0.2,
           ttl: 3600000
         }
