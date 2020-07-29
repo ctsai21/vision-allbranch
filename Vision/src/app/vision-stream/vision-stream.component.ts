@@ -19,22 +19,15 @@ export class VisionStreamComponent implements OnInit {
 
   private formatSeriesData(data: VisionDatum[], label: string, fill: string | boolean = false) {
     let canvas = <HTMLCanvasElement>(document.getElementById('chart'));
-    var ctx = canvas.getContext("2d");
-    var gradientFill = ctx.createLinearGradient(500, 0, 100, 0);
-    gradientFill.addColorStop(0, "rgba(128, 182, 244, 0.8)");
-    gradientFill.addColorStop(1, "rgba(244, 144, 128, 0.8)");
     return {
       data: data.map(this.formatDatum),
       label: label,
-      borderColor: 'white',
       borderWidth: 1,
-      pointBackgroundColor: ['#000', '#00bcd6', '#d300d6'],
-      pointBorderColor: ['#000', '#00bcd6', '#d300d6'],
       pointRadius: 5,
       pointHoverRadius: 5,
       fill: fill,
-      fillColor: [gradientFill, gradientFill, gradientFill],
-      tension: 0.4,
+      lineTension: 0,
+      tension: 0,
       showLine: true
     };
   }
@@ -48,25 +41,47 @@ export class VisionStreamComponent implements OnInit {
     this.chart.update({
       preservation: true
     });
-    console.log('chartData.data:', this.chartData.map(cd => cd.data));
+    console.log('chartData:', this.chartData);
   }
 
   private zoomTo(datum: VisionDatum) {
-    if (parseInt(this.chart.options.scales.xAxes[0].time.min) > datum.msg_time) {
-      this.chart.options.scales.xAxes[0].time.min = datum.msg_time.toString();
+    if (typeof this.chart.options.scales.xAxes[0].time === 'undefined') {
+      this.chart.options.scales.xAxes[0].time = {
+        min: (datum.msg_time - 1).toString(),
+        max: (datum.msg_time + 1).toString()
+      };
+    } else {
+      if (parseInt(this.chart.options.scales.xAxes[0].time.min) > datum.msg_time) {
+        this.chart.options.scales.xAxes[0].time.min = datum.msg_time.toString();
+      }
+      if (parseInt(this.chart.options.scales.xAxes[0].time.max) < datum.msg_time) {
+        this.chart.options.scales.xAxes[0].time.max = datum.msg_time.toString();
+      }
     }
-    if (parseInt(this.chart.options.scales.xAxes[0].time.max) < datum.msg_time) {
-      this.chart.options.scales.xAxes[0].time.max = datum.msg_time.toString();
+    
+  }
+
+  private getTimeSeriesName(channel: string, telem_type: string): string {
+    return channel + ' ' + telem_type
+  }
+
+  private getChartDataSeries(timeSeriesName: string) {
+    let i = this.chartData.findIndex((val: ChartDataSets) => val.label === timeSeriesName);
+    if (i < 0) {
+      i = this.chartData.length;
+      this.chartData.push({ data: [], hidden: false, label: timeSeriesName });
     }
+    return this.chartData[i];
   }
 
   private updateChannel(channel: string, upd: VisionUpdate) {
-    console.log('Updating %s series...', channel);
-    const i = this.chartData.findIndex((val: ChartDataSets) => val.label === channel);
+    const timeSeriesName = this.getTimeSeriesName(channel, upd.data.telem_type);
+    const chartDataSeries = this.getChartDataSeries(timeSeriesName);
+    console.log('Updating %s series...', timeSeriesName, chartDataSeries);
     if (typeof upd === 'undefined') {
       console.debug('Update is undefined.')
     } else {
-      this.chartData[i].data.push(<number & ChartPoint>this.formatDatum(upd.data));
+      chartDataSeries.data.push(<number & ChartPoint>this.formatDatum(upd.data));
       this.zoomTo(upd.data);
       this.updateChart();
     }
@@ -81,10 +96,15 @@ export class VisionStreamComponent implements OnInit {
     if (typeof (this.data[channel]) === 'undefined') {
       console.debug('No historical data for %s', channel, this.dsn.store);
       this.data[channel] = [];
+      this.chartData.push(this.formatSeriesData(this.data[channel], 'n/a'));
     } else {
       console.debug('Found historical data for %s', channel, this.data[channel]);
+      this.data[channel].forEach(datum => {
+        const timeSeriesName = this.getTimeSeriesName(channel, datum.telem_type);
+        const chartDataSeries = this.getChartDataSeries(timeSeriesName);
+        chartDataSeries.data.push(<number & ChartPoint>this.formatDatum(datum));
+      });
     }
-    this.chartData.push(<ChartDataSets>this.formatSeriesData(this.data[channel], channel, 'origin'));
     this.updateChart();
   }
 
@@ -120,22 +140,32 @@ export class VisionStreamComponent implements OnInit {
     let gradientFill2 = ctx.createLinearGradient(0, 0, 0, 500);
     gradientFill2.addColorStop(0.0, "rgba(50, 255, 200, 0.2)");
     gradientFill2.addColorStop(1.0, "rgba(50, 255, 200, 0.05)");
-    this.lineChartColors.forEach((theme, i) => {
-      if (i === 0) {
-        (<any>theme).backgroundColor = gradientFill;
-        (<any>theme).fillColor = gradientFill;
-      } else {
-        (<any>theme).backgroundColor = gradientFill2;
-        (<any>theme).fillColor = gradientFill2;
-      }
-    });
+    // Temporarily disable gradient fills
+    // this.lineChartColors.forEach((theme, i) => {
+    //   if (i === 0) {
+    //     (<any>theme).backgroundColor = gradientFill;
+    //     (<any>theme).fillColor = gradientFill;
+    //   } else {
+    //     (<any>theme).backgroundColor = gradientFill2;
+    //     (<any>theme).fillColor = gradientFill2;
+    //   }
+    // });
     this.subscribeToChannels();
   }
 
-  ngOnChanges(changes: SimpleChanges) {
+  /**
+   * Clear chart data
+   */
+  clearChartData() {
+    this.chartData = [{ data: [], hidden: true }];
+  }
 
-    if (!this.subscriptions.has(this.streamId)) {
-      this.subscribeToChannels();
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes.streamId.currentValue !== changes.streamId.previousValue) {
+      this.clearChartData();
+      if (!this.subscriptions.has(this.streamId)) {
+        this.subscribeToChannels();
+      }
     }
   }
 
@@ -152,7 +182,7 @@ export class VisionStreamComponent implements OnInit {
   private subscriptions = new Map<string, Subscription>();
   public sid: string;
   public chartData: ChartDataSets[] = [{ data: [], hidden: true }];
-  public chartType = 'scatter'
+  public chartType = 'line'
   public chartLegend = true
   public chartPlugins = [pluginAnnotations];
   public chartOptions: ChartOptions | any = {
@@ -231,28 +261,44 @@ export class VisionStreamComponent implements OnInit {
   };
   public lineChartColors: Color[] = [
     { // grey
-      backgroundColor: 'rgba(148,159,177,0.2)',
-      borderColor: 'rgba(148,159,177,1)',
+      backgroundColor: 'rgba(148,159,177, 1)',
+      borderColor: 'rgba(148,159,177, 1)',
       pointBackgroundColor: 'rgba(148,159,177,1)',
       pointBorderColor: '#fff',
       pointHoverBackgroundColor: '#fff',
       pointHoverBorderColor: 'rgba(148,159,177,0.8)'
     },
-    { // dark grey
-      backgroundColor: 'rgba(77,83,96,0.2)',
-      borderColor: 'rgba(50,255,200, 0.5)',
-      pointBackgroundColor: 'rgba(50,255,200, 0.5)',
-      pointBorderColor: 'rgba(50,255,200, 1.0)',
+    { // cyan
+      backgroundColor: 'rgba(77,83,96,0.75)',
+      borderColor: 'rgba(50,255,200, 0.75)',
+      pointBackgroundColor: 'rgba(50,255,200, 0.75)',
+      pointBorderColor: 'rgba(50,255,200, 0.75)',
       pointHoverBackgroundColor: '#fff',
       pointHoverBorderColor: 'rgba(77,83,96,1)'
     },
-    { // cyan
-      backgroundColor: 'rgba(50,255,200, 0.3)',
-      borderColor: 'rgba(50,255,200, 1.0)',
-      pointBackgroundColor: 'rgba(148,159,177,1)',
-      pointBorderColor: 'rgba(50,255,200, 1.0)',
-      pointHoverBackgroundColor: '#fff',
-      pointHoverBorderColor: 'rgba(148,159,177,0.8)'
+    { // red
+      backgroundColor: 'rgba(255,75,50, 0.75)',
+      borderColor: 'rgba(255,150,75, 0.75)',
+      pointBackgroundColor: 'rgba(255,75,50, 0.75)',
+      pointBorderColor: 'rgba(255,150,50, 0.75)',
+      pointHoverBackgroundColor: '#f00',
+      pointHoverBorderColor: 'rgba(255,255,255, 1)'
+    },
+    { // green
+      backgroundColor: 'rgba(75,255,50, 0.75)',
+      borderColor: 'rgba(200,255,150, 0.75)',
+      pointBackgroundColor: 'rgba(75,255,50, 0.75)',
+      pointBorderColor: 'rgba(200,255,150, 0.75)',
+      pointHoverBackgroundColor: '#0f0',
+      pointHoverBorderColor: 'rgba(255,255,255, 1)'
+    },
+    { // purple
+      backgroundColor: 'rgba(200,50,255, 0.75)',
+      borderColor: 'rgba(200,75,255, 0.75)',
+      pointBackgroundColor: 'rgba(200,50,255, 0.75)',
+      pointBorderColor: 'rgba(200,75,255, 0.75)',
+      pointHoverBackgroundColor: '#c0f',
+      pointHoverBorderColor: 'rgba(255,255,255, 1)'
     }
   ];
 

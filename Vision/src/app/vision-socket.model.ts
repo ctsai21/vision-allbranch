@@ -15,6 +15,7 @@ export interface VisionUpdate {
 
 export interface VisionDatum {
     msg_time: number,
+    telem_type: string,
     data: number,
     index?: number,
 }

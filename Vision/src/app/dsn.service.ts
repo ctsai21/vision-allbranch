@@ -27,9 +27,26 @@ export class DsnService {
 
   private processTimestamp(datum: VisionDatum) {
     /**
-     * Convert seconds to milliseconds.
+     * Convert seconds to milliseconds and add UTC offset.
      */
+
     datum.msg_time *= 1000;
+    if (typeof this.utcOffsetMin === 'undefined') {
+      const localTime = new Date();
+      this.utcOffsetMin = localTime.getTimezoneOffset();
+      const utcTime = new Date(datum.msg_time);
+      console.log(
+        'datum.msg_time: %.2d/%.2d %.2d:%.2d\nlocalTime: %.2d/%.2d %.2d:%.2d\nutcOffset:%d',
+        utcTime.getMonth(), utcTime.getDate(),
+        utcTime.getHours(), utcTime.getMinutes(),
+        localTime.getMonth(), localTime.getDate(),
+        localTime.getHours(), localTime.getMinutes(),
+        this.utcOffsetMin
+      );
+      // this is a temp hack
+      this.utcOffsetMin -= 60;
+    }
+    datum.msg_time -= this.utcOffsetMin * 60 * 1000;
   }
 
   public subscribeToChannel(channel: string) {
@@ -66,4 +83,6 @@ export class DsnService {
 
   store: Map<string, VisionDatum[]> = new Map();
   store$ = {};
+
+  utcOffsetMin: number;
 }
