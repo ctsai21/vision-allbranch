@@ -147,7 +147,7 @@ class FoveaModel:
         elif key == 'latency':
             self.stations_dict[stid].update_latency(datum)
 
-    async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):        
+    async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         lat_rate_data = \
             [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
         timestamp = mktime(datetime.strptime(stream_data['msgTime'], '%Y-%m-%dT%H:%M:%S').timetuple())
@@ -158,6 +158,13 @@ class FoveaModel:
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
             if telem_type not in self.streams_dict[stream_id]:
                 self.streams_dict[stream_id][telem_type] = [datum]
+                if cb is not None:
+                    self.logger.debug(
+                        f'Triggering callback for updating {stream_id}...')
+                    await cb(stream_id, datum)
+                else:
+                    self.logger.debug(
+                        f'No callback passed for updating {stream_id}...')
             else:
                 duplicate = False
                 for model_datum in self.streams_dict[stream_id][telem_type]:
@@ -218,7 +225,7 @@ class FoveaModel:
             for job in self.service.jobs:
                 if self.jobs_in_progress['sc_list'] == job.content['sid']:
                     if job.content['isDone'] == '1':
-                        for result in results.ResultsReader(job.results()):
+                        for result in results.ResultsReader(job.results(count=0)):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             self.update_station(stid, 'scid', result['scId'])
                             for scid in result['scId']:
@@ -232,7 +239,7 @@ class FoveaModel:
                     break
         else:
             self.logger.debug('Querying spacecraft list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-1h' \
+            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-30m' \
                 + ' | stats values(scId) as scId by msgSrc'
             self.do_query('sc_list', search_query)
 
@@ -248,7 +255,7 @@ class FoveaModel:
                         self.tlm_stream_ids_dict = {}
                         for key in self.tlm_station_latency_dict.keys():
                             self.tlm_station_latency_dict[key] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
-                        for result in results.ResultsReader(job.results()):
+                        for result in list(results.ResultsReader(job.results(count=0))):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             st_sc_id = '.'.join((stid, result['scId'])).lower()
                             stream_id = '.'.join((
@@ -278,7 +285,7 @@ class FoveaModel:
                     break
         else:
             self.logger.debug('Querying tlm stream list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-1h' \
+            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-30m' \
                 + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
                 + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
                 + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
@@ -305,7 +312,7 @@ class FoveaModel:
                         self.tlm_stream_ids_dict = {}
                         for key in self.trk_station_latency_dict.keys():
                             self.trk_station_latency_dict[key] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
-                        for result in results.ResultsReader(job.results()):
+                        for result in list(results.ResultsReader(job.results(count=0))):
                             stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
                             st_sc_id = '.'.join((stid, result['scId'])).lower()
                             stream_id = '.'.join((
@@ -334,7 +341,7 @@ class FoveaModel:
                     break
         else:
             self.logger.debug('Querying tracking stream list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-1h' \
+            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-30m' \
                 + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
                 + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
                 + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
