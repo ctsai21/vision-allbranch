@@ -47,9 +47,9 @@ export class VisionStreamComponent implements OnInit {
 
   private updateChart() {
     this.chart.update({
-      preservation: true
+      preservation: true // prevents chartjs streaming plugin from interrupting animations during update
     });
-    console.log('chartData:', this.chartData);
+    console.debug('chartData:', this.chartData);
   }
 
   private zoomTo(datum: VisionDatum) {
@@ -90,6 +90,7 @@ export class VisionStreamComponent implements OnInit {
       console.debug('Update is undefined.')
     } else {
       chartDataSeries.data.push(<number & ChartPoint>this.formatDatum(upd.data));
+      chartDataSeries.data.sort((a, b) => a.x - b.x); // all ChartPoints must be (x, y)
       this.zoomTo(upd.data);
       this.updateChart();
     }
