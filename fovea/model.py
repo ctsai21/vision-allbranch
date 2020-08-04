@@ -17,6 +17,7 @@ from spacecraft import Spacecraft
 from station import Station
 
 telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
+def_latency = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
 
 class FoveaModel:
     """
@@ -35,7 +36,6 @@ class FoveaModel:
         self.trk_stream_ids_dict = {}
         self.tlm_station_latency_dict = {}
         self.trk_station_latency_dict = {}
-        self.jobs_in_progress = {}
         self.shutting_down = False
         self.logger = logging.getLogger('fovea.model')
         self.__initialize_model()
@@ -89,21 +89,6 @@ class FoveaModel:
         """
         self.logger.debug('Shutting down model...')
         self.shutting_down = True
-        self.stop_jobs()
-
-    def stop_jobs(self):
-        self.logger.debug('Stopping search jobs in progress...')
-        for query_type in self.jobs_in_progress:
-            if self.jobs_in_progress[query_type]:
-                try:
-                    for job in self.service.jobs:
-                        if self.jobs_in_progress[query_type] == job.content['sid']:
-                            self.logger.debug(f'Found job ID {self.jobs_in_progress[query_type]}')
-                            job.cancel()
-                            break
-                except HTTPError:
-                    self.logger.debug(f'Job ID {self.jobs_in_progress[query_type]} not found.')
-                self.jobs_in_progress[query_type] = None
 
     @staticmethod
     def __load_stations() -> List[Station]:
@@ -128,16 +113,14 @@ class FoveaModel:
         for channel in self.channels:
             self.channel_data[scid + '.' + channel['id']] = []
 
-    def do_query(self, query_type, search_query):
-        job = self.service.jobs.create(search_query, exec_mode="normal")
-        self.logger.debug(f'Waiting for search job {job.sid} to finish...')
-        self.jobs_in_progress[query_type] = job.sid
-
-    def do_saved_search(self, query_type, search_name):
-        current_search = self.service.saved_searches[search_name]
-        job = current_search.dispatch()
-        self.logger.debug(f'Waiting for search job {job.sid} to finish...')
-        self.jobs_in_progress[query_type] = job.sid
+    def do_export_search(self, search_query):
+        kwargs_export = {
+            'earliest_time': '-10m',
+            'latest_time': 'now',
+            'search_mode': 'normal'
+        }
+        search_results = self.service.jobs.export(search_query, **kwargs_export)
+        return search_results
 
     def update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
@@ -195,7 +178,7 @@ class FoveaModel:
                 elif stream_type == 'trk' and stid in self.trk_station_latency_dict:
                     station_latency = self.trk_station_latency_dict[stid]
                 else:
-                    station_latency = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
+                    station_latency = def_latency
                 if float(latency) > station_latency[stream_data['dataRoute']]:
                     station_latency[stream_data['dataRoute']] = float(latency)
                 if stream_type == 'tlm':
@@ -218,140 +201,109 @@ class FoveaModel:
             self.update_station(stid, 'latency', merged_station_latency[stid])
 
     def update_sc_list(self):
-        """
-        Query spacecraft connected to each station and update station model data.
-        """
-        if 'sc_list' in self.jobs_in_progress and self.jobs_in_progress['sc_list']:
-            for job in self.service.jobs:
-                if self.jobs_in_progress['sc_list'] == job.content['sid']:
-                    if job.content['isDone'] == '1':
-                        for result in results.ResultsReader(job.results(count=0)):
-                            stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
-                            self.update_station(stid, 'scid', result['scId'])
-                            for scid in result['scId']:
-                                if scid not in self.spacecrafts_dict:
-                                    self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
-                                self.spacecrafts_dict[scid].add_station(stid)
-                            self.logger.info(f'Updated spacecraft list for station {stid}.')
-                    if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
-                        job.cancel()
-                        self.jobs_in_progress['sc_list'] = None
-                    break
-        else:
-            self.logger.debug('Querying spacecraft list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-30m' \
-                + ' | stats values(scId) as scId by msgSrc'
-            self.do_query('sc_list', search_query)
+        self.logger.debug('Querying spacecraft list...')
+        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
+            + ' | stats values(scId) as scId by msgSrc'
+
+        for result in results.ResultsReader(self.do_export_search(search_query)):
+            if isinstance(result, dict):
+                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
+                self.update_station(stid, 'scid', result['scId'])
+                for scid in result['scId']:
+                    if scid not in self.spacecrafts_dict:
+                        self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
+                    self.spacecrafts_dict[scid].add_station(stid)
+                self.logger.info(f'Updated spacecraft list for station {stid}.')
 
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        """
-        Query aggregate telemetry stream stats and update telemetry model data.
-        """
-        if 'tlm_stream' in self.jobs_in_progress and self.jobs_in_progress['tlm_stream']:
-            for job in self.service.jobs:
-                if self.jobs_in_progress['tlm_stream'] == job.content['sid']:
-                    if job.content['isDone'] == '1':
-                        unique_ids = []
-                        self.tlm_stream_ids_dict = {}
-                        for key in self.tlm_station_latency_dict.keys():
-                            self.tlm_station_latency_dict[key] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
-                        for result in list(results.ResultsReader(job.results(count=0))):
-                            stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
-                            st_sc_id = '.'.join((stid, result['scId'])).lower()
-                            stream_id = '.'.join((
-                                result['scId'],
-                                result['msgSrc'],
-                                result['dssId'],
-                                result['equipId'],
-                                result['vsId'],
-                                result['vcId'],
-                                result['pcId']
-                            )).lower()
-                            unique_ids.append(stream_id)
-                            self.spacecrafts_dict[result['scId']].add_stream(stream_id)
-                            if st_sc_id not in self.tlm_stream_ids_dict:
-                                self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
-                            elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
-                                self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
-                            if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
-                                await self.update_stream(stream_id, result, cb)
-                                self.update_station_latency(stid, 'tlm', result)
-                            self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
-                        self.unique_tlm_stream_ids = list(set(unique_ids))
-                        self.merge_station_latency()
-                    if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
-                        job.cancel()
-                        self.jobs_in_progress['tlm_stream'] = None
-                    break
-        else:
-            self.logger.debug('Querying tlm stream list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-30m' \
-                + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
-                + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
-                + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-                + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-                + ' | eval seriesInterval=EndTime-StartTime' \
-                + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
-                + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
-                + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-                + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
-                + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
-                + ' | where like(scId,"%") and like(msgSrc,"%")' \
-                + ' | sort msgTime'
-            self.do_query('tlm_stream', search_query)
+        self.logger.debug('Querying tlm stream list...')
+        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
+            + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
+            + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
+            + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval seriesInterval=EndTime-StartTime' \
+            + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
+            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
+            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
+            + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
+            + ' | where like(scId,"%") and like(msgSrc,"%")' \
+            + ' | sort msgTime'
+
+        unique_ids = []
+        self.tlm_stream_ids_dict = {}
+        for key in self.tlm_station_latency_dict.keys():
+            self.tlm_station_latency_dict[key] = def_latency
+        for result in results.ResultsReader(self.do_export_search(search_query)):
+            if isinstance(result, dict):
+                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
+                st_sc_id = '.'.join((stid, result['scId'])).lower()
+                stream_id = '.'.join((
+                    result['scId'],
+                    result['msgSrc'],
+                    result['dssId'],
+                    result['equipId'],
+                    result['vsId'],
+                    result['vcId'],
+                    result['pcId'],
+                    result['msgType']
+                )).lower()
+                unique_ids.append(stream_id)
+                self.spacecrafts_dict[result['scId']].add_stream(stream_id)
+                if st_sc_id not in self.tlm_stream_ids_dict:
+                    self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
+                elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
+                    self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
+                if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
+                    await self.update_stream(stream_id, result, cb)
+                    self.update_station_latency(stid, 'tlm', result)
+                self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
+        self.unique_tlm_stream_ids = list(set(unique_ids))
+        self.merge_station_latency()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        """
-        Query aggregate tracking stream stats and update tracking model data.
-        """
-        if 'trk_stream' in self.jobs_in_progress and self.jobs_in_progress['trk_stream']:
-            for job in self.service.jobs:
-                if self.jobs_in_progress['trk_stream'] == job.content['sid']:
-                    if job.content['isDone'] == '1':
-                        unique_ids = []
-                        self.tlm_stream_ids_dict = {}
-                        for key in self.trk_station_latency_dict.keys():
-                            self.trk_station_latency_dict[key] = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
-                        for result in list(results.ResultsReader(job.results(count=0))):
-                            stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
-                            st_sc_id = '.'.join((stid, result['scId'])).lower()
-                            stream_id = '.'.join((
-                                result['scId'],
-                                result['msgSrc'],
-                                result['dssId'],
-                                result['trkType'],
-                                result['trkSubType'],
-                                result['trkChanNum']
-                            )).lower()
-                            unique_ids.append(stream_id)
-                            self.spacecrafts_dict[result['scId']].add_stream(stream_id)
-                            if st_sc_id not in self.tlm_stream_ids_dict:
-                                self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
-                            elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
-                                self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
-                            if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
-                                await self.update_stream(stream_id, result, cb)
-                                self.update_station_latency(stid, 'trk', result)
-                            self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
-                        self.unique_tlm_stream_ids = list(set(unique_ids))
-                        self.merge_station_latency()
-                    if job.content['isDone'] == '1' or job.content['isFailed'] == '1':
-                        job.cancel()
-                        self.jobs_in_progress['trk_stream'] = None
-                    break
-        else:
-            self.logger.debug('Querying tracking stream list...')
-            search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log earliest=-30m' \
-                + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
-                + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
-                + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-                + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-                + ' | eval seriesInterval=EndTime-StartTime' \
-                + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
-                + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
-                + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-                + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
-                + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime' \
-                + ' | where like(scId,"%") and like(msgSrc,"%")' \
-                + ' | sort msgTime'
-            self.do_query('trk_stream', search_query)
+        self.logger.debug('Querying tracking stream list...')
+        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
+            + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
+            + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
+            + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
+            + ' | eval seriesInterval=EndTime-StartTime' \
+            + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
+            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
+            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
+            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime' \
+            + ' | where like(scId,"%") and like(msgSrc,"%")' \
+            + ' | sort msgTime'
+
+        unique_ids = []
+        self.trk_stream_ids_dict = {}
+        for key in self.trk_station_latency_dict.keys():
+            self.trk_station_latency_dict[key] = def_latency
+        for result in results.ResultsReader(self.do_export_search(search_query)):
+            if isinstance(result, dict):
+                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
+                st_sc_id = '.'.join((stid, result['scId'])).lower()
+                stream_id = '.'.join((
+                    result['scId'],
+                    result['msgSrc'],
+                    result['dssId'],
+                    result['trkType'],
+                    result['trkSubType'],
+                    result['trkChanNum'],
+                    result['msgType']
+                )).lower()
+                unique_ids.append(stream_id)
+                self.spacecrafts_dict[result['scId']].add_stream(stream_id)
+                if st_sc_id not in self.trk_stream_ids_dict:
+                    self.trk_stream_ids_dict[st_sc_id] = [stream_id]
+                elif stream_id not in self.trk_stream_ids_dict[st_sc_id]:
+                    self.trk_stream_ids_dict[st_sc_id].append(stream_id)
+                if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
+                    await self.update_stream(stream_id, result, cb)
+                    self.update_station_latency(stid, 'trk', result)
+                self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
+        self.unique_trk_stream_ids = list(set(unique_ids))
+        self.merge_station_latency()
