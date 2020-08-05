@@ -8,6 +8,15 @@ package manager.
 Installation
 ------------
 
+Before installation, you will need nodeJS (`sudo yum install nodejs`) and `yarn`.
+
+If you are on CentOS, yarn can be installed as follows:
+```bash
+curl --silent --location https://dl.yarnpkg.com/rpm/yarn.repo | sudo tee /etc/yum.repos.d/yarn.repo
+sudo rpm --import https://dl.yarnpkg.com/rpm/pubkey.gpg
+sudo yum install yarn
+```
+
 To install project dependencies, run the following:
 
 ```bash
