@@ -8,6 +8,11 @@ usable API.
 
 Installation
 ------------
+Before installing fovea, you need:
+- Python 3
+- Python 3 header files, static library and dev tools (`yum install python3-devel` or `apt-get install python3-dev`)
+- a C compiler (`yum install gcc`)
+
 To install fovea dependencies, run the following in the `fovea` directory:
 
 ```bash
