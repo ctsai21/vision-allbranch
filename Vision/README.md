@@ -8,7 +8,7 @@ package manager.
 Installation
 ------------
 
-Before installation, you will need nodeJS (`sudo yum install nodejs`) and `yarn`.
+Before installation, you will need nodejs >= 10 (see instructions for installing current LTS) and `yarn`.
 
 If you are on CentOS, yarn can be installed as follows:
 ```bash
