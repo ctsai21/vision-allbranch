@@ -1,0 +1,11 @@
+[Unit]
+Description=Fovea backend for Vision
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/share/vision/fovea/run.sh
+TimeoutStartSec=0
+
+[Install]
+WantedBy=default.target
