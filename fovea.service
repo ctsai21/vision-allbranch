@@ -4,6 +4,8 @@ After=network.target
 
 [Service]
 Type=simple
+User=vision
+Group=vision
 ExecStart=/usr/share/vision/fovea/run.sh
 TimeoutStartSec=0
 
