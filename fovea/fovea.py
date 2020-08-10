@@ -21,7 +21,8 @@ from controller import FoveaController
 app = FastAPI()
 
 origins = [
-    'http://localhost:4200'
+    'http://localhost:4200',
+    'http://vision.jpl.nasa.gov:4200'
 ]
 app.add_middleware(
     CORSMiddleware,

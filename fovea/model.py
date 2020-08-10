@@ -58,9 +58,15 @@ class FoveaModel:
         the credentials. For now, the user has to enter the password.
         """
         cred = {}
-        cred['user'] = config.SPLUNK_USER
-        cred['pass'] = getpass(
-            f"Enter password for Splunk user '{config.SPLUNK_USER}':\t")
+        try:
+            with open(config.SPLUNK_CREDENTIALS_FILE, 'r') as f:
+                cred['user'], cred['pass'] = f.read().splitlines()
+                print(f'Splunk user is "{cred["user"]}".')
+        except IOError:
+            self.logger.warning('Splunk credentials not found.')
+            cred['user'] = config.SPLUNK_USER
+            cred['pass'] = getpass(
+                f"Enter password for Splunk user '{config.SPLUNK_USER}':\t")
         return cred
 
     def connect_service(self) -> bool:
