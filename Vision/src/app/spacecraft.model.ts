@@ -3,4 +3,6 @@ export class Spacecraft {
     name: string;
     display_name?: string;
     operator?: string[];
+    streams?: string[];
+    image?: string;
 }
