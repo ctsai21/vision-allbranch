@@ -22,7 +22,11 @@ app = FastAPI()
 
 origins = [
     'http://localhost:4200',
-    'http://vision.jpl.nasa.gov:4200'
+    'http://vision.jpl.nasa.gov:4200',
+    'http://vision.jpl.nasa.gov',
+    'https://vision.jpl.nasa.gov',
+    'https://vision',
+    'http://vision'
 ]
 app.add_middleware(
     CORSMiddleware,
