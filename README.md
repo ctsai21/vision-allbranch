@@ -25,19 +25,35 @@ Deployment has been tested on a Xeon E5-2686 with 15 GiB of RAM running RHEL 7.8
 
 ### Installation
 1. Install Vision to `/usr/share/vision`.
-2. Create `fovea` user.
+2. Create `vision` user.
 3. Create `fovea/splunk_credentials.txt`. First line should be the Splunk username,
-   second line the password. Restrict permissions to the `fovea` user.
-4. Install fovea service:
+   second line the password. Restrict permissions to the `vision` user.
+4. Install fovea backend:
+   ```bash
+   python3 -m venv fovea/venv
+   pip3 install -r fovea/requirements.txt
+   ```
+5. Install fovea service:
    ```bash
    sudo cp fovea/fovea.service /etc/systemd/system/
    sudo systemctl enable httpd.service
    ```
-5. Ensure that only the production URL is listed in `origins` in `fovea/fovea.py`.
-6. Set up vhost:
+6. Ensure that only the production URL is listed in `origins` in `fovea/fovea.py`.
+7. Install Vision frontend (make sure you have `node>=10` installed as well as [`yarn`](https://classic.yarnpkg.com/en/docs/install/#centos-stable)):
+   ```bash
+   cd Vision
+   # Install node dependencies
+   yarn install
+   # Make a production build of Vision
+   npm build --prod
+   # Set SELinux context of new build
+   sudo chcon -R -t httpd_sys_content_t dist/Vision
+   ```
+8. Set up vhost:
    ```bash
    sudo cp vision.conf /etc/httpd/sites-available/
    sudo ln -s /etc/httpd/sites-available/vision.conf /etc/httpd/sites-enabled/vision.conf
    ```
    Be sure to edit the vhost configuration to only the needed CSP sources.
-7. Configure firewall to open the server ports in the correct zone.
+9. Configure firewall to open the server ports in the correct zone.
+10. Restart httpd (`sudo service httpd restart `).
