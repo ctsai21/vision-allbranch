@@ -15,15 +15,10 @@ const LS_THEME_SELECTION = 'theme.selection';
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent {
-  constructor(private renderer: Renderer2, private vss: VisionSocketService, private dsn: DsnService) {
+  constructor(private renderer: Renderer2) {
     console.log('version:', this.version);
     this.useDarkTheme = localStorage.getItem(LS_THEME_SELECTION) === 'true';
     this.toggleTheme();
-    vss.data$.subscribe({
-      next: (msgs)=>{
-        console.log('msgs:', msgs);
-      }
-    });
   }
   title = 'Vision';
   version = VERSION;
