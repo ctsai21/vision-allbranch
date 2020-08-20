@@ -22,11 +22,7 @@ app = FastAPI()
 
 origins = [
     'http://localhost:4200',
-    'http://vision.jpl.nasa.gov:4200',
-    'http://vision.jpl.nasa.gov',
-    'https://vision.jpl.nasa.gov',
-    'https://vision',
-    'http://vision'
+    'http://vision.jpl.nasa.gov:4200'
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -37,9 +33,6 @@ app.add_middleware(
 )
 
 logger = logging.getLogger('fovea')
-app_path = os.path.abspath(__file__)
-app_dir = os.path.dirname(app_path)
-os.chdir(app_dir)
 if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
     logger.setLevel(logging.DEBUG)
 

@@ -4,7 +4,6 @@ import { ActivatedRoute } from '@angular/router';
 
 import { DsnService } from '../dsn.service';
 import { Spacecraft } from '../spacecraft.model';
-import { Station } from '../station.model';
 
 @Component({
   selector: 'app-station',
@@ -19,7 +18,7 @@ export class StationComponent implements OnInit {
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       this.sid = params.get('sid');
-      this.dsn.getStation(this.sid).subscribe((data: Station) => {
+      this.dsn.getStation(this.sid).subscribe((data: { scid: string[], spacecraft: [] }) => {
         this.station = data;
         console.debug('station %s:', this.sid, data);
         this.station.spacecraft = [];
@@ -44,6 +43,6 @@ export class StationComponent implements OnInit {
   }
 
   public sid: string;
-  public station: Station = {name: '', scid: [], spacecraft: []};
+  public station = {scid: [], spacecraft: []};
 
 }
