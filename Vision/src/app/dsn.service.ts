@@ -7,7 +7,7 @@ import { VisionSocketService } from './vision-socket.service';
 import { VisionUpdate, VisionDatum } from './vision-socket.model';
 import { Spacecraft } from './spacecraft.model';
 
-const REST_BASE = 'http://'+location.hostname+':9090/';
+const REST_BASE = 'https://'+location.hostname+'/fovea/';
 
 @Injectable({
   providedIn: 'root'

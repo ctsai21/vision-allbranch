@@ -8,7 +8,7 @@ import { Socket, EngineSocket } from 'socket.io';
 
 import { VisionMsgTypes, VisionMsg, VisionUpdate } from './vision-socket.model';
 
-export const WS_URL = 'ws://'+location.hostname+':9090/ws';
+export const WS_URL = 'wss://'+location.hostname+'/ws';
 
 @Injectable({
   providedIn: 'root'
