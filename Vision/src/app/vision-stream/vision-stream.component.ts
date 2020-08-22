@@ -26,7 +26,6 @@ export class VisionStreamComponent implements OnInit {
   constructor(private dsn: DsnService) { }
 
   private formatSeriesData(data: VisionDatum[], label: string, fill: string | boolean = false) {
-    let canvas = <HTMLCanvasElement>(document.getElementById('chart'));
     return {
       data: data.map(this.formatDatum),
       label: label,
@@ -121,7 +120,6 @@ export class VisionStreamComponent implements OnInit {
   }
 
   private subscribeToChannels() {
-    const SUBCHANNELS = ['rt', 'telem'];
     this.data = {};
     this.chartData = [{ data: [] }];
     this.dsn.subscribeToChannel(this.streamId);
