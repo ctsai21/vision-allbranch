@@ -15,4 +15,4 @@ else
     echo "Starting Fovea in normal mode..."
 fi
 
-uvicorn fovea:app --host 0.0.0.0 --port $PORT $UV_ARGS
+uvicorn fovea:app --host localhost --port $PORT $UV_ARGS
