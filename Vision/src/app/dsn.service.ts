@@ -1,13 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 import { filter, map } from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
 
-import * as Stations from '../assets/stations.json';
 import { VisionSocketService } from './vision-socket.service';
 import { VisionUpdate, VisionDatum } from './vision-socket.model';
 import { Spacecraft } from './spacecraft.model';
 
-const REST_BASE = 'https://'+location.hostname+'/fovea/';
+const REST_BASE = (isDevMode()? 'http://' : 'https://')+location.host+'/fovea/';
 
 @Injectable({
   providedIn: 'root'

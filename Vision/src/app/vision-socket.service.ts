@@ -1,14 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 
-import { Subject, Observable, Observer } from 'rxjs';
+import { Subject, Observable } from 'rxjs';
 import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-
-import * as socketIo from 'socket.io-client';
-import { Socket, EngineSocket } from 'socket.io';
 
 import { VisionMsgTypes, VisionMsg, VisionUpdate } from './vision-socket.model';
 
-export const WS_URL = 'wss://'+location.hostname+'/ws';
+export const WS_URL = (isDevMode? 'ws://' : 'wss://') + location.host + '/ws';
 
 @Injectable({
   providedIn: 'root'
@@ -44,15 +41,9 @@ export class VisionSocketService {
       () => console.log('complete')
       // Called when connection is closed (for whatever reason)
     );
-
-    this.status$ = Observable.create((obs: Observer<any>) => {
-      this.socket.on('disconnect', obs.next.bind(obs));
-      this.socket.on('error', obs.error.bind(obs));
-    });
   }
 
   public status$: Subject<MessageEvent>;
-  private socket: Socket & EngineSocket;
   private ws: WebSocketSubject<VisionMsg | VisionUpdate>;
   public ws$: Observable<VisionUpdate | VisionMsg>;
 }
