@@ -1,11 +1,12 @@
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
+import { environment } from '../environments/environment';
 
 import { Subject, Observable } from 'rxjs';
 import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
 
 import { VisionMsgTypes, VisionMsg, VisionUpdate } from './vision-socket.model';
 
-export const WS_URL = (isDevMode? 'ws://' : 'wss://') + location.host + '/ws';
+export const WS_URL = (environment.production? 'wss://' : 'ws://') + location.host + '/ws';
 
 @Injectable({
   providedIn: 'root'
