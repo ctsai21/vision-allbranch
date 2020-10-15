@@ -1,0 +1,6 @@
+<div class="chart-container mat-card">
+    <h3>{{streamId}}</h3>
+    <canvas id="chart" class="chart" baseChart width="400" height="400" [datasets]="chartData" [options]="chartOptions"
+        [colors]="lineChartColors" [legend]="chartLegend" [chartType]="chartType" [plugins]="chartPlugins">
+    </canvas>
+</div>
