@@ -1,7 +1,7 @@
 import { Component, OnInit, Input } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
-import { VisionUpdate, VisionDatum } from '../vision-socket.model';
+import { VisionUpdate } from '../vision-socket.model';
 
 enum TelemType {
   min_latency = 'min_latency',
@@ -46,14 +46,16 @@ export class VisionStreamComponent implements OnInit {
 
   // options
   legend: boolean = true;
+  legendPosition: string = 'right';
   showLabels: boolean = true;
   animations: boolean = true;
-  xAxis: boolean = false;
-  yAxis: boolean = false;
+  xAxis: boolean = true;
+  yAxis: boolean = true;
   showYAxisLabel: boolean = false;
   showXAxisLabel: boolean = false;
   showGridLines: boolean = true;
-  timeline: boolean = true;
+  yScaleMin: number = 0;
+  timeline: boolean = false;
 
   colorScheme = {
     domain: ['#5AA454', '#E44D25', '#CFC0BB', '#7aa3e5', '#a8385d', '#aae3f5']

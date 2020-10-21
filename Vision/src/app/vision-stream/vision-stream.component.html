@@ -1,13 +1,15 @@
-<div class="chart-container mat-card">
-    <h3>{{streamId}}</h3>
+<h3>{{streamId}}</h3>
+<div #chartContainer class="chart-container mat-card">
     <ngx-charts-line-chart
         [scheme]="colorScheme"
         [legend]="legend"
+        [legendPosition]="legendPosition"
         [showXAxisLabel]="showXAxisLabel"
         [showYAxisLabel]="showYAxisLabel"
         [showGridLines]="showGridLines"
         [xAxis]="xAxis"
         [yAxis]="yAxis"
+        [yScaleMin]="yScaleMin"
         [timeline]="timeline"
         [results]="chartData"
         >
