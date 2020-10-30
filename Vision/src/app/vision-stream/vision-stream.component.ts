@@ -11,29 +11,6 @@ enum TelemType {
   record_count = 'record_count'
 }
 
-const defaultChartData = [
-  {
-    name: 'min_latency',
-    series: []
-  },
-  {
-    name: 'avg_latency',
-    series: []
-  },
-  {
-    name: 'max_latency',
-    series: []
-  },
-  {
-    name: 'bit_rate',
-    series: []
-  },
-  {
-    name: 'record_count',
-    series: []
-  }
-];
-
 @Component({
   selector: 'vision-stream',
   templateUrl: './vision-stream.component.html',
@@ -41,7 +18,7 @@ const defaultChartData = [
 })
 export class VisionStreamComponent implements OnInit {
   public data = {};
-  public chartData = defaultChartData;
+  public chartData;
   private subscriptions = new Map<string, Subscription>();
 
   multi: any[];
@@ -91,7 +68,7 @@ export class VisionStreamComponent implements OnInit {
 
   private subscribeToChannels() {
     this.data = {};
-    this.chartData = defaultChartData;
+    this.clearChartData();
     this.dsn.subscribeToChannel(this.streamId);
     console.log('Loading history for %s...', this.streamId);
     this.loadHistory(this.streamId);
@@ -111,7 +88,28 @@ export class VisionStreamComponent implements OnInit {
    * Clear chart data
    */
   clearChartData() {
-    this.chartData = defaultChartData;
+    this.chartData = [
+      {
+        name: 'min_latency',
+        series: []
+      },
+      {
+        name: 'avg_latency',
+        series: []
+      },
+      {
+        name: 'max_latency',
+        series: []
+      },
+      {
+        name: 'bit_rate',
+        series: []
+      },
+      {
+        name: 'record_count',
+        series: []
+      }
+    ];
     this.chartData = [...this.chartData];
   }
 
