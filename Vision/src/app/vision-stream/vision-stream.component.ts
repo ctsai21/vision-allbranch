@@ -54,11 +54,10 @@ export class VisionStreamComponent implements OnInit {
   private loadHistory(channel) {
     this.data[channel] = this.dsn.store.get(channel);
     if (typeof(this.data[channel]) !== 'undefined') {
-      console.log(`historical data for ${channel}`, this.data[channel]);
       this.data[channel].forEach(datum => {
         for (let i = 0; i < this.chartData.length; i++) {
-          if (datum.data.telem_type === this.chartData[i].name) {
-            this.chartData[i].series.push({name: new Date(datum.data.msg_time), value: datum.data.data});
+          if (datum.telem_type === this.chartData[i].name) {
+            this.chartData[i].series.push({name: new Date(datum.msg_time), value: datum.data});
           }
         }
       });
@@ -66,12 +65,21 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
+  /**
+   * Clear chart data
+   */
+  clearChartData() {
+    this.chartData = [];
+    for (let tt in TelemType) {
+      this.chartData.push({ name: tt, series: [] });
+    }
+    this.chartData = [...this.chartData];
+  }
+
   private subscribeToChannels() {
     this.data = {};
     this.clearChartData();
     this.dsn.subscribeToChannel(this.streamId);
-    console.log('Loading history for %s...', this.streamId);
-    this.loadHistory(this.streamId);
     if (!this.subscriptions.has(this.streamId)) {
       console.log('Subscribing to %s listener...', this.streamId);
       this.subscriptions.set(this.streamId, this.dsn.store$[this.streamId].subscribe((upd: VisionUpdate) => {
@@ -80,47 +88,32 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
+  unsubscribeAll() {
+    this.subscriptions.forEach((sub, channel) => {
+      console.log('Unsubscribing from %s listener...', channel);
+      sub.unsubscribe();
+    });
+    this.subscriptions.clear();
+  }
+
   ngOnInit() {
     this.subscribeToChannels();
   }
 
-  /**
-   * Clear chart data
-   */
-  clearChartData() {
-    this.chartData = [
-      {
-        name: 'min_latency',
-        series: []
-      },
-      {
-        name: 'avg_latency',
-        series: []
-      },
-      {
-        name: 'max_latency',
-        series: []
-      },
-      {
-        name: 'bit_rate',
-        series: []
-      },
-      {
-        name: 'record_count',
-        series: []
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes.streamId.currentValue !== changes.streamId.previousValue) {
+      this.clearChartData();
+      console.log('Loading history for %s...', this.streamId);
+      this.loadHistory(this.streamId);
+      if (!this.subscriptions.has(this.streamId)) {
+        this.subscribeToChannels();
       }
-    ];
-    this.chartData = [...this.chartData];
+    }
   }
 
-  // ngOnChanges(changes: SimpleChanges) {
-  //   if (changes.streamId.currentValue !== changes.streamId.previousValue) {
-  //     this.clearChartData();
-  //     if (!this.subscriptions.has(this.streamId)) {
-  //       this.subscribeToChannels();
-  //     }
-  //   }
-  // }
+  ngOnDestroy() {
+    this.unsubscribeAll();
+  }
 
   @Input() streamId: string;
 }
