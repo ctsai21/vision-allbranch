@@ -3,14 +3,6 @@ import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
 
-enum TelemType {
-  min_latency = 'min_latency',
-  avg_latency = 'avg_latency',
-  max_latency = 'max_latency',
-  bit_rate = 'bit_rate',
-  record_count = 'record_count'
-}
-
 @Component({
   selector: 'vision-stream',
   templateUrl: './vision-stream.component.html',
@@ -66,9 +58,9 @@ export class VisionStreamComponent implements OnInit {
    */
   clearChartData() {
     this.chartData = [];
-    for (let tt in TelemType) {
+    this.telemTypes.forEach((tt) => {
       this.chartData.push({ name: tt, series: [] });
-    }
+    });
     this.chartData = [...this.chartData];
   }
 
@@ -112,4 +104,5 @@ export class VisionStreamComponent implements OnInit {
   }
 
   @Input() streamId: string;
+  @Input() telemTypes: string[];
 }
