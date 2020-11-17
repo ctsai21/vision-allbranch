@@ -1,6 +1,15 @@
-<div class="chart-container mat-card">
-    <h3>{{streamId}}</h3>
-    <canvas id="chart" class="chart" baseChart width="400" height="400" [datasets]="chartData" [options]="chartOptions"
-        [colors]="lineChartColors" [legend]="chartLegend" [chartType]="chartType" [plugins]="chartPlugins">
-    </canvas>
+<div class="chart-container dark">
+  <ngx-charts-line-chart
+    [legend]="legend"
+    [legendPosition]="legendPosition"
+    [showXAxisLabel]="showXAxisLabel"
+    [showYAxisLabel]="showYAxisLabel"
+    [showGridLines]="showGridLines"
+    [xAxis]="xAxis"
+    [yAxis]="yAxis"
+    [yScaleMin]="yScaleMin"
+    [timeline]="timeline"
+    [results]="chartData"
+  >
+  </ngx-charts-line-chart>
 </div>

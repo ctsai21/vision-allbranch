@@ -3,6 +3,7 @@ import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { ChartsModule } from 'ng2-charts';
+import { NgxChartsModule } from '@swimlane/ngx-charts';
 
 import { MaterialModule } from './material-module';
 
@@ -33,7 +34,8 @@ import { StreamFilterPipe } from './stream-filter.pipe';
     HttpClientModule,
     MaterialModule,
     StationRoutingModule,
-    ChartsModule
+    ChartsModule,
+    NgxChartsModule
   ],
   providers: [],
   bootstrap: [AppComponent]

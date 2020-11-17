@@ -1,9 +1,14 @@
 h1 {
-    abbr {
-        text-transform: uppercase;
-    }
+  abbr {
+    text-transform: uppercase;
+  }
 }
 
 img.spacecraft {
-    width: 50%;
+  width: 50%;
+}
+
+.row-container {
+  display: flex;
+  margin-bottom: 10px;
 }
