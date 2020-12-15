@@ -7,7 +7,7 @@
 </h1>
 <img class="spacecraft" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}">
 <div class="stream-container" *ngFor="let streamId of (spacecraft.streams | streamFilter: {stid: sid}); trackBy: getStreamIndex">
-  <h3>{{streamId}}</h3>
+  <h3>{{parseStreamId(streamId)}}</h3>
   <div class="row-container">
     <vision-stream  [streamId]="streamId" [telemTypes]="['min_latency', 'avg_latency', 'max_latency']"></vision-stream>
     <vision-stream  [streamId]="streamId" [telemTypes]="['bit_rate']"></vision-stream>
