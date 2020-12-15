@@ -84,6 +84,12 @@ export class VisionStreamComponent implements OnInit {
     this.subscriptions.clear();
   }
 
+  formatTime(time: Date) {
+    let hours = time.getHours() >= 10 ? time.getHours() : '0' + time.getHours();
+    let minutes = time.getMinutes() >= 10 ? time.getMinutes() : '0' + time.getMinutes();
+    return hours + ':' + minutes;
+  }
+
   ngOnInit() {
     this.subscribeToChannels();
   }

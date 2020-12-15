@@ -76,5 +76,3 @@ class FoveaController:
         self.model.update_sc_list()
         await self.model.update_tlm_stream_data(self.broadcast)
         await self.model.update_trk_stream_data(self.broadcast)
-        await self.broadcast_streams(self.model.unique_tlm_stream_ids)
-        await self.broadcast_streams(self.model.unique_tlm_stream_ids)

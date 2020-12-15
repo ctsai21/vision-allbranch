@@ -3,3 +3,4 @@ __pycache__/
 *.py[cod]
 Vision/src/environments/version.ts
 splunk_credentials.txt
+.vscode

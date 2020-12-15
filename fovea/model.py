@@ -139,7 +139,7 @@ class FoveaModel:
     async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         lat_rate_data = \
             [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
-        timestamp = mktime(datetime.strptime(stream_data['msgTime'], '%Y-%m-%dT%H:%M:%S').timetuple())
+        timestamp = mktime(datetime.strptime(stream_data['msgTime'], '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         if stream_id not in self.streams_dict:
             self.streams_dict[stream_id] = {}
         for idx, val in enumerate(lat_rate_data):
