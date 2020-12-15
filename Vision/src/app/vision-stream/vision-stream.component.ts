@@ -30,7 +30,7 @@ export class VisionStreamComponent implements OnInit {
 
   constructor(private dsn: DsnService) {}
 
-  private updateChannel(channel: string, upd: VisionUpdate) {
+  private updateChannel(upd: VisionUpdate) {
     for (let i = 0; i < this.chartData.length; i++) {
       if (upd.data.telem_type === this.chartData[i].name) {
         this.chartData[i].series.push({name: new Date(upd.data.msg_time), value: upd.data.data});
@@ -39,7 +39,7 @@ export class VisionStreamComponent implements OnInit {
     this.chartData = [...this.chartData];
   }
 
-  private loadHistory(channel) {
+  private loadHistory(channel: string) {
     this.data[channel] = this.dsn.store.get(channel);
     if (typeof(this.data[channel]) !== 'undefined') {
       this.data[channel].forEach(datum => {
@@ -56,7 +56,7 @@ export class VisionStreamComponent implements OnInit {
   /**
    * Clear chart data
    */
-  clearChartData() {
+  private clearChartData() {
     this.chartData = [];
     this.telemTypes.forEach((tt) => {
       this.chartData.push({ name: tt, series: [] });
@@ -71,12 +71,12 @@ export class VisionStreamComponent implements OnInit {
     if (!this.subscriptions.has(this.streamId)) {
       console.log('Subscribing to %s listener...', this.streamId);
       this.subscriptions.set(this.streamId, this.dsn.store$[this.streamId].subscribe((upd: VisionUpdate) => {
-        this.updateChannel(this.streamId, upd);
+        this.updateChannel(upd);
       }));
     }
   }
 
-  unsubscribeAll() {
+  private unsubscribeAll() {
     this.subscriptions.forEach((sub, channel) => {
       console.log('Unsubscribing from %s listener...', channel);
       sub.unsubscribe();
