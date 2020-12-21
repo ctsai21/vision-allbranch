@@ -1,4 +1,4 @@
-uvicorn
+uvicorn[standard]
 splunk-sdk
 fastapi-utils
 python-dotenv
