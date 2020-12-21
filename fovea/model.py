@@ -279,8 +279,8 @@ class FoveaModel:
             + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
             + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
             + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
-            + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime msgTime' \
+            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime dataRoute msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime dataRoute msgTime' \
             + ' | where like(scId,"%") and like(msgSrc,"%")' \
             + ' | sort msgTime'
 
