@@ -17,9 +17,15 @@ export class DsnService {
     visionSocket.ws$.subscribe((msg:VisionUpdate) => {
       if (msg.channel) {
         if (!this.store.get(msg.channel)) {
-          this.store.set(msg.channel, []);
+          this.store.set(msg.channel, {
+            min_latency: [],
+            avg_latency: [],
+            max_latency: [],
+            bit_rate: [],
+            record_count: []
+          });
         }
-        this.store.get(msg.channel).push(msg.data);
+        this.store.get(msg.channel)[msg.data.telem_type].push(msg.data);
       }
     });
   }
@@ -30,6 +36,11 @@ export class DsnService {
     this.store$[channel] = this.visionSocket.ws$.pipe(
       filter((msg:VisionUpdate) => msg.channel === channel)
     );
+    this.getStream(channel).subscribe(data => {
+      if (!data.hasOwnProperty('error')) {
+        this.store.set(channel, data);
+      }
+    });
   }
 
   public unsubscribeFromChannel(channel: string) {
@@ -48,6 +59,10 @@ export class DsnService {
     );
   }
 
+  public getStream(streamId: string) {
+    return this.http.get(REST_BASE + 'stream/' + streamId);
+  }
+
   public getStation(sid: string) {
     return this.http.get(REST_BASE + 'station/' + sid);
   }
@@ -56,7 +71,7 @@ export class DsnService {
     return this.http.get(REST_BASE + 'stations');
   }
 
-  store: Map<string, VisionDatum[]> = new Map();
+  store: Map<string, {}> = new Map();
   store$ = {};
 
   utcOffsetMin: number;

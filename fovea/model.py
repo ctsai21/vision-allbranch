@@ -148,12 +148,7 @@ class FoveaModel:
             if telem_type not in self.streams_dict[stream_id]:
                 self.streams_dict[stream_id][telem_type] = [datum]
                 if cb is not None:
-                    self.logger.debug(
-                        f'Triggering callback for updating {stream_id}...')
                     await cb(stream_id, datum)
-                else:
-                    self.logger.debug(
-                        f'No callback passed for updating {stream_id}...')
             else:
                 duplicate = False
                 for model_datum in self.streams_dict[stream_id][telem_type]:
@@ -161,17 +156,9 @@ class FoveaModel:
                         duplicate = True
                         break
                 if not duplicate:
-                    datum_string = repr(datum)
-                    self.logger.info(
-                        f'New datum for {stream_id}: {datum_string}')
                     self.streams_dict[stream_id][telem_type].append(datum)
                     if cb is not None:
-                        self.logger.debug(
-                            f'Triggering callback for updating {stream_id}...')
                         await cb(stream_id, datum)
-                    else:
-                        self.logger.debug(
-                            f'No callback passed for updating {stream_id}...')
 
     def update_station_latency(self, stid, stream_type, stream_data):
         lat_rate_data = \

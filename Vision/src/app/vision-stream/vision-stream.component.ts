@@ -40,16 +40,25 @@ export class VisionStreamComponent implements OnInit {
   }
 
   private loadHistory(channel: string) {
-    this.data[channel] = this.dsn.store.get(channel);
-    if (typeof(this.data[channel]) !== 'undefined') {
-      this.data[channel].forEach(datum => {
-        for (let i = 0; i < this.chartData.length; i++) {
-          if (datum.telem_type === this.chartData[i].name) {
-            this.chartData[i].series.push({name: new Date(datum.msg_time), value: datum.data});
+    if (this.dsn.store.get(channel)) {
+      let streamData = this.dsn.store.get(channel);
+      for (let i = 0; i < this.chartData.length; i++) {
+        streamData[this.chartData[i].name].forEach(datum => {
+          this.chartData[i].series.push({name: new Date(datum.msg_time), value: datum.data});
+        });
+      }
+      this.chartData = [...this.chartData];
+    } else {
+      this.dsn.getStream(channel).subscribe(streamData => {
+        if (!streamData.hasOwnProperty('error')) {
+          for (let i = 0; i < this.chartData.length; i++) {
+            streamData[this.chartData[i].name].forEach(datum => {
+              this.chartData[i].series.push({name: new Date(datum.msg_time), value: datum.data});
+            });
           }
+          this.chartData = [...this.chartData];
         }
       });
-      this.chartData = [...this.chartData];
     }
   }
 
