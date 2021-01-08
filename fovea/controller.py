@@ -15,6 +15,7 @@ class FoveaController:
         self.logger = logging.getLogger('fovea.controller')
         self.model = FoveaModel()
         self.connected = self.model.connect_service()
+        self.model.start_worker()
         atexit.register(self.shutdown)
 
     def shutdown(self):
@@ -73,6 +74,7 @@ class FoveaController:
             self.remove_subscription(web_socket, channel)
 
     async def update_all_data(self):
-        self.model.update_sc_list()
-        await self.model.update_tlm_stream_data(self.broadcast)
-        await self.model.update_trk_stream_data(self.broadcast)
+        pass
+        # self.model.update_sc_list()
+        # await self.model.update_tlm_stream_data(self.broadcast)
+        # await self.model.update_trk_stream_data(self.broadcast)

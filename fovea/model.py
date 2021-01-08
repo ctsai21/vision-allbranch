@@ -16,6 +16,9 @@ from splunklib.binding import AuthenticationError, HTTPError
 from spacecraft import Spacecraft
 from station import Station
 
+from threading import Event
+from splunk_thread import SplunkThread
+
 telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
 def_latency = {'cfdp': 0, 'complete': 0, 'expedited': 0, 'hsf': 0}
 
@@ -39,6 +42,8 @@ class FoveaModel:
         self.shutting_down = False
         self.logger = logging.getLogger('fovea.model')
         self.__initialize_model()
+        self.worker = None
+        self.flag = None
 
     def __initialize_model(self):
         for station in self.__load_stations():
@@ -94,7 +99,14 @@ class FoveaModel:
         Stop any jobs in progress.
         """
         self.logger.debug('Shutting down model...')
+        self.flag.set()
         self.shutting_down = True
+
+    def start_worker(self):
+        self.flag = Event()
+        self.worker = SplunkThread(self.flag, self.service)
+        self.worker.daemon = True
+        self.worker.start()
 
     @staticmethod
     def __load_stations() -> List[Station]:
