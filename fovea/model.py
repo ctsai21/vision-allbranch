@@ -216,25 +216,25 @@ class FoveaModel:
         """
         Fetch data from sqlite tlm_stream_data_table and post-process it.
 
-        tlm_stream_data_table columns:
-        ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
-        """
-        self.logger.debug('Querying tlm stream list...')
-        with self.db_conn:
-            cursor = self.db_conn.cursor()
-            if self.tlm_timestamp:
-                cursor.execute("SELECT * FROM tlm_stream_data_table WHERE msgTime > ? ORDER BY msgTime", [self.tlm_timestamp])
-            else:
-                cursor.execute("SELECT * FROM tlm_stream_data_table ORDER BY msgTime")
-            unique_ids = []
-            self.tlm_stream_ids_dict = {}
-            for key in self.tlm_station_latency_dict.keys():
-                self.tlm_station_latency_dict[key] = def_latency
-            for row in cursor.fetchall():
-                stid = re.sub(r'.*\@', '', row[1]).lower()
-                st_sc_id = '.'.join((stid, row[0])).lower()
-                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[-2])).lower()
+        unique_ids = []
+        self.tlm_stream_ids_dict = {}
+        for key in self.tlm_station_latency_dict.keys():
+            self.tlm_station_latency_dict[key] = def_latency
+        for result in results.ResultsReader(self.do_export_search(search_query)):
+            if isinstance(result, dict):
+                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
+                st_sc_id = '.'.join((stid, result['scId'])).lower()
+                stream_id = '.'.join((
+                    result['scId'],
+                    result['dataRoute'],
+                    result['msgSrc'],
+                    result['dssId'],
+                    result['equipId'],
+                    result['vsId'],
+                    result['vcId'],
+                    result['pcId'],
+                    result['msgType']
+                )).lower()
                 unique_ids.append(stream_id)
                 self.spacecrafts_dict[row[0]].add_stream(stream_id)
                 if st_sc_id not in self.tlm_stream_ids_dict:
