@@ -18,9 +18,9 @@ export class DsnService {
       if (msg.channel) {
         if (!this.store.get(msg.channel)) {
           this.store.set(msg.channel, {
-            min_latency: [],
-            avg_latency: [],
             max_latency: [],
+            avg_latency: [],
+            min_latency: [],
             bit_rate: [],
             record_count: []
           });
