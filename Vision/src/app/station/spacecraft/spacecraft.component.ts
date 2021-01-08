@@ -24,29 +24,29 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   parseStreamId(streamId: string) {
     const idArray = streamId.split('.');
     let parsedId = [];
-    let streamType = idArray.length === 8 ? 'tlm' : 'trk';
+    let streamType = idArray.length === 9 ? 'tlm' : 'trk';
     // Parse telemtry stream ID if ID has 8 parts
     // else parse tracking stream ID
     if (streamType === 'tlm') {
       parsedId = [
         'STREAM TYPE: TELEMETRY',
         'SPACECRAFT ID: ' + idArray[0],
-        'DSS ID: ' + idArray[2],
-        'EQUIP ID: ' + idArray[3],
-        'VS ID: ' + idArray[4],
-        'VC ID: ' + idArray[5],
-        'PC ID: ' + idArray[6],
-        'SERIES: ' + idArray[7].toUpperCase()
+        'DSS ID: ' + idArray[3],
+        'EQUIP ID: ' + idArray[4],
+        'VS ID: ' + idArray[5],
+        'VC ID: ' + idArray[6],
+        'PC ID: ' + idArray[7],
+        'SERIES: ' + idArray[8].toUpperCase()
       ]
     } else {
       parsedId = [
         'STREAM TYPE: TRACKING',
         'SPACECRAFT ID: ' + idArray[0],
-        'DSS ID: ' + idArray[2],
-        'TYPE: ' + idArray[3],
-        'SUBTYPE: ' + idArray[4].toUpperCase(),
-        'CHANNEL: ' + idArray[5],
-        'SERIES: ' + idArray[6].toUpperCase()
+        'DSS ID: ' + idArray[3],
+        'TYPE: ' + idArray[4],
+        'SUBTYPE: ' + idArray[5].toUpperCase(),
+        'CHANNEL: ' + idArray[6],
+        'SERIES: ' + idArray[7].toUpperCase()
       ]
 
     }
