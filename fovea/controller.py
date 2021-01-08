@@ -31,7 +31,6 @@ class FoveaController:
         """
         Broadcast data on a particular channel.
         """
-        self.logger.info(f'broadcast called on {channel}')
         if channel in self.subscriptions:
             n = len(self.subscriptions[channel])
             self.logger.debug(f'Broadcasting {channel} to {n} clients...')
@@ -74,7 +73,6 @@ class FoveaController:
             self.remove_subscription(web_socket, channel)
 
     async def update_all_data(self):
-        pass
-        # self.model.update_sc_list()
-        # await self.model.update_tlm_stream_data(self.broadcast)
-        # await self.model.update_trk_stream_data(self.broadcast)
+        self.model.update_sc_list()
+        await self.model.update_tlm_stream_data(self.broadcast)
+        await self.model.update_trk_stream_data(self.broadcast)

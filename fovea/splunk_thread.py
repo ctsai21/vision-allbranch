@@ -1,6 +1,6 @@
-import time
 import logging
 import sqlite3
+import config
 
 import splunklib.results as results
 from threading import Thread
@@ -13,8 +13,8 @@ class SplunkThread(Thread):
         Thread.__init__(self)
         self.flag = flag
         self.service = service
-        self.tlm_stream_timestamp = None
-        self.trk_stream_timestamp = None
+        self.tlm_timestamp = None
+        self.trk_timestamp = None
         self.logger = logging.getLogger('fovea.splunk_thread')
 
     def __initialize_db(self):
@@ -56,7 +56,7 @@ class SplunkThread(Thread):
 
     def run(self):
         self.db_conn = self.__initialize_db()
-        while not self.flag.wait(30):
+        while not self.flag.wait(config.SPLUNK_INTERVAL):
             self.update_sc_list()
             self.update_tlm_stream_data()
             self.update_trk_stream_data()
@@ -86,7 +86,6 @@ class SplunkThread(Thread):
             self.db_conn.commit()
 
     def update_tlm_stream_data(self):
-        start_time = time.perf_counter()
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
             + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
             + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
@@ -104,16 +103,14 @@ class SplunkThread(Thread):
             cursor = self.db_conn.cursor()
             for result in results.ResultsReader(self.do_export_search(search_query)):
                 if isinstance(result, dict) and len(result) == 14:
-                    if not self.tlm_stream_timestamp:
-                        self.tlm_stream_timestamp = result['msgTime']
-                    if result['msgTime'] > self.tlm_stream_timestamp:
+                    if not self.tlm_timestamp:
+                        self.tlm_timestamp = result['msgTime']
+                    if result['msgTime'] > self.tlm_timestamp:
                         values = tuple(result.values())
                         cursor.execute("INSERT INTO tlm_stream_data_table VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", values)
             self.db_conn.commit()
             cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-            self.tlm_stream_timestamp = cursor.fetchone()[0]
-            elapsed = time.perf_counter() - start_time
-            self.logger.debug(f'Fetching tlm data from splunk elapsed time: {round(elapsed, 2)}')
+            self.tlm_timestamp = cursor.fetchone()[0]
 
     def update_trk_stream_data(self):
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
@@ -133,12 +130,12 @@ class SplunkThread(Thread):
             cursor = self.db_conn.cursor()
             for result in results.ResultsReader(self.do_export_search(search_query)):
                 if isinstance(result, dict) and len(result) == 11:
-                    if not self.trk_stream_timestamp:
-                        self.trk_stream_timestamp = result['msgTime']
-                    elif result['msgTime'] > self.trk_stream_timestamp:
+                    if not self.trk_timestamp:
+                        self.trk_timestamp = result['msgTime']
+                    elif result['msgTime'] > self.trk_timestamp:
                         values = tuple(result.values())
                         cursor.execute("INSERT INTO trk_stream_data_table VALUES(?,?,?,?,?,?,?,?,?,?,?)", values)
             self.db_conn.commit()
             cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-            self.trk_stream_timestamp = cursor.fetchone()[0]
+            self.trk_timestamp = cursor.fetchone()[0]
 

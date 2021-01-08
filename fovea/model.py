@@ -3,6 +3,7 @@ import sys
 import json
 import config
 import logging
+import sqlite3
 
 from datetime import datetime
 from time import sleep, mktime
@@ -44,6 +45,9 @@ class FoveaModel:
         self.__initialize_model()
         self.worker = None
         self.flag = None
+        self.db_conn = None
+        self.tlm_timestamp = None
+        self.trk_timestamp = None
 
     def __initialize_model(self):
         for station in self.__load_stations():
@@ -107,6 +111,7 @@ class FoveaModel:
         self.worker = SplunkThread(self.flag, self.service)
         self.worker.daemon = True
         self.worker.start()
+        self.db_conn = sqlite3.connect('fovea.db')
 
     @staticmethod
     def __load_stations() -> List[Station]:
@@ -131,15 +136,6 @@ class FoveaModel:
         for channel in self.channels:
             self.channel_data[scid + '.' + channel['id']] = []
 
-    def do_export_search(self, search_query):
-        kwargs_export = {
-            'earliest_time': '-10m',
-            'latest_time': 'now',
-            'search_mode': 'normal'
-        }
-        search_results = self.service.jobs.export(search_query, **kwargs_export)
-        return search_results
-
     def update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
             self.stations_dict[stid] = Station(id=stid)
@@ -148,10 +144,9 @@ class FoveaModel:
         elif key == 'latency':
             self.stations_dict[stid].update_latency(datum)
 
-    async def update_stream(self, stream_id, stream_data, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        lat_rate_data = \
-            [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
-        timestamp = mktime(datetime.strptime(stream_data['msgTime'], '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
+    async def update_stream(self, stream_id, stream_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
+        lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
+        timestamp = mktime(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple())
         if stream_id not in self.streams_dict:
             self.streams_dict[stream_id] = {}
         for idx, val in enumerate(lat_rate_data):
@@ -168,13 +163,15 @@ class FoveaModel:
                         duplicate = True
                         break
                 if not duplicate:
+                    datum_string = repr(datum)
+                    self.logger.info(
+                        f'New datum for {stream_id}: {datum_string}')
                     self.streams_dict[stream_id][telem_type].append(datum)
                     if cb is not None:
                         await cb(stream_id, datum)
 
-    def update_station_latency(self, stid, stream_type, stream_data):
-        lat_rate_data = \
-            [tlm_item.strip() for tlm_item in stream_data['MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount'].split(',')]
+    def update_station_latency(self, stid, stream_type, stream_data, data_route):
+        lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
         for idx, val in enumerate(lat_rate_data):
             if telem_types[idx] == 'max_latency':
                 latency = val
@@ -184,8 +181,8 @@ class FoveaModel:
                     station_latency = self.trk_station_latency_dict[stid]
                 else:
                     station_latency = def_latency
-                if float(latency) > station_latency[stream_data['dataRoute']]:
-                    station_latency[stream_data['dataRoute']] = float(latency)
+                if float(latency) > station_latency[data_route]:
+                    station_latency[data_route] = float(latency)
                 if stream_type == 'tlm':
                     self.tlm_station_latency_dict[stid] = station_latency
                 elif stream_type == 'trk':
@@ -206,109 +203,94 @@ class FoveaModel:
             self.update_station(stid, 'latency', merged_station_latency[stid])
 
     def update_sc_list(self):
+        """
+        Fetch data from sqlite st_sc_data_table and post-process it.
+        """
         self.logger.debug('Querying spacecraft list...')
-        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
-            + ' | stats values(scId) as scId by msgSrc'
-
-        for result in results.ResultsReader(self.do_export_search(search_query)):
-            if isinstance(result, dict):
-                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
-                self.update_station(stid, 'scid', result['scId'])
-                for scid in result['scId']:
+        with self.db_conn:
+            cursor = self.db_conn.cursor()
+            cursor.execute("SELECT * FROM st_sc_list_table")
+            for row in cursor.fetchall():
+                msgsrc = row[0]
+                scids = row[1].split(',') 
+                stid = re.sub(r'.*\@', '', msgsrc).lower()
+                self.update_station(stid, 'scid', scids)
+                for scid in scids:
                     if scid not in self.spacecrafts_dict:
                         self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
                     self.spacecrafts_dict[scid].add_station(stid)
                 self.logger.info(f'Updated spacecraft list for station {stid}.')
 
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        self.logger.debug('Querying tlm stream list...')
-        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
-            + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
-            + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
-            + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-            + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-            + ' | eval seriesInterval=EndTime-StartTime' \
-            + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
-            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
-            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-            + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
-            + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
-            + ' | where like(scId,"%") and like(msgSrc,"%")' \
-            + ' | sort msgTime'
+        """
+        Fetch data from sqlite tlm_stream_data_table and post-process it.
 
-        unique_ids = []
-        self.tlm_stream_ids_dict = {}
-        for key in self.tlm_station_latency_dict.keys():
-            self.tlm_station_latency_dict[key] = def_latency
-        for result in results.ResultsReader(self.do_export_search(search_query)):
-            if isinstance(result, dict):
-                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
-                st_sc_id = '.'.join((stid, result['scId'])).lower()
-                stream_id = '.'.join((
-                    result['scId'],
-                    result['msgSrc'],
-                    result['dssId'],
-                    result['equipId'],
-                    result['vsId'],
-                    result['vcId'],
-                    result['pcId'],
-                    result['msgType']
-                )).lower()
+        tlm_stream_data_table columns:
+        ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
+        'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        """
+        self.logger.debug('Querying tlm stream list...')
+        with self.db_conn:
+            cursor = self.db_conn.cursor()
+            if self.tlm_timestamp:
+                cursor.execute("SELECT * FROM tlm_stream_data_table WHERE msgTime > ? ORDER BY msgTime", [self.tlm_timestamp])
+            else:
+                cursor.execute("SELECT * FROM tlm_stream_data_table ORDER BY msgTime")
+            unique_ids = []
+            self.tlm_stream_ids_dict = {}
+            for key in self.tlm_station_latency_dict.keys():
+                self.tlm_station_latency_dict[key] = def_latency
+            for row in cursor.fetchall():
+                stid = re.sub(r'.*\@', '', row[1]).lower()
+                st_sc_id = '.'.join((stid, row[0])).lower()
+                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[-2])).lower()
                 unique_ids.append(stream_id)
-                self.spacecrafts_dict[result['scId']].add_stream(stream_id)
+                self.spacecrafts_dict[row[0]].add_stream(stream_id)
                 if st_sc_id not in self.tlm_stream_ids_dict:
                     self.tlm_stream_ids_dict[st_sc_id] = [stream_id]
                 elif stream_id not in self.tlm_stream_ids_dict[st_sc_id]:
                     self.tlm_stream_ids_dict[st_sc_id].append(stream_id)
-                if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
-                    await self.update_stream(stream_id, result, cb)
-                    self.update_station_latency(stid, 'tlm', result)
+                await self.update_stream(stream_id, row[-1], row[-3], cb)
+                self.update_station_latency(stid, 'tlm', row[-1], row[-5])
                 self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
-        self.unique_tlm_stream_ids = list(set(unique_ids))
-        self.merge_station_latency()
+            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
+            self.tlm_timestamp = cursor.fetchone()[0]
+            self.unique_tlm_stream_ids = list(set(unique_ids))
+            self.merge_station_latency()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        self.logger.debug('Querying tracking stream list...')
-        search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
-            + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
-            + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
-            + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-            + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-            + ' | eval seriesInterval=EndTime-StartTime' \
-            + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
-            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
-            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime dataRoute msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
-            + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataStartTime dataRoute msgTime' \
-            + ' | where like(scId,"%") and like(msgSrc,"%")' \
-            + ' | sort msgTime'
+        """
+        Fetch data from sqlite trk_stream_data_table and post-process it.
 
-        unique_ids = []
-        self.trk_stream_ids_dict = {}
-        for key in self.trk_station_latency_dict.keys():
-            self.trk_station_latency_dict[key] = def_latency
-        for result in results.ResultsReader(self.do_export_search(search_query)):
-            if isinstance(result, dict):
-                stid = re.sub(r'.*\@', '', result['msgSrc']).lower()
-                st_sc_id = '.'.join((stid, result['scId'])).lower()
-                stream_id = '.'.join((
-                    result['scId'],
-                    result['msgSrc'],
-                    result['dssId'],
-                    result['trkType'],
-                    result['trkSubType'],
-                    result['trkChanNum'],
-                    result['msgType']
-                )).lower()
+        trk_stream_data_table columns:
+        ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
+        'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        """
+        self.logger.debug('Querying tracking stream list...')
+        with self.db_conn:
+            cursor = self.db_conn.cursor()
+            if self.trk_timestamp:
+                cursor.execute("SELECT * FROM trk_stream_data_table WHERE msgTime > ? ORDER BY msgTime", [self.trk_timestamp])
+            else:
+                cursor.execute("SELECT * FROM trk_stream_data_table ORDER BY msgTime")
+            unique_ids = []
+            self.trk_stream_ids_dict = {}
+            for key in self.trk_station_latency_dict.keys():
+                self.trk_station_latency_dict[key] = def_latency
+            for row in cursor.fetchall():
+                stid = re.sub(r'.*\@', '', row[1]).lower()
+                st_sc_id = '.'.join((stid, row[0])).lower()
+                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[-2])).lower()
                 unique_ids.append(stream_id)
-                self.spacecrafts_dict[result['scId']].add_stream(stream_id)
+                self.spacecrafts_dict[row[0]].add_stream(stream_id)
                 if st_sc_id not in self.trk_stream_ids_dict:
                     self.trk_stream_ids_dict[st_sc_id] = [stream_id]
                 elif stream_id not in self.trk_stream_ids_dict[st_sc_id]:
                     self.trk_stream_ids_dict[st_sc_id].append(stream_id)
-                if 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' in result:
-                    await self.update_stream(stream_id, result, cb)
-                    self.update_station_latency(stid, 'trk', result)
+                await self.update_stream(stream_id, row[-1], row[-3], cb)
+                self.update_station_latency(stid, 'trk', row[-1], row[-5])
                 self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
-        self.unique_trk_stream_ids = list(set(unique_ids))
-        self.merge_station_latency()
+            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
+            self.trk_timestamp = cursor.fetchone()[0]
+            self.unique_trk_stream_ids = list(set(unique_ids))
+            self.merge_station_latency()
