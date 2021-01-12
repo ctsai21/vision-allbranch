@@ -1,3 +1,4 @@
+import os
 import re
 import sys
 import json
@@ -111,7 +112,7 @@ class FoveaModel:
         self.worker = SplunkThread(self.flag, self.service)
         self.worker.daemon = True
         self.worker.start()
-        self.db_conn = sqlite3.connect('fovea.db')
+        self.db_conn = sqlite3.connect(os.path.join(config.DB_PATH, config.DB_FILE))
 
     @staticmethod
     def __load_stations() -> List[Station]:
@@ -146,7 +147,8 @@ class FoveaModel:
 
     async def update_stream(self, stream_id, stream_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
-        timestamp = mktime(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple())
+        # convert timestamp from seconds to miliseconds
+        timestamp = mktime(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         if stream_id not in self.streams_dict:
             self.streams_dict[stream_id] = {}
         for idx, val in enumerate(lat_rate_data):
@@ -154,21 +156,10 @@ class FoveaModel:
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
             if telem_type not in self.streams_dict[stream_id]:
                 self.streams_dict[stream_id][telem_type] = [datum]
-                if cb is not None:
-                    await cb(stream_id, datum)
             else:
-                duplicate = False
-                for model_datum in self.streams_dict[stream_id][telem_type]:
-                    if timestamp == model_datum['msg_time']:
-                        duplicate = True
-                        break
-                if not duplicate:
-                    datum_string = repr(datum)
-                    self.logger.info(
-                        f'New datum for {stream_id}: {datum_string}')
-                    self.streams_dict[stream_id][telem_type].append(datum)
-                    if cb is not None:
-                        await cb(stream_id, datum)
+                self.streams_dict[stream_id][telem_type].append(datum)
+            if cb is not None:
+                await cb(stream_id, datum)
 
     def update_station_latency(self, stid, stream_type, stream_data, data_route):
         lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]

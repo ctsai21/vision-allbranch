@@ -7,7 +7,7 @@ UV_ARGS="--app-dir=$APPDIR"
 
 if [[ $* == -d ]]; then
     # Dev mode should auto-reload the application when code changes
-    # UV_ARGS="$UV_ARGS --reload"
+    UV_ARGS="$UV_ARGS --reload"
     # Pass dev.env to application
     UV_ARGS="$UV_ARGS --env-file=$APPDIR/dev.env"
     echo "Starting Fovea in development mode..."

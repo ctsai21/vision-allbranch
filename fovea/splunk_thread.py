@@ -1,3 +1,4 @@
+import os
 import logging
 import sqlite3
 import config
@@ -13,6 +14,7 @@ class SplunkThread(Thread):
         Thread.__init__(self)
         self.flag = flag
         self.service = service
+        self.db_conn = None
         self.tlm_timestamp = None
         self.trk_timestamp = None
         self.logger = logging.getLogger('fovea.splunk_thread')
@@ -32,7 +34,9 @@ class SplunkThread(Thread):
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
         """
-        db_conn = sqlite3.connect('fovea.db')
+        if not os.path.exists(config.DB_PATH):
+            os.makedirs(config.DB_PATH)
+        db_conn = sqlite3.connect(os.path.join(config.DB_PATH, config.DB_FILE))
         with db_conn:
             cursor = db_conn.cursor()
             cursor.execute(
@@ -64,7 +68,7 @@ class SplunkThread(Thread):
 
     def do_export_search(self, search_query):
         kwargs_export = {
-            'earliest_time': '-10m',
+            'earliest_time': '-5m',
             'latest_time': 'now',
             'search_mode': 'normal'
         }
