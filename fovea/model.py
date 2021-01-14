@@ -234,7 +234,7 @@ class FoveaModel:
             for row in cursor.fetchall():
                 stid = re.sub(r'.*\@', '', row[1]).lower()
                 st_sc_id = '.'.join((stid, row[0])).lower()
-                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[-2])).lower()
+                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[-2])).lower()
                 unique_ids.append(stream_id)
                 self.spacecrafts_dict[row[0]].add_stream(stream_id)
                 if st_sc_id not in self.tlm_stream_ids_dict:
@@ -244,8 +244,7 @@ class FoveaModel:
                 await self.update_stream(stream_id, row[-1], row[-3], cb)
                 self.update_station_latency(stid, 'tlm', row[-1], row[-5])
                 self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
-            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-            self.tlm_timestamp = cursor.fetchone()[0]
+                self.tlm_timestamp = row[-3]
             self.unique_tlm_stream_ids = list(set(unique_ids))
             self.merge_station_latency()
 
@@ -271,7 +270,7 @@ class FoveaModel:
             for row in cursor.fetchall():
                 stid = re.sub(r'.*\@', '', row[1]).lower()
                 st_sc_id = '.'.join((stid, row[0])).lower()
-                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[-2])).lower()
+                stream_id = '.'.join((row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[-2])).lower()
                 unique_ids.append(stream_id)
                 self.spacecrafts_dict[row[0]].add_stream(stream_id)
                 if st_sc_id not in self.trk_stream_ids_dict:
@@ -281,7 +280,6 @@ class FoveaModel:
                 await self.update_stream(stream_id, row[-1], row[-3], cb)
                 self.update_station_latency(stid, 'trk', row[-1], row[-5])
                 self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
-            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-            self.trk_timestamp = cursor.fetchone()[0]
+                self.trk_timestamp = row[-3]
             self.unique_trk_stream_ids = list(set(unique_ids))
             self.merge_station_latency()
