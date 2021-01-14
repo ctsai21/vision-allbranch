@@ -15,6 +15,7 @@ class FoveaController:
         self.logger = logging.getLogger('fovea.controller')
         self.model = FoveaModel()
         self.connected = self.model.connect_service()
+        self.model.start_worker()
         atexit.register(self.shutdown)
 
     def shutdown(self):
@@ -30,7 +31,6 @@ class FoveaController:
         """
         Broadcast data on a particular channel.
         """
-        self.logger.info(f'broadcast called on {channel}')
         if channel in self.subscriptions:
             n = len(self.subscriptions[channel])
             self.logger.debug(f'Broadcasting {channel} to {n} clients...')
