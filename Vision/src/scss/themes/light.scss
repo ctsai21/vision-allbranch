@@ -13,6 +13,8 @@ $light-active-text-color: rgb(64, 64, 64);
 $light-dark-bg-color: rgba(32, 40, 48, 1.0);
 // disabled-icon color is a feinter color for icons
 $light-disabled-icon-color: rgba(10, 55, 55, 0.15);
+// warn-bg color is used to highlight charts that are off-nominal
+$light-warn-bg-color: rgb(48, 32, 32);
 
 // Use custom text color and insert 'active-text' color
 $light-fg: map-get($light-theme, foreground);
@@ -24,7 +26,8 @@ $light-fg: map_merge($light-fg, (
 // Insert custom bg colors
 $light-bg: map-get($light-theme, background);
 $light-bg: map_merge($light-bg, (
-    dark: $light-dark-bg-color
+    dark: $light-dark-bg-color,
+    warn: $light-warn-bg-color
 ));
 $light-theme: map_merge($light-theme, (foreground: $light-fg, background: $light-bg));
 

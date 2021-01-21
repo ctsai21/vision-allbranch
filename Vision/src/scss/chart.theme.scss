@@ -3,11 +3,18 @@
 @mixin chart-theme($theme) {
   $background: map-get($theme, background);
   $chart-bg-color: mat-color($background, dark);
+  $chart-warn-bg-color: mat-color($background, warn);
   .main-content {
     .chart-container {
       background-color: $chart-bg-color;
       .chart {
         background-color: $chart-bg-color;
+      }
+    }
+    .chart-container.latent {
+      background-color: $chart-warn-bg-color;
+      .chart {
+        background-color: $chart-warn-bg-color;
       }
     }
   }

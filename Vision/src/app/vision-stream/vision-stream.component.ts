@@ -42,6 +42,17 @@ export class VisionStreamComponent implements OnInit {
     return idArray[1];
   }
 
+  private isNominal(dataPoint) {
+    let dataType = this.getDataType();
+    let nominalRange: INominalRange | undefined = AppConfig.settings.data.nominalRange[dataType];
+    if (nominalRange === undefined) {
+      // @TODO: we need to consider what should happen if the config isn't found and it's also not meant to be record_count
+      nominalRange = AppConfig.settings.data.nominalRange['record_count'];
+    }
+    console.log(dataPoint);
+    return (nominalRange.max && dataPoint.value > nominalRange.max) || (nominalRange.min && dataPoint.value < nominalRange.min);
+  }
+
   private checkLatency(dataPoint) {
     let dataType = this.getDataType();
     let nominalRange: INominalRange | undefined = AppConfig.settings.data.nominalRange[dataType];
@@ -49,7 +60,7 @@ export class VisionStreamComponent implements OnInit {
       nominalRange = AppConfig.settings.data.nominalRange['record_count'];
     }
 
-    if ( (nominalRange.max && dataPoint.value > nominalRange.max) || (nominalRange.min && dataPoint.value < nominalRange.min) ) {
+    if (!this.isNominal(dataPoint)) {
         console.debug('%s value %.2d is outside of nominal range:', dataType, dataPoint.value, nominalRange);
         this.latent = true; //set as latent to apply css
         //change the line color
