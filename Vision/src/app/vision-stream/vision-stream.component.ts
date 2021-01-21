@@ -2,6 +2,8 @@ import { Component, OnInit, Input, SimpleChanges } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
+import { AppConfig } from '../app.config';
+import { INominalRange } from '../nominal-range.model';
 
 @Component({
   selector: 'vision-stream',
@@ -33,7 +35,7 @@ export class VisionStreamComponent implements OnInit {
     domain: ['#87cefa', '#006db0', '#676767']
   };
 
-  constructor(private dsn: DsnService) {}
+  constructor(private dsn: DsnService, private appConfig: AppConfig) {}
 
   private getDataType() {
     const idArray = this.streamId.split('.');
@@ -42,13 +44,13 @@ export class VisionStreamComponent implements OnInit {
 
   private checkLatency(dataPoint) {
     let dataType = this.getDataType();
-    if ( (dataType === 'hrll' && dataPoint.value > 2) ||
-      (dataType === 'hsf' && dataPoint.value > 2) ||
-      (dataType === 'expedited' && dataPoint.value > 8) ||
-      (dataType === 'cfdp' && dataPoint.value > 180) ||
-      (dataPoint.value > 100) || //rm: to trigger record_count
-      (dataType === 'complete' && dataPoint.value > 600) ||
-      (dataType === 'offline' && dataPoint.value > 86400) ) {
+    let nominalRange: INominalRange | undefined = AppConfig.settings.data.nominalRange[dataType];
+    if (nominalRange === undefined) {
+      nominalRange = AppConfig.settings.data.nominalRange['record_count'];
+    }
+
+    if ( (nominalRange.max && dataPoint.value > nominalRange.max) || (nominalRange.min && dataPoint.value < nominalRange.min) ) {
+        console.debug('%s value %.2d is outside of nominal range:', dataType, dataPoint.value, nominalRange);
         this.latent = true; //set as latent to apply css
         //change the line color
         /*this.colorScheme = {
