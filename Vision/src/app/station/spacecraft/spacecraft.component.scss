@@ -5,10 +5,13 @@ h1 {
 }
 
 img.spacecraft {
-  width: 50%;
+  width: 20%;
 }
 
 .row-container {
   display: flex;
   margin-bottom: 10px;
+  vision-stream {
+    flex-grow: 1;
+  }
 }
