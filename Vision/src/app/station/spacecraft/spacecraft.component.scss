@@ -1,3 +1,6 @@
+@import '../../../scss/mixins.scss';
+@import '../../../scss/variables.scss';
+
 h1 {
   abbr {
     text-transform: uppercase;
@@ -8,10 +11,14 @@ img.spacecraft {
   width: 20%;
 }
 
+.stream-container {
+  @include vertical-gutters();
+}
+
 .row-container {
-  display: flex;
-  margin-bottom: 10px;
   vision-stream {
     flex-grow: 1;
   }
+  // Double up bottom margins for better separation
+  margin-bottom: 2 * $vertical-gutter;
 }
