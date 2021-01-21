@@ -29,28 +29,28 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     // else parse tracking stream ID
     if (streamType === 'tlm') {
       parsedId = [
-        'STREAM TYPE: TELEMETRY',
-        'SPACECRAFT ID: ' + idArray[0],
+        'Telemetry Stream',
+        'SCID: ' + idArray[0],
         'DSS ID: ' + idArray[3],
-        'EQUIP ID: ' + idArray[4],
+        'Equip ID: ' + idArray[4],
         'VS ID: ' + idArray[5],
         'VC ID: ' + idArray[6],
         'PC ID: ' + idArray[7],
-        'SERIES: ' + idArray[8].toUpperCase()
+        'Series: ' + idArray[8].toUpperCase()
       ]
     } else {
       parsedId = [
-        'STREAM TYPE: TRACKING',
-        'SPACECRAFT ID: ' + idArray[0],
+        'Tracking Stream',
+        'SCID: ' + idArray[0],
         'DSS ID: ' + idArray[2],
-        'TYPE: ' + idArray[3],
-        'SUBTYPE: ' + idArray[4].toUpperCase(),
-        'CHANNEL: ' + idArray[5],
-        'SERIES: ' + idArray[6].toUpperCase()
+        'Type: ' + idArray[3],
+        'Subtype: ' + idArray[4].toUpperCase(),
+        'Channel: ' + idArray[5],
+        'Series: ' + idArray[6].toUpperCase()
       ]
 
     }
-    return parsedId.join(' | ')
+    return parsedId.join(' - ')
   }
 
   ngOnInit() {
