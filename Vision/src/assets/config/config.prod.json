@@ -1,0 +1,25 @@
+{
+    "data": {
+        "nominalRange": {
+            "hrll": {
+                "max": 2
+            },
+            "hsf": {
+                "max": 2
+            },
+            "expedited": {
+                "max": 8
+            },
+            "cfdp": {
+                "max": 180
+            },
+            "record_count": {},
+            "complete": {
+                "max": 600
+            },
+            "offline": {
+                "max": 86400
+            }
+        }
+    }
+}
