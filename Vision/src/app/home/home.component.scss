@@ -1,0 +1,43 @@
+$nominal-color: rgb(66, 129, 66);
+$anomaly-color: rgb(204, 105, 40);
+$limit-color: rgb(223, 224, 131);
+
+@mixin backImage($image) {
+  background: url($image);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+}
+
+.header {
+  margin: 10px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.table {
+  font-size: 1.25rem;
+  text-align: left;
+  width: 100%;
+
+  caption {
+    font-size: 1.5rem;
+    text-align: left;
+    padding-bottom: 5px;
+  }
+
+  >thead,
+  >tbody,
+  >tfoot {
+    >tr {
+      >th {
+        border-bottom: 1px solid
+      }
+
+      >td {
+        background-color: $nominal-color;
+        padding: 10px;
+      }
+    }
+  }
+}

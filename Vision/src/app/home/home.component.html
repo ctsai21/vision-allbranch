@@ -1,14 +1,41 @@
+<!-- <section class="header">
+  <img src='../../assets/70meter_with_flags.png' width="100%" height="auto">
+</section> -->
 <section *ngFor="let station of stations; index as i; trackBy: getDataRouteIndex">
   <h1></h1>
   <mat-card>
-    <mat-card-title><img [src]="'/assets/' + station.country + '_flag.png'" width="35" height="25"> {{station.name}}</mat-card-title>
+    <mat-card-title><img [src]="'/assets/' + station.country + '_flag.png'" width="35" height="25"> {{station.name}}
+    </mat-card-title>
     <mat-card>
-      <mat-tab-group>
+      <section id="table">
+        <div class="container">
+          <h1 style="text-align:center;">Latencies</h1>
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="column">High-Rate</th>
+                <th scope="column">Nominal</th>
+                <th scope="column">Complete</th>
+                <th scope="column">CFDP</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{{station.latency.hsf}}</td>
+                <td>{{station.latency.expedited}}</td>
+                <td>{{station.latency.complete}}</td>
+                <td>{{station.latency.cfdp}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <!-- <mat-tab-group>
         <mat-tab label="Latency-High-Rate">{{station.latency.hsf}}</mat-tab>
         <mat-tab label="Latency-Nominal">{{station.latency.expedited}}</mat-tab>
         <mat-tab label="Latency-Complete">{{station.latency.complete}}</mat-tab>
         <mat-tab label="Latency-CFDP">{{station.latency.cfdp}}</mat-tab>
-      </mat-tab-group>
+      </mat-tab-group> -->
     </mat-card>
   </mat-card>
 </section>
