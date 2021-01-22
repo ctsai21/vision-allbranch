@@ -1,5 +1,4 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { APP_INITIALIZER } from '@angular/core';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
@@ -17,11 +16,6 @@ import { StationRoutingModule } from './station/station-routing.module';
 import { SpacecraftComponent } from './station/spacecraft/spacecraft.component';
 import { VisionStreamComponent } from './vision-stream/vision-stream.component';
 import { StreamFilterPipe } from './stream-filter.pipe';
-import { AppConfig } from './app.config';
-
-export function initializeApp(appConfig: AppConfig) {
-  return () => appConfig.load();
-}
 
 @NgModule({
   declarations: [
@@ -43,14 +37,7 @@ export function initializeApp(appConfig: AppConfig) {
     ChartsModule,
     NgxChartsModule
   ],
-  providers: [
-    AppConfig,
-    {
-      provide: APP_INITIALIZER,
-      useFactory: initializeApp,
-      deps: [AppConfig], multi: true
-    }
-  ],
+  providers: [],
   bootstrap: [AppComponent]
 })
 export class AppModule { }
