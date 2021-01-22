@@ -26,70 +26,25 @@ export class VisionStreamComponent implements OnInit {
   showXAxisLabel: boolean = false;
   showGridLines: boolean = true;
   yScaleMin: number = 0;
-  autoScale: boolean = false;
   timeline: boolean = false;
-  latent: boolean = false;
-  colorScheme = {
-    domain: ['#87cefa', '#006db0', '#676767']
-  };
 
   constructor(private dsn: DsnService) {}
-
-  private getDataType() {
-    const idArray = this.streamId.split('.');
-    return idArray[1];
-  }
-
-  private checkLatency(dataPoint) {
-    let dataType = this.getDataType();
-    if ( (dataType === 'hrll' && dataPoint.value > 2) ||
-      (dataType === 'hsf' && dataPoint.value > 2) ||
-      (dataType === 'expedited' && dataPoint.value > 8) ||
-      (dataType === 'cfdp' && dataPoint.value > 180) ||
-      (dataPoint.value > 100) || //rm: to trigger record_count
-      (dataType === 'complete' && dataPoint.value > 600) ||
-      (dataType === 'offline' && dataPoint.value > 86400) ) {
-        this.latent = true; //set as latent to apply css
-        //change the line color
-        /*this.colorScheme = {
-          domain: ['#ce0018']
-        };*/
-    }
-  }
 
   private updateChannel(upd: VisionUpdate) {
     for (let i = 0; i < this.chartData.length; i++) {
       if (upd.data.telem_type === this.chartData[i].name) {
-        let newDataPoint = {name: new Date(upd.data.msg_time), value: upd.data.data};
-        this.chartData[i].series.push(newDataPoint);
-        
-        if ( upd.data.telem_type === "max_latency" && !this.latent ) {
-          this.checkLatency(newDataPoint);
-        }
+        this.chartData[i].series.push({name: new Date(upd.data.msg_time), value: upd.data.data});
       }
     }
     this.chartData = [...this.chartData];
   }
 
   private loadHistory(channel: string) {
-    for (let i = 0; i < this.chartData.length; i++) {
-      if ( this.chartData[i].name === "bit_rate" || this.chartData[i].name === "record_count" ) {
-        this.colorScheme = {
-          domain: ['#FFFFFF']
-        };
-      }
-    }
-
     if (this.dsn.store.get(channel)) {
       let streamData = this.dsn.store.get(channel);
       for (let i = 0; i < this.chartData.length; i++) {
         streamData[this.chartData[i].name].forEach(datum => {
-          let newDataPoint = {name: new Date(datum.msg_time), value: datum.data};
-          this.chartData[i].series.push(newDataPoint);
-
-          if ( datum.telem_type === "max_latency" && !this.latent ) {
-            this.checkLatency(newDataPoint);
-          }
+          this.chartData[i].series.push({name: new Date(datum.msg_time), value: datum.data});
         });
       }
       this.chartData = [...this.chartData];
@@ -98,13 +53,7 @@ export class VisionStreamComponent implements OnInit {
         if (!streamData.hasOwnProperty('error')) {
           for (let i = 0; i < this.chartData.length; i++) {
             streamData[this.chartData[i].name].forEach(datum => {
-              let newDataPoint = {name: new Date(datum.msg_time), value: datum.data};
-              this.chartData[i].series.push(newDataPoint);
-              
-              if ( datum.telem_type === "record_count" && !this.latent ) { //rm: don't have to wait for next minute's data
-              //if ( datum.telem_type === "max_latency" && !this.latent ) {
-                this.checkLatency(newDataPoint);
-              }
+              this.chartData[i].series.push({name: new Date(datum.msg_time), value: datum.data});
             });
           }
           this.chartData = [...this.chartData];
