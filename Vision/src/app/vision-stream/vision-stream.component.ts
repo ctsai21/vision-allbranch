@@ -2,7 +2,8 @@ import { Component, OnInit, Input, SimpleChanges } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
-import { StreamService } from '../stream.service';
+import { AppConfig } from '../app.config';
+import { INominalRange } from '../nominal-range.model';
 
 @Component({
   selector: 'vision-stream',
@@ -34,12 +35,38 @@ export class VisionStreamComponent implements OnInit {
     domain: ['#87cefa', '#006db0', '#676767']
   };
 
-  constructor(private dsn: DsnService, private stream: StreamService) {}
+  constructor(private dsn: DsnService, private appConfig: AppConfig) {}
+
+  private getDataType() {
+    const idArray = this.streamId.split('.');
+    return idArray[1];
+  }
+
+  private isNominal(dataPoint) {
+    let dataType = this.getDataType();
+    let nominalRange: INominalRange | undefined = AppConfig.settings.data.nominalRange[dataType];
+    if (nominalRange === undefined) {
+      // @TODO: we need to consider what should happen if the config isn't found and it's also not meant to be record_count
+      nominalRange = AppConfig.settings.data.nominalRange['record_count'];
+    }
+    console.log(dataPoint);
+    return (nominalRange.max && dataPoint.value > nominalRange.max) || (nominalRange.min && dataPoint.value < nominalRange.min);
+  }
 
   private checkLatency(dataPoint) {
-    let dataType = this.stream.getDataType(this.streamId);
-    if (!this.stream.isNominal(dataPoint, dataType)) {
-      this.latent = true; //set as latent to apply css
+    let dataType = this.getDataType();
+    let nominalRange: INominalRange | undefined = AppConfig.settings.data.nominalRange[dataType];
+    if (nominalRange === undefined) {
+      nominalRange = AppConfig.settings.data.nominalRange['record_count'];
+    }
+
+    if (!this.isNominal(dataPoint)) {
+        console.debug('%s value %.2d is outside of nominal range:', dataType, dataPoint.value, nominalRange);
+        this.latent = true; //set as latent to apply css
+        //change the line color
+        /*this.colorScheme = {
+          domain: ['#ce0018']
+        };*/
     }
   }
 
