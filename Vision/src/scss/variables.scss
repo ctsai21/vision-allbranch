@@ -4,29 +4,41 @@
 
 
 // Typography
-$logo-font-stack: Roboto, "Helvetica Neue", sans-serif;
+$logo-font-stack: Roboto,
+"Helvetica Neue",
+sans-serif;
 $logo-weight: 500;
-$display-font-stack: "Roboto Condensed", Robot, "Helvetica Neue", sans-serif;
-$display-font-weight: 300; 
-$font-stack: Roboto, "Helvetica Neue", sans-serif;
+$display-font-stack: "Roboto Condensed",
+Robot,
+"Helvetica Neue",
+sans-serif;
+$display-font-weight: 300;
+$font-stack: Roboto,
+"Helvetica Neue",
+sans-serif;
 $vertical-spacing: 0.5rem;
 
 // Sidenav
 $sidenav-margin-left: 1.45rem;
 
 // Main Content
-$margin-top:        2rem;
-$margin-left:       1.5rem;
+$margin-top: 2rem;
+$margin-left: 1.5rem;
 
 // Controls
-$disabled-opacity:  0.5;
+$disabled-opacity: 0.5;
 
 // General layout
-$vertical-gutter:   1rem;
+$vertical-gutter: 1rem;
 $horizontal-gutter: 1rem;
 
+// latency colors
+$nominal-color: rgb(66, 129, 66);
+$anomaly-color: rgb(204, 105, 40);
+$limit-color: rgb(223, 224, 131);
+
 // Indicator colors
-$finished-color:    rgba(64,255,228,0.25);
-$suspended-color:   rgba(128,128,128,0.1);
-$error-color:       rgba(255,64,128,0.5);
-$warning-color:     rgba(255, 220, 64, 0.5);
+$finished-color: rgba(64, 255, 228, 0.25);
+$suspended-color: rgba(128, 128, 128, 0.1);
+$error-color: rgba(255, 64, 128, 0.5);
+$warning-color: rgba(255, 220, 64, 0.5);

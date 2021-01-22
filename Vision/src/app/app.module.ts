@@ -19,6 +19,7 @@ import { SpacecraftComponent } from './station/spacecraft/spacecraft.component';
 import { VisionStreamComponent } from './vision-stream/vision-stream.component';
 import { StreamFilterPipe } from './stream-filter.pipe';
 import { AppConfig } from './app.config';
+import { LatencyClassPipe } from './latency-class.pipe';
 
 export function initializeApp(appConfig: AppConfig) {
   return () => appConfig.load();
@@ -32,7 +33,8 @@ export function initializeApp(appConfig: AppConfig) {
     StationComponent,
     SpacecraftComponent,
     VisionStreamComponent,
-    StreamFilterPipe
+    StreamFilterPipe,
+    LatencyClassPipe
   ],
   imports: [
     AppRoutingModule,
