@@ -32,7 +32,7 @@
     }
 
     .gridline-path {
-      stroke: rgba(255, 255, 255, 0.05);
+      stroke: $color-bg-med;
     }
 
     .refline-path {
@@ -47,10 +47,11 @@
 
 .chart-container {
   display: block;
-  // min-width: 600px;
+  min-width: 600px;
   min-height: 350px;
   margin: 5px 0;
   padding-left: 0.5rem;
   padding-right: 0.5rem;
+  box-shadow: 3px 3px 2px #A0AABE;
   border-radius: 0.2rem;
 }

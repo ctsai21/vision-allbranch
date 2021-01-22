@@ -17,8 +17,6 @@ $dark-disabled-icon-color: rgba(200, 255, 255, 0.15);
 $dark-active-text-color: rgb(230, 240, 250);
 // dark-bg color is used for graphical elements like charts
 $dark-dark-bg-color: #14181c;
-// warn-bg color is used to highlight charts that are off-nominal
-$dark-warn-bg-color: rgb(48, 32, 32);
 
 // Use custom background colors
 $dark-bg: map-get($dark-theme, background);
@@ -27,8 +25,7 @@ $dark-bg: map_merge($dark-bg, (
   app-bar: $dark-app-bar-color,
   dialog: $dark-dialog-color,
   card: $dark-card-color,
-  dark: $dark-dark-bg-color,
-  warn: $dark-warn-bg-color
+  dark: $dark-dark-bg-color
 ));
 
 // Use custom text colors

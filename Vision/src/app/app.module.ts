@@ -3,7 +3,6 @@ import { APP_INITIALIZER } from '@angular/core';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
-import { FlexLayoutModule } from '@angular/flex-layout';
 import { ChartsModule } from 'ng2-charts';
 import { NgxChartsModule } from '@swimlane/ngx-charts';
 
@@ -35,9 +34,8 @@ export function initializeApp(appConfig: AppConfig) {
     StreamFilterPipe
   ],
   imports: [
-    AppRoutingModule,
     BrowserModule,
-    FlexLayoutModule,
+    AppRoutingModule,
     FormsModule,
     HttpClientModule,
     MaterialModule,
