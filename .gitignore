@@ -4,6 +4,6 @@ __pycache__/
 Vision/src/environments/version.ts
 splunk_credentials.txt
 .vscode
-angular.json
-package.json
-yarn.lock
+Vision/angular.json
+Vision/package.json
+Vision/yarn.lock
