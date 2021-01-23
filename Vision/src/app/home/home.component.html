@@ -14,17 +14,17 @@
             <thead>
               <tr>
                 <th scope="column">High-Rate</th>
-                <th scope="column">Nominal</th>
+                <th scope="column">Expedited</th>
                 <th scope="column">Complete</th>
                 <th scope="column">CFDP</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>{{station.latency.hsf}}</td>
-                <td>{{station.latency.expedited}}</td>
-                <td>{{station.latency.complete}}</td>
-                <td>{{station.latency.cfdp}}</td>
+                <td [ngClass]="station.latency.hsf | latencyClass: 'hsf'">{{station.latency.hsf}}</td>
+                <td [ngClass]="station.latency.expedited | latencyClass: 'expedited'">{{station.latency.expedited}}</td>
+                <td [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
+                <td [ngClass]="station.latency.cfdp | latencyClass: 'cfdp'">{{station.latency.cfdp}}</td>
               </tr>
             </tbody>
           </table>
