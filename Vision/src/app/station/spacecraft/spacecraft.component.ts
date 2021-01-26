@@ -24,31 +24,28 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   parseStreamId(streamId: string) {
     const idArray = streamId.split('.');
     let parsedId = [];
-    let streamType = idArray.length === 9 ? 'tlm' : 'trk';
-    // Parse telemtry stream ID if ID has 9 parts
-    // else parse tracking stream ID
+    let streamType = idArray[0]
     if (streamType === 'tlm') {
       parsedId = [
         'Telemetry Stream',
-        'SCID: ' + idArray[0],
+        'SCID: ' + idArray[1],
         'DSS ID: ' + idArray[3],
         'Equip ID: ' + idArray[4],
         'VS ID: ' + idArray[5],
         'VC ID: ' + idArray[6],
         'PC ID: ' + idArray[7],
-        'Series: ' + idArray[8].toUpperCase()
+        'Series: ' + idArray[12].toUpperCase()
       ]
     } else {
       parsedId = [
         'Tracking Stream',
-        'SCID: ' + idArray[0],
-        'DSS ID: ' + idArray[2],
-        'Type: ' + idArray[3],
-        'Subtype: ' + idArray[4].toUpperCase(),
-        'Channel: ' + idArray[5],
-        'Series: ' + idArray[6].toUpperCase()
+        'SCID: ' + idArray[1],
+        'DSS ID: ' + idArray[3],
+        'Type: ' + idArray[4],
+        'Subtype: ' + idArray[5].toUpperCase(),
+        'Channel: ' + idArray[6],
+        'Series: ' + idArray[9].toUpperCase()
       ]
-
     }
     return parsedId.join(' - ')
   }
