@@ -219,6 +219,9 @@ class FoveaModel:
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+
+        tlm streamId:
+        'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
         """
         self.logger.debug('Querying tlm stream list...')
         with self.db_conn:
@@ -269,6 +272,9 @@ class FoveaModel:
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+
+        trk streamId:
+        'trk.scId.msgSrc.dssId.trkType.trkSubType.trkChanNum.dataRoute.dataStartTime.msgType'
         """
         self.logger.debug('Querying tracking stream list...')
         with self.db_conn:

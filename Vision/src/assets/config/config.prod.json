@@ -1,24 +1,29 @@
 {
     "data": {
-        "nominalRange": {
+        "latencyThresholds": {
             "hrll": {
-                "max": 2
+                "warn": 1,
+                "latent": 2
             },
             "hsf": {
-                "max": 2
+                "warn": 1,
+                "latent": 2
             },
             "expedited": {
-                "max": 8
+                "warn": 6,
+                "latent": 8
             },
             "cfdp": {
-                "max": 180
+                "warn": 120,
+                "latent": 180
             },
-            "record_count": {},
             "complete": {
-                "max": 600
+                "warn": 480,
+                "latent": 600
             },
             "offline": {
-                "max": 86400
+                "warn": 57600,
+                "latent": 86400
             }
         }
     }

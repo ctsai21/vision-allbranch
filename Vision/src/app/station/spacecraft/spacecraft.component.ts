@@ -21,33 +21,45 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     return streamId;
   }
 
+  getSeriesType(series: string) {
+    if ( series.toLowerCase().includes('dlvseries') )
+      return 'DELIVERY';
+    else if ( series.toLowerCase().includes('capseries') )
+      return 'CAPTURE';
+    else
+      return 'unknown';
+  }
+
   parseStreamId(streamId: string) {
     const idArray = streamId.split('.');
     let parsedId = [];
     let streamType = idArray[0]
     if (streamType === 'tlm') {
       parsedId = [
-        'Telemetry Stream',
-        'SCID: ' + idArray[1],
-        'DSS ID: ' + idArray[3],
-        'Equip ID: ' + idArray[4],
-        'VS ID: ' + idArray[5],
-        'VC ID: ' + idArray[6],
-        'PC ID: ' + idArray[7],
-        'Series: ' + idArray[12].toUpperCase()
+        idArray[10].toUpperCase()
+        + ' TELEMETRY '
+        + this.getSeriesType(idArray[12]),
+        'SC ' + idArray[1],
+        'DSS ' + idArray[3],
+        'CHAN: ' + idArray[4],
+        'VS ' + idArray[5],
+        'VC ' + idArray[6],
+        'PC ' + idArray[7],
+        idArray[8].toUpperCase() + ' BAND'
       ]
     } else {
       parsedId = [
-        'Tracking Stream',
-        'SCID: ' + idArray[1],
-        'DSS ID: ' + idArray[3],
-        'Type: ' + idArray[4],
-        'Subtype: ' + idArray[5].toUpperCase(),
-        'Channel: ' + idArray[6],
-        'Series: ' + idArray[9].toUpperCase()
+        idArray[7].toUpperCase()
+        + ' TRACKING '
+        + this.getSeriesType(idArray[9]),
+        'SC ' + idArray[1],
+        'DSS ' + idArray[3],
+        'Type ' + idArray[4],
+        'Subtype ' + idArray[5].toUpperCase(),
+        'Channel ' + idArray[6]
       ]
     }
-    return parsedId.join(' - ')
+    return parsedId.join(' | ')
   }
 
   ngOnInit() {

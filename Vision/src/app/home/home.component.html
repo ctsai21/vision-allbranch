@@ -18,10 +18,12 @@
             </thead>
             <tbody>
               <tr>
+                <td [ngClass]="station.latency.hrll | latencyClass: 'hrll'">{{station.latency.hrll}}</td>
                 <td [ngClass]="station.latency.hsf | latencyClass: 'hsf'">{{station.latency.hsf}}</td>
                 <td [ngClass]="station.latency.expedited | latencyClass: 'expedited'">{{station.latency.expedited}}</td>
-                <td [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
                 <td [ngClass]="station.latency.cfdp | latencyClass: 'cfdp'">{{station.latency.cfdp}}</td>
+                <td [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
+                <td [ngClass]="station.latency.offline | latencyClass: 'offline'">{{station.latency.offline}}</td>
               </tr>
             </tbody>
           </table>
