@@ -1,27 +1,31 @@
 {
-  "data": {
-    "nominalRange": {
-      "hrll": {
-        "max": 2
-      },
-      "hsf": {
-        "max": 2
-      },
-      "expedited": {
-        "max": 8
-      },
-      "cfdp": {
-        "max": 180
-      },
-      "record_count": {
-        "max": 100
-      },
-      "complete": {
-        "max": 600
-      },
-      "offline": {
-        "max": 86400
-      }
+    "data": {
+        "latencyThresholds": {
+            "hrll": {
+                "warn": 1,
+                "latent": 2
+            },
+            "hsf": {
+                "warn": 1,
+                "latent": 2
+            },
+            "expedited": {
+                "warn": 6,
+                "latent": 8
+            },
+            "cfdp": {
+                "warn": 120,
+                "latent": 180
+            },
+            "complete": {
+                "warn": 480,
+                "latent": 600
+            },
+            "offline": {
+                "warn": 57600,
+                "latent": 86400
+            }
+        }
     }
   }
 }

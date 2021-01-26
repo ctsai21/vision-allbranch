@@ -4,6 +4,7 @@
   $background: map-get($theme, background);
   $chart-bg-color: mat-color($background, dark);
   $chart-warn-bg-color: mat-color($background, warn);
+  $chart-latent-bg-color: mat-color($background, latent);
   .main-content {
     .chart-container {
       background-color: $chart-bg-color;
@@ -12,9 +13,9 @@
       }
     }
     .chart-container.latent {
-      background-color: $chart-warn-bg-color;
+      background-color: $chart-latent-bg-color;
       .chart {
-        background-color: $chart-warn-bg-color;
+        background-color: $chart-latent-bg-color;
       }
     }
   }

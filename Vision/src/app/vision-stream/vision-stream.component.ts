@@ -3,6 +3,8 @@ import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
+import { ILatencyThresholds } from '../latency-thresholds.model';
+import { AppConfig } from '../app.config';
 
 @Component({
   selector: 'vision-stream',
@@ -36,11 +38,23 @@ export class VisionStreamComponent implements OnInit {
 
   constructor(private dsn: DsnService, private stream: StreamService) {}
 
-  private checkLatency(dataPoint) {
-    let dataType = this.stream.getDataType(this.streamId);
-    if (!this.stream.isNominal(dataPoint, dataType)) {
+  private checkLatency(dataPoint: { name?: Date; value: any; }) {
+    //only tlm streams have dataType
+    if ( this.stream.isTelemetry(this.streamId) )
+      var dataType = this.stream.getDataType(this.streamId);
+    else //isTracking
+      dataType = this.stream.getDataRoute(this.streamId);
+
+    if (this.isLatent(dataType, dataPoint)) {
       this.latent = true; //set as latent to apply css
     }
+  }
+
+  private isLatent(dataType: string, dataPoint: { value: number; }) {
+    let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[dataType];
+    //TODO: handle undefined?
+    console.log(dataPoint);
+    return (latencyThresholds.latent && (dataPoint.value > latencyThresholds.latent));
   }
 
   private updateChannel(upd: VisionUpdate) {
@@ -87,8 +101,7 @@ export class VisionStreamComponent implements OnInit {
               let newDataPoint = {name: new Date(datum.msg_time), value: datum.data};
               this.chartData[i].series.push(newDataPoint);
               
-              if ( datum.telem_type === "record_count" && !this.latent ) { //rm: don't have to wait for next minute's data
-              //if ( datum.telem_type === "max_latency" && !this.latent ) {
+              if ( datum.telem_type === "max_latency" && !this.latent ) {
                 this.checkLatency(newDataPoint);
               }
             });
