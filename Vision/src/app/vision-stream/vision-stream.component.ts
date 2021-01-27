@@ -3,8 +3,6 @@ import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
-import { ILatencyThresholds } from '../latency-thresholds.model';
-import { AppConfig } from '../app.config';
 
 @Component({
   selector: 'vision-stream',
@@ -45,16 +43,9 @@ export class VisionStreamComponent implements OnInit {
     else //isTracking
       dataType = this.stream.getDataRoute(this.streamId);
 
-    if (this.isLatent(dataType, dataPoint)) {
+    if (this.stream.isLatent(dataType, dataPoint)) {
       this.latent = true; //set as latent to apply css
     }
-  }
-
-  private isLatent(dataType: string, dataPoint: { value: number; }) {
-    let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[dataType];
-    //TODO: handle undefined?
-    console.log(dataPoint);
-    return (latencyThresholds.latent && (dataPoint.value > latencyThresholds.latent));
   }
 
   private updateChannel(upd: VisionUpdate) {
