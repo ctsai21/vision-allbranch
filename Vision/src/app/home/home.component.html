@@ -1,6 +1,3 @@
-<!-- <section class="header">
-  <img src='../../assets/70meter_with_flags.png' width="100%" height="auto">
-</section> -->
 <section *ngFor="let station of stations; index as i; trackBy: getDataRouteIndex">
   <h1></h1>
   <mat-card>
@@ -30,12 +27,6 @@
           </table>
         </div>
       </section>
-      <!-- <mat-tab-group>
-        <mat-tab label="Latency-High-Rate">{{station.latency.hsf}}</mat-tab>
-        <mat-tab label="Latency-Nominal">{{station.latency.expedited}}</mat-tab>
-        <mat-tab label="Latency-Complete">{{station.latency.complete}}</mat-tab>
-        <mat-tab label="Latency-CFDP">{{station.latency.cfdp}}</mat-tab>
-      </mat-tab-group> -->
     </mat-card>
   </mat-card>
 </section>
