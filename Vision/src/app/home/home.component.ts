@@ -24,4 +24,8 @@ export class HomeComponent implements OnInit {
     return station.id;
   }
 
+  debug(obj: any) {
+    return JSON.stringify(obj);
+  }
+
 }
