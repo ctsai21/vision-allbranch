@@ -34,8 +34,8 @@ $horizontal-gutter: 1rem;
 
 // latency colors
 $nominal-color: rgb(66, 129, 105);
-$anomaly-color: rgb(205, 60, 60);
-$limit-color: rgb(145, 221, 113);
+$warn-color: rgb(205, 60, 60);
+$latent-color: rgb(145, 221, 113);
 
 // Indicator colors
 $finished-color: rgba(64, 255, 228, 0.25);

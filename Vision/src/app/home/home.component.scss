@@ -37,12 +37,12 @@
         background-color: $nominal-color;
         padding: 10px;
 
-        &.off-nominal {
-          background-color: $anomaly-color;
+        &.warn {
+          background-color: $warning-color;
         }
 
-        &.limit {
-          background-color: $limit-color;
+        &.latent {
+          background-color: $latent-color;
         }
       }
     }

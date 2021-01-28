@@ -3,7 +3,7 @@
 @mixin chart-theme($theme) {
   $background: map-get($theme, background);
   $chart-bg-color: mat-color($background, dark);
-  $chart-warn-bg-color: mat-color($background, warn);
+  $chart-near-latent-bg-color: mat-color($background, near-latent);
   $chart-latent-bg-color: mat-color($background, latent);
   .main-content {
     .chart-container {

@@ -1,13 +1,13 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { INominalRange } from './nominal-range.model';
+import { ILatencyThresholds } from './latency-thresholds.model';
 import { AppConfig } from './app.config';
 
 // CSS class names
 var NOMINAL = 'nominal';
-var OFF_NOMINAL = 'off-nominal';
-var LIMIT = 'limit';
+var WARN    = 'warn';
+var LATENT  = 'latent';
 
-// Values above this % will be tagged as near-limit
+// Values above this % will be tagged as warning
 var LIMIT_RATIO = 0.9;
 
 
@@ -17,15 +17,14 @@ var LIMIT_RATIO = 0.9;
 export class LatencyClassPipe implements PipeTransform {
 
   transform(value: number, path: string): string {
-    let nominalRange: INominalRange | undefined = AppConfig.settings.data.nominalRange[path];
-    if (nominalRange != undefined) {
-      if (value > nominalRange.max) {
-        return OFF_NOMINAL;
-      } else if (value > LIMIT_RATIO * nominalRange.max) {
-        return LIMIT;
-      }
+    let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[path];
+    if (latencyThresholds != undefined) {
+      if (value > latencyThresholds.latent)
+        return LATENT;
+      else if ( value > (latencyThresholds.latent * LIMIT_RATIO) )
+        return WARN;
     }
-    return null;
+    return NOMINAL;
   }
 
 }
