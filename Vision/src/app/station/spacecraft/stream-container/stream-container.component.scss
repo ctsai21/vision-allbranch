@@ -1,0 +1,13 @@
+@import '../../../../scss/variables.scss';
+
+.row-container {
+  vision-stream {
+    flex-grow: 1;
+  }
+  // Double up bottom margins for better separation
+  margin-bottom: 2 * $vertical-gutter;
+}
+
+.row-container.collapsed {
+  display: none !important;
+}

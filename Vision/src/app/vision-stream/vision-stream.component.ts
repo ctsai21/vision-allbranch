@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, SimpleChanges } from '@angular/core';
+import { Component, OnInit, Input } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
@@ -142,17 +142,7 @@ export class VisionStreamComponent implements OnInit {
 
   ngOnInit() {
     this.subscribeToChannels();
-  }
-
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes.streamId.currentValue !== changes.streamId.previousValue) {
-      this.clearChartData();
-      console.log('Loading history for %s...', this.streamId);
-      this.loadHistory(this.streamId);
-      if (!this.subscriptions.has(this.streamId)) {
-        this.subscribeToChannels();
-      }
-    }
+    this.loadHistory(this.streamId);
   }
 
   ngOnDestroy() {
