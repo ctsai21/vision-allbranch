@@ -6,11 +6,6 @@
   {{spacecraft.display_name}}
 </h1>
 <img class="spacecraft" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}">
-<div class="stream-container" *ngFor="let streamId of (spacecraft.streams | streamFilter: {stid: sid}); trackBy: getStreamIndex">
-  <h3>{{parseStreamId(streamId)}}</h3>
-  <div fxLayout="row" fxLayoutAlign="space-between" class="row-container">
-    <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']"></vision-stream>
-    <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['bit_rate']"></vision-stream>
-    <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['record_count']"></vision-stream>
-  </div>
+<div class="stream-list" *ngFor="let streamId of (spacecraft.streams | streamFilter: {stid: sid}); trackBy: getStreamIndex">
+  <stream-container [streamId]="streamId"></stream-container>
 </div>
