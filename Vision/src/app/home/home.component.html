@@ -6,24 +6,31 @@
     <mat-card>
       <section id="table">
         <div class="container">
-          <h1 style="text-align:center;">Latencies</h1>
+          <ng-template *ngIf="station.latency.hrll > 0 || station.latency.hsf > 0 || station.latency.expedited > 0 || station.latency.cfdp > 0 || station.latency.complete > 0 || station.latency.offline > 0; else elseBlock">
+            <h1 style="text-align:center;">Latencies</h1>
+          </ng-template>
+          <ng-template #elseBlock>
+            <h1 style="text-align:center;">No Active Streams</h1>
+          </ng-template>
           <table class="table">
             <thead>
               <tr>
-                <th scope="column">HRLL</th>
-                <th scope="column">High-Rate</th>
-                <th scope="column">Expedited</th>
-                <th scope="column">CFDP</th>
-                <th scope="column">Complete</th>
+                <th *ngIf="station.latency.hrll > 0" scope="column">HRLL</th>
+                <th *ngIf="station.latency.hsf > 0" scope="column">High-Rate</th>
+                <th *ngIf="station.latency.expedited > 0" scope="column">Expedited</th>
+                <th *ngIf="station.latency.cfdp > 0" scope="column">CFDP</th>
+                <th *ngIf="station.latency.complete > 0" scope="column">Complete</th>
+                <th *ngIf="station.latency.offline > 0" scope="column">Offline</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td [ngClass]="station.latency.hrll | latencyClass: 'hrll'">{{station.latency.hrll}}</td>
-                <td [ngClass]="station.latency.hsf | latencyClass: 'hsf'">{{station.latency.hsf}}</td>
-                <td [ngClass]="station.latency.expedited | latencyClass: 'expedited'">{{station.latency.expedited}}</td>
-                <td [ngClass]="station.latency.cfdp | latencyClass: 'cfdp'">{{station.latency.cfdp}}</td>
-                <td [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
+                <td *ngIf="station.latency.hrll > 0" [ngClass]="station.latency.hrll | latencyClass: 'hrll'">{{station.latency.hrll}}</td>
+                <td *ngIf="station.latency.hsf > 0" [ngClass]="station.latency.hsf | latencyClass: 'hsf'">{{station.latency.hsf}}</td>
+                <td *ngIf="station.latency.expedited > 0" [ngClass]="station.latency.expedited | latencyClass: 'expedited'">{{station.latency.expedited}}</td>
+                <td *ngIf="station.latency.cfdp > 0" [ngClass]="station.latency.cfdp | latencyClass: 'cfdp'">{{station.latency.cfdp}}</td>
+                <td *ngIf="station.latency.complete > 0" [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
+                <td *ngIf="station.latency.offline > 0" [ngClass]="station.latency.offline | latencyClass: 'offline'">{{station.latency.offline}}</td>
               </tr>
             </tbody>
           </table>
