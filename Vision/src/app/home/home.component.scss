@@ -34,9 +34,14 @@
 
       >td {
         color: rgba(0, 0, 0, 0.75);
-        background-color: $nominal-color;
         padding: 10px;
 
+        &.inactive {
+          background-color: none
+        }
+        &.nominal {
+          background-color: $nominal-color;
+        }
         &.warn {
           background-color: $warning-color;
         }
