@@ -3,9 +3,10 @@ import { ILatencyThresholds } from './latency-thresholds.model';
 import { AppConfig } from './app.config';
 
 // CSS class names
-var NOMINAL = 'nominal';
-var WARN    = 'warn';
-var LATENT  = 'latent';
+var INACTIVE = 'inactive';
+var NOMINAL  = 'nominal';
+var WARN     = 'warn';
+var LATENT   = 'latent';
 
 // Values above this % will be tagged as warning
 var LIMIT_RATIO = 0.9;
@@ -17,6 +18,8 @@ var LIMIT_RATIO = 0.9;
 export class LatencyClassPipe implements PipeTransform {
 
   transform(value: number, path: string): string {
+    if (value == 0) return INACTIVE;
+
     let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[path];
     if (latencyThresholds != undefined) {
       if (value > latencyThresholds.latent)
@@ -24,6 +27,7 @@ export class LatencyClassPipe implements PipeTransform {
       else if ( value > (latencyThresholds.latent * LIMIT_RATIO) )
         return WARN;
     }
+
     return NOMINAL;
   }
 
