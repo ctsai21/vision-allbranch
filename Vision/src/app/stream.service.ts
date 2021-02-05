@@ -26,7 +26,6 @@ export class StreamService {
     public isLatent(dataType: string, dataPoint: { value: number; }) {
         let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[dataType];
         //TODO: handle undefined?
-        console.log(dataPoint);
         return (latencyThresholds.latent && (dataPoint.value > latencyThresholds.latent));
     }
 }
