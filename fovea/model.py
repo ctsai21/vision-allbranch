@@ -112,6 +112,7 @@ class FoveaModel:
         self.worker = SplunkThread(self.flag, self.service)
         self.worker.daemon = True
         self.worker.start()
+        sleep(1)
         self.db_conn = sqlite3.connect(os.path.join(config.DB_PATH, config.DB_FILE))
 
     @staticmethod
