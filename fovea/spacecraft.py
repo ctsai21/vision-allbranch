@@ -28,6 +28,12 @@ class Spacecraft(object):
         if strid in self.streams:
             self.streams.remove(strid)
 
+    def remove_all_streams(self):
+        """
+        Remove all streams from spacecraft
+        """
+        self.streams = []
+
     def add_station(self, stid: str):
         """
         Associate a station with spacecraft
