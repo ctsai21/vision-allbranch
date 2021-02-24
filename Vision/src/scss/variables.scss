@@ -42,3 +42,10 @@ $finished-color: rgba(64, 255, 228, 0.25);
 $suspended-color: rgba(128, 128, 128, 0.1);
 $error-color: rgba(255, 64, 128, 0.5);
 $warning-color: rgba(255, 220, 64, 0.5);
+
+$screen-sm-min: 768px;
+$screen-xs-max: ($screen-sm-min - 1);
+$screen-md-min: 992px;
+$screen-sm-max: ($screen-md-min - 1);
+$screen-lg-min: 1200px;
+$screen-md-max: ($screen-lg-min - 1);

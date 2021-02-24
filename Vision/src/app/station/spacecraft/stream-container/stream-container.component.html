@@ -4,7 +4,12 @@
       {{isExpanded ? 'expand_more' : 'chevron_right'}}
     </mat-icon>
   </button>
-  {{parseStreamId(streamId)}}
+  <div class="streamTitle">
+    {{parseStreamIdTitle(streamId) + " | " }}
+  </div>
+  <div class="stream">
+    {{parseStreamIdStream(streamId)}}
+  </div>
 </h3>
 <div fxLayout="row" fxLayoutAlign="space-between" class="row-container" *ngIf="isExpanded">
   <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']"></vision-stream>

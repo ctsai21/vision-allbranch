@@ -17,7 +17,7 @@ export class StreamContainerComponent {
       return 'unknown';
   }
 
-  parseStreamId(streamId: string) {
+  parseStreamIdTitle(streamId: string) {
     const idArray = streamId.split('.');
     let parsedId = [];
     let streamType = idArray[0]
@@ -25,7 +25,24 @@ export class StreamContainerComponent {
       parsedId = [
         idArray[10].toUpperCase()
         + ' TELEMETRY '
-        + this.getSeriesType(idArray[12]),
+        + this.getSeriesType(idArray[12])
+      ]
+    } else {
+      parsedId = [
+        idArray[7].toUpperCase()
+        + ' TRACKING '
+        + this.getSeriesType(idArray[9])
+      ]
+    }
+    return parsedId
+  }
+
+  parseStreamIdStream(streamId: string) {
+    const idArray = streamId.split('.');
+    let parsedId = [];
+    let streamType = idArray[0]
+    if (streamType === 'tlm') {
+      parsedId = [
         'SC ' + idArray[1],
         'DSS ' + idArray[3],
         'CHAN: ' + idArray[4],
@@ -36,9 +53,6 @@ export class StreamContainerComponent {
       ]
     } else {
       parsedId = [
-        idArray[7].toUpperCase()
-        + ' TRACKING '
-        + this.getSeriesType(idArray[9]),
         'SC ' + idArray[1],
         'DSS ' + idArray[3],
         'Type ' + idArray[4],

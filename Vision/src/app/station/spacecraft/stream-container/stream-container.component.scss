@@ -11,3 +11,26 @@
 .row-container.collapsed {
   display: none !important;
 }
+
+.streamTitle {
+  display: inline;
+}
+
+.stream {
+  display: inline;
+}
+
+@media screen and (max-width: $screen-xs-max) {
+  .row-container {
+    width: 400%;
+  }
+
+  .streamTitle {
+    font-size: 95%;
+  }
+
+  .stream {
+    display: block;
+    font-size: 75%;
+  }
+}
