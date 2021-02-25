@@ -1,11 +1,11 @@
 {
     "data": {
-        "latencyThresholds": {
-            "hrll": {
+        "latencyThresholds": {            
+            "hsf": {
                 "warn":     1,
                 "latent":   2
             },
-            "hsf": {
+            "hrll": {
                 "warn":     1,
                 "latent":   2
             },
