@@ -22,10 +22,4 @@ export class StreamService {
         const idArray = streamId.split('.');
         return idArray[0] === 'trk' ? idArray[7] : idArray[10];
     }
-
-    public isLatent(dataType: string, dataPoint: { value: number; }) {
-        let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[dataType];
-        //TODO: handle undefined?
-        return (latencyThresholds.latent && (dataPoint.value > latencyThresholds.latent));
-    }
 }

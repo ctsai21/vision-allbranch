@@ -1,22 +1,4 @@
-<div [ngClass]="latent ? 'chart-container dark latent' : 'chart-container dark'">
-  <ngx-charts-line-chart
-    [legend]="legend"
-    [legendPosition]="legendPosition"
-    [showXAxisLabel]="showXAxisLabel"
-    [showYAxisLabel]="showYAxisLabel"
-    [showGridLines]="showGridLines"
-    [xAxis]="xAxis"
-    [yAxis]="yAxis"
-    [yScaleMin]="yScaleMin"
-    [autoScale]="autoScale"
-    [xAxisTickFormatting]="formatTime"
-    [timeline]="timeline"
-    [results]="chartData"
-    [scheme]="colorScheme"
-  >
-  </ngx-charts-line-chart>
-</div>
-<div>
+<div [ngClass]="'chart-container'">
   <apx-chart
     [series]="chartOptions.series"
     [chart]="chartOptions.chart"
