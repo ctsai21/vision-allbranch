@@ -85,20 +85,6 @@ async def get_station(stid: str):
         return fovea.model.stations_dict[stid]
     return {"error": "Station not found."}
 
-@app.get('/station/{stid}/{scid}')
-async def get_stream_ids(stid: str, scid: str):
-    """Stream ID list for station and spacecraft REST endpoint"""
-    tlm_stream_ids = []
-    trk_stream_ids = []
-    st_sc_id = '.'.join((stid, scid))
-    if st_sc_id in fovea.model.tlm_stream_ids_dict:
-        tlm_stream_ids = fovea.model.tlm_stream_ids_dict[st_sc_id]
-    if st_sc_id in fovea.model.trk_stream_ids_dict:
-        trk_stream_ids = fovea.model.trk_stream_ids_dict[st_sc_id]
-    if len(tlm_stream_ids + trk_stream_ids):
-        return tlm_stream_ids + trk_stream_ids
-    return {"error": "Station and/or spacecraft not found."}
-
 @app.get('/spacecrafts')
 async def get_spacecrafts():
     """Spacecraft list REST endpoint"""
