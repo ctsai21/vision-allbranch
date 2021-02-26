@@ -12,7 +12,7 @@
   </div>
 </h3>
 <div fxLayout="row" fxLayoutAlign="space-between" class="row-container" *ngIf="isExpanded">
-  <vision-stream fxFlex="33%" [streamId]="streamId" [chartTitle]="'Latencies'" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']"></vision-stream>
-  <vision-stream fxFlex="33%" [streamId]="streamId" [chartTitle]="'Bit Rate'" [telemTypes]="['bit_rate']"></vision-stream>
-  <vision-stream fxFlex="33%" [streamId]="streamId" [chartTitle]="'Record Count'" [telemTypes]="['record_count']"></vision-stream>
+  <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']"></vision-stream>
+  <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['bit_rate']"></vision-stream>
+  <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['record_count']"></vision-stream>
 </div>

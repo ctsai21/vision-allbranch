@@ -10,20 +10,18 @@ import { StreamService } from '../stream.service';
   styleUrls: ['./vision-stream.component.scss']
 })
 export class VisionStreamComponent implements OnInit {
-  public data = {};
   private subscriptions = new Map<string, Subscription>();
-
-  colorScheme = {
-    domain: ['#87cefa', '#006db0', '#676767']
-  };
-
+  public data = {};
+  /*
+   * chartOptions is initially setup for Latency graphs... It gets 
+   * modified for single series charts in initCharts()
+   */
   public chartOptions = {
     title: {
-      text: "",
+      text: "Latencies",
       align: "left",
       style: {
-        fontSize: "16px",
-        color: "#666"
+        fontSize: "16px"
       }
     },
     series: [],
@@ -35,15 +33,15 @@ export class VisionStreamComponent implements OnInit {
       type: "datetime",
       datetimeUTC: true
     },
-    tooltip: {
-      x: {
-        format: 'yyyy MMM dd HH:mm'
-      }
-    },    
     yaxis: {
       decimalsInFloat: 4,
       title: {
         text: "seconds"
+      }
+    },
+    tooltip: {
+      x: {
+        format: 'yyyy MMM dd HH:mm'
       }
     },
     colors: [
@@ -74,26 +72,50 @@ export class VisionStreamComponent implements OnInit {
     }
   };
 
-  constructor(private dsn: DsnService, private stream: StreamService) {
-    
-  }
+  constructor(private dsn: DsnService, private stream: StreamService) {}
 
+  /* adds new data to the graphs */
   private updateChannel(upd: VisionUpdate) {
+    let newDataPoint = {x: new Date(upd.data.msg_time), y: upd.data.data};
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if (upd.data.telem_type === this.chartOptions.series[i].name) {
-        let newDataPoint = {x: new Date(upd.data.msg_time), y: upd.data.data};
         this.chartOptions.series[i].data.push(newDataPoint);
       }
     }
     this.chartOptions.series = [...this.chartOptions.series];
   }
 
-  private loadHistory(channel: string) {
+  /* gets 45 minutes of history for active streams then loads it */
+  private getHistory(channel: string) {    
+    if (this.dsn.store.get(channel)) {
+      let streamData = this.dsn.store.get(channel);
+      this.loadHistory(streamData);
+    }
+    else {
+      this.dsn.getStream(channel).subscribe(streamData => {
+        if (!streamData.hasOwnProperty('error')) {
+          this.loadHistory(streamData);
+        }
+      });
+    }
+  }
+
+  /* populates the chart with historical data */
+  private loadHistory(streamData: object) {
+    for (let i = 0; i < this.chartOptions.series.length; i++) {
+      streamData[this.chartOptions.series[i].name].forEach(datum => {
+        let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
+        this.chartOptions.series[i].data.push(newDataPoint);
+      });
+    }
+    this.chartOptions.series = [...this.chartOptions.series];
+  }
+
+  /* Changes the chart options for the single series charts */
+  private initCharts() {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if ( this.chartOptions.series[i].name === "bit_rate" || this.chartOptions.series[i].name === "record_count" ) {
-        this.colorScheme = {
-          domain: ['#FFFFFF']
-        };
+        // we want this to look a lot different than the latency graphs
         this.chartOptions.colors = ['#483D8B'];
         this.chartOptions.fill.type = "solid";
         this.chartOptions.chart.type = "area";
@@ -102,43 +124,20 @@ export class VisionStreamComponent implements OnInit {
           curve: "smooth"
         };
         this.chartOptions.yaxis.decimalsInFloat = 0;
-        if ( this.chartOptions.series[i].name === "bit_rate" )
-          this.chartOptions.yaxis.title.text = "bps"
-        else
-          this.chartOptions.yaxis.title.text = "records"
-      }
-    }
-
-    this.chartOptions.title.text = this.chartTitle;
-    
-    if (this.dsn.store.get(channel)) {
-      let streamData = this.dsn.store.get(channel);
-
-      for (let i = 0; i < this.chartOptions.series.length; i++) {
-        streamData[this.chartOptions.series[i].name].forEach(datum => {
-          let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
-          this.chartOptions.series[i].data.push(newDataPoint);
-        });
-      }
-      this.chartOptions.series = [...this.chartOptions.series];
-    } else {
-      this.dsn.getStream(channel).subscribe(streamData => {
-        if (!streamData.hasOwnProperty('error')) {
-          for (let i = 0; i < this.chartOptions.series.length; i++) {
-            streamData[this.chartOptions.series[i].name].forEach(datum => {
-              let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
-              this.chartOptions.series[i].data.push(newDataPoint);
-            });
-          }
-          this.chartOptions.series = [...this.chartOptions.series];
+        switch (this.chartOptions.series[i].name) {
+          case "bit_rate":
+            this.chartOptions.title.text = "Bit Rate";
+            this.chartOptions.yaxis.title.text = "bps";
+            break;
+          case "record_count":
+            this.chartOptions.title.text = "Record Count";
+            this.chartOptions.yaxis.title.text = "records";
+            break;
         }
-      });
+      }
     }
   }
 
-  /**
-   * Clear chart data
-   */
   private clearChartData() {
     this.chartOptions.series = [];
     this.telemTypes.forEach((tt) => {
@@ -166,9 +165,11 @@ export class VisionStreamComponent implements OnInit {
     });
     this.subscriptions.clear();
   }
+
   ngOnInit() {
     this.subscribeToChannels();
-    this.loadHistory(this.streamId);
+    this.initCharts();
+    this.getHistory(this.streamId);
   }
 
   ngOnDestroy() {
