@@ -5,12 +5,11 @@
 <section class="spacecraft-cards">
   <mat-card class="spacecraft" *ngFor="let spacecraft of station.spacecraft; trackBy: getSpacecraftIndex">
     <mat-card-header>
-      <mat-icon mat-card-avatar fontSet="fas" fontIcon="fa-satellite"></mat-icon>
+      <img class="spacecraft-image" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}"
+        alt="Photo of {{spacecraft.name}}">
       <mat-card-title>{{spacecraft.display_name}}
       </mat-card-title>
       <mat-card-subtitle class="institution">{{spacecraft.operator.join(', ')}}</mat-card-subtitle>
-      <!-- <img class="spacecraft-image" mat-card-image
-          src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}" alt="Photo of {{spacecraft.name}}"> -->
     </mat-card-header>
     <mat-card-content>
       <p>
