@@ -13,7 +13,7 @@ export class VisionStreamComponent implements OnInit {
   private subscriptions = new Map<string, Subscription>();
   public data = {};
   /*
-   * chartOptions is initially setup for Latency graphs... It gets 
+   * chartOptions is initially setup for latency graphs... It gets 
    * modified for single series charts in initCharts()
    */
   public chartOptions = {
@@ -59,12 +59,50 @@ export class VisionStreamComponent implements OnInit {
     fill: {
       type: "gradient",
       gradient: {
-        shade: "dark",
-        gradientToColors: ["#d50000"],
-        shadeIntensity: 1,
         type: "vertical",
+        colorStops:
+        [
+          [
+            {
+              offset: 0,
+              color: "#006db0",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#006db0",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#676767",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#676767",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#87cefa",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#87cefa",
+              opacity: 1
+            }
+          ]
+        ],
         opacityFrom: 1,
-        opacityTo: 1
+        opacityTo: 1,
+        shade: "dark",
+        shadeIntensity: 1
       }
     },
     theme: {
@@ -75,14 +113,134 @@ export class VisionStreamComponent implements OnInit {
   constructor(private dsn: DsnService, private stream: StreamService) {}
 
   /* adds new data to the graphs */
-  private updateChannel(upd: VisionUpdate) {
-    let newDataPoint = {x: new Date(upd.data.msg_time), y: upd.data.data};
+  private updateChannel(datum) {
+    let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
     for (let i = 0; i < this.chartOptions.series.length; i++) {
-      if (upd.data.telem_type === this.chartOptions.series[i].name) {
+      if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
+        this.chartOptions.series = [...this.chartOptions.series];
+        if (datum.telem_type != "bit_rate" && datum.telem_type != "record_count")
+          this.setGradients(newDataPoint.y);
       }
     }
-    this.chartOptions.series = [...this.chartOptions.series];
+  }
+
+  private setGradients(value: number) {
+    let route = this.stream.getDataRoute(this.streamId);
+    if ( (route === "hsf"       && value >= 2)
+      || (route === "hrll"      && value >= 2)
+      || (route === "expedited" && value >= 8)
+      || (route === "cfdp"      && value >= 180)
+      || (route === "complete"  && value >= 600)
+      || (route === "offline"   && value >= 86400) ) {
+        this.chartOptions.fill = {
+          type: "gradient",
+          gradient: {
+            type: "vertical",
+            colorStops: 
+            [
+              [
+                {
+                  offset: 0,
+                  color: "#d50000",
+                  opacity: 1
+                },
+                {
+                  offset: 70,
+                  color: "#006db0",
+                  opacity: 1
+                }
+              ],
+              [
+                {
+                  offset: 0,
+                  color: "#676767",
+                  opacity: 1
+                },
+                {
+                  offset: 70,
+                  color: "#676767",
+                  opacity: 1
+                }
+              ],
+              [
+                {
+                  offset: 0,
+                  color: "#87cefa",
+                  opacity: 1
+                },
+                {
+                  offset: 70,
+                  color: "#87cefa",
+                  opacity: 1
+                }
+              ]
+            ],
+            opacityFrom: 1,
+            opacityTo: 1,
+            shade: "dark",
+            shadeIntensity: 1
+          }
+        }
+    }
+    else {
+      if ( (route === "hsf"       && value >= 1)
+        || (route === "hrll"      && value >= 1)
+        || (route === "expedited" && value >= 6)
+        || (route === "cfdp"      && value >= 120)
+        || (route === "complete"  && value >= 480)
+        || (route === "offline"   && value >= 57600) ) {
+          this.chartOptions.fill = {
+            type: "gradient",
+            gradient: {
+              type: "vertical",
+              colorStops: 
+              [
+                [
+                  {
+                    offset: 0,
+                    color: "#FFF000",
+                    opacity: 1
+                  },
+                  {
+                    offset: 70,
+                    color: "#006db0",
+                    opacity: 1
+                  }
+                ],
+                [
+                  {
+                    offset: 0,
+                    color: "#676767",
+                    opacity: 1
+                  },
+                  {
+                    offset: 70,
+                    color: "#676767",
+                    opacity: 1
+                  }
+                ],
+                [
+                  {
+                    offset: 0,
+                    color: "#87cefa",
+                    opacity: 1
+                  },
+                  {
+                    offset: 70,
+                    color: "#87cefa",
+                    opacity: 1
+                  }
+                ]
+              ],
+              opacityFrom: 1,
+              opacityTo: 1,
+              shade: "dark",
+              shadeIntensity: 1
+            }
+          }
+      }
+    }
   }
 
   /* gets 45 minutes of history for active streams then loads it */
@@ -104,11 +262,9 @@ export class VisionStreamComponent implements OnInit {
   private loadHistory(streamData: object) {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       streamData[this.chartOptions.series[i].name].forEach(datum => {
-        let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
-        this.chartOptions.series[i].data.push(newDataPoint);
+        this.updateChannel(datum)
       });
     }
-    this.chartOptions.series = [...this.chartOptions.series];
   }
 
   /* Changes the chart options for the single series charts */
@@ -118,6 +274,7 @@ export class VisionStreamComponent implements OnInit {
         // we want this to look a lot different than the latency graphs
         this.chartOptions.colors = ['#483D8B'];
         this.chartOptions.fill.type = "solid";
+        this.chartOptions.fill.gradient.colorStops = [];
         this.chartOptions.chart.type = "area";
         this.chartOptions.stroke = {
           width: 1,
@@ -153,7 +310,7 @@ export class VisionStreamComponent implements OnInit {
     if (!this.subscriptions.has(this.streamId)) {
       console.log('Subscribing to %s listener...', this.streamId);
       this.subscriptions.set(this.streamId, this.dsn.store$[this.streamId].subscribe((upd: VisionUpdate) => {
-        this.updateChannel(upd);
+        this.updateChannel(upd.data);
       }));
     }
   }
