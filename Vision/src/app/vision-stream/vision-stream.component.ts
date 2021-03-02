@@ -119,114 +119,73 @@ export class VisionStreamComponent implements OnInit {
       if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
         this.chartOptions.series = [...this.chartOptions.series];
-        if (datum.telem_type != "bit_rate" && datum.telem_type != "record_count")
-          this.setGradients(newDataPoint.y);
+        this.checkLatency(datum);
       }
     }
   }
 
-  private setGradients(value: number) {
-    let route = this.stream.getDataRoute(this.streamId);
-    if (this.stream.isLatent(route, value)) {
-      this.chartOptions.fill = {
-        type: "gradient",
-        gradient: {
-          type: "vertical",
-          colorStops: 
-          [
-            [
-              {
-                offset: 0,
-                color: "#d50000",
-                opacity: 1
-              },
-              {
-                offset: 70,
-                color: "#006db0",
-                opacity: 1
-              }
-            ],
-            [
-              {
-                offset: 0,
-                color: "#676767",
-                opacity: 1
-              },
-              {
-                offset: 70,
-                color: "#676767",
-                opacity: 1
-              }
-            ],
-            [
-              {
-                offset: 0,
-                color: "#87cefa",
-                opacity: 1
-              },
-              {
-                offset: 70,
-                color: "#87cefa",
-                opacity: 1
-              }
-            ]
-          ],
-          opacityFrom: 1,
-          opacityTo: 1,
-          shade: "dark",
-          shadeIntensity: 1
-        }
+  /* checks if the new data point is latent or near-latent */
+  private checkLatency (datum) {
+    if (datum.telem_type != "bit_rate" && datum.telem_type != "record_count") {
+      let route = this.stream.getDataRoute(this.streamId);
+      if (this.stream.isLatent(route, datum.data)) { 
+        this.setGradient("#d50000"); //red
       }
+      else if (this.stream.isNearLatent(route, datum.data)) { 
+        this.setGradient("#FFAA00"); //orange
+      } 
     }
-    else if (this.stream.isNearLatent(route, value)) {
-      this.chartOptions.fill = {
-        type: "gradient",
-        gradient: {
-          type: "vertical",
-          colorStops: 
+  }
+
+  /* sets the gradient color based on latency */
+  private setGradient(newColor: string) {
+    this.chartOptions.fill = {
+      type: "gradient",
+      gradient: {
+        type: "vertical",
+        colorStops: 
+        [
           [
-            [
-              {
-                offset: 0,
-                color: "#FFF000",
-                opacity: 1
-              },
-              {
-                offset: 70,
-                color: "#006db0",
-                opacity: 1
-              }
-            ],
-            [
-              {
-                offset: 0,
-                color: "#676767",
-                opacity: 1
-              },
-              {
-                offset: 70,
-                color: "#676767",
-                opacity: 1
-              }
-            ],
-            [
-              {
-                offset: 0,
-                color: "#87cefa",
-                opacity: 1
-              },
-              {
-                offset: 70,
-                color: "#87cefa",
-                opacity: 1
-              }
-            ]
+            {
+              offset: 0,
+              color: newColor,
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#006db0",
+              opacity: 1
+            }
           ],
-          opacityFrom: 1,
-          opacityTo: 1,
-          shade: "dark",
-          shadeIntensity: 1
-        }
+          [
+            {
+              offset: 0,
+              color: "#676767",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#676767",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#87cefa",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#87cefa",
+              opacity: 1
+            }
+          ]
+        ],
+        opacityFrom: 1,
+        opacityTo: 1,
+        shade: "dark",
+        shadeIntensity: 1
       }
     }
   }
