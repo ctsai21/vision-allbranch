@@ -11,6 +11,7 @@ import { StreamService } from '../stream.service';
 })
 export class VisionStreamComponent implements OnInit {
   private subscriptions = new Map<string, Subscription>();
+  private latent = false;
   public data = {};
   /*
    * chartOptions is initially setup for latency graphs... It gets 
@@ -128,12 +129,13 @@ export class VisionStreamComponent implements OnInit {
   private checkLatency (datum) {
     if (datum.telem_type != "bit_rate" && datum.telem_type != "record_count") {
       let route = this.stream.getDataRoute(this.streamId);
-      if (this.stream.isLatent(route, datum.data)) { 
+      if (this.stream.isLatent(route, datum.data) && !this.latent) { 
         this.setGradient("#d50000"); //red
+        this.latent = true;
       }
-      else if (this.stream.isNearLatent(route, datum.data)) { 
+      else if (this.stream.isNearLatent(route, datum.data) && !this.latent) { 
         this.setGradient("#FFAA00"); //orange
-      } 
+      }
     }
   }
 
