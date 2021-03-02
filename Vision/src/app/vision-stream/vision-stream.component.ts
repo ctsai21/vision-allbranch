@@ -127,118 +127,106 @@ export class VisionStreamComponent implements OnInit {
 
   private setGradients(value: number) {
     let route = this.stream.getDataRoute(this.streamId);
-    if ( (route === "hsf"       && value >= 2)
-      || (route === "hrll"      && value >= 2)
-      || (route === "expedited" && value >= 8)
-      || (route === "cfdp"      && value >= 180)
-      || (route === "complete"  && value >= 600)
-      || (route === "offline"   && value >= 86400) ) {
-        this.chartOptions.fill = {
-          type: "gradient",
-          gradient: {
-            type: "vertical",
-            colorStops: 
+    if (this.stream.isLatent(route, value)) {
+      this.chartOptions.fill = {
+        type: "gradient",
+        gradient: {
+          type: "vertical",
+          colorStops: 
+          [
             [
-              [
-                {
-                  offset: 0,
-                  color: "#d50000",
-                  opacity: 1
-                },
-                {
-                  offset: 70,
-                  color: "#006db0",
-                  opacity: 1
-                }
-              ],
-              [
-                {
-                  offset: 0,
-                  color: "#676767",
-                  opacity: 1
-                },
-                {
-                  offset: 70,
-                  color: "#676767",
-                  opacity: 1
-                }
-              ],
-              [
-                {
-                  offset: 0,
-                  color: "#87cefa",
-                  opacity: 1
-                },
-                {
-                  offset: 70,
-                  color: "#87cefa",
-                  opacity: 1
-                }
-              ]
+              {
+                offset: 0,
+                color: "#d50000",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#006db0",
+                opacity: 1
+              }
             ],
-            opacityFrom: 1,
-            opacityTo: 1,
-            shade: "dark",
-            shadeIntensity: 1
-          }
+            [
+              {
+                offset: 0,
+                color: "#676767",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#676767",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#87cefa",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#87cefa",
+                opacity: 1
+              }
+            ]
+          ],
+          opacityFrom: 1,
+          opacityTo: 1,
+          shade: "dark",
+          shadeIntensity: 1
         }
+      }
     }
-    else {
-      if ( (route === "hsf"       && value >= 1)
-        || (route === "hrll"      && value >= 1)
-        || (route === "expedited" && value >= 6)
-        || (route === "cfdp"      && value >= 120)
-        || (route === "complete"  && value >= 480)
-        || (route === "offline"   && value >= 57600) ) {
-          this.chartOptions.fill = {
-            type: "gradient",
-            gradient: {
-              type: "vertical",
-              colorStops: 
-              [
-                [
-                  {
-                    offset: 0,
-                    color: "#FFF000",
-                    opacity: 1
-                  },
-                  {
-                    offset: 70,
-                    color: "#006db0",
-                    opacity: 1
-                  }
-                ],
-                [
-                  {
-                    offset: 0,
-                    color: "#676767",
-                    opacity: 1
-                  },
-                  {
-                    offset: 70,
-                    color: "#676767",
-                    opacity: 1
-                  }
-                ],
-                [
-                  {
-                    offset: 0,
-                    color: "#87cefa",
-                    opacity: 1
-                  },
-                  {
-                    offset: 70,
-                    color: "#87cefa",
-                    opacity: 1
-                  }
-                ]
-              ],
-              opacityFrom: 1,
-              opacityTo: 1,
-              shade: "dark",
-              shadeIntensity: 1
-            }
-          }
+    else if (this.stream.isNearLatent(route, value)) {
+      this.chartOptions.fill = {
+        type: "gradient",
+        gradient: {
+          type: "vertical",
+          colorStops: 
+          [
+            [
+              {
+                offset: 0,
+                color: "#FFF000",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#006db0",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#676767",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#676767",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#87cefa",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#87cefa",
+                opacity: 1
+              }
+            ]
+          ],
+          opacityFrom: 1,
+          opacityTo: 1,
+          shade: "dark",
+          shadeIntensity: 1
+        }
       }
     }
   }
