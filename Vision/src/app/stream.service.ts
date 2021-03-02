@@ -1,6 +1,4 @@
 import { Injectable } from '@angular/core';
-import { ILatencyThresholds } from './latency-thresholds.model';
-import { AppConfig } from './app.config';
 
 @Injectable({
     providedIn: 'root'
@@ -11,11 +9,6 @@ export class StreamService {
     public isTelemetry(streamId: string) {
         const idArray = streamId.split('.');
         return idArray[0] === 'tlm';
-    }
-
-    public getDataType(streamId: string) {
-        const idArray = streamId.split('.');
-        return idArray[10];
     }
 
     public getDataRoute(streamId: string) {

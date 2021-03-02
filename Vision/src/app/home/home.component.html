@@ -10,7 +10,7 @@
           <table class="table">
             <thead>
               <tr>
-                <th scope="column">High-Rate</th>
+                <th scope="column">HSF</th>
                 <th scope="column">HRLL</th>
                 <th scope="column">Expedited</th>
                 <th scope="column">CFDP</th>
@@ -27,7 +27,7 @@
                 <td *ngIf="station.latency.complete > 0; else elseBlock" [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
                 <td *ngIf="station.latency.offline > 0; else elseBlock" [ngClass]="station.latency.offline | latencyClass: 'offline'">{{station.latency.offline}}</td>
                 <ng-template #elseBlock>
-                  <td>Inactive</td>
+                  <td style="background-color:whitesmoke">Inactive</td>
                 </ng-template>
               </tr>
             </tbody>
