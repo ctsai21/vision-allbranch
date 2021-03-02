@@ -335,5 +335,4 @@ export class VisionStreamComponent implements OnInit {
 
   @Input() streamId: string;
   @Input() telemTypes: string[];
-  @Input() chartTitle: string;
 }
