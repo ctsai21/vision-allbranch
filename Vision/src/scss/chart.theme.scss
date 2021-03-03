@@ -2,7 +2,7 @@
 
 @mixin chart-theme($theme) {
   $background: map-get($theme, background);
-  $chart-bg-color: mat-color($background, $theme);
+  $chart-bg-color: mat-color($background, dark);
   .main-content {
     .chart-container {
       background-color: $chart-bg-color;
