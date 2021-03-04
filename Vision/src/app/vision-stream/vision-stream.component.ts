@@ -120,22 +120,21 @@ export class VisionStreamComponent implements OnInit {
       if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
         this.chartOptions.series = [...this.chartOptions.series];
-        this.checkLatency(datum);
+        if (datum.telem_type === "max_latency" && !this.latent)
+          this.checkLatency(datum.data);
       }
     }
   }
 
   /* checks if the new data point is latent or near-latent */
-  private checkLatency (datum) {
-    if (datum.telem_type != "bit_rate" && datum.telem_type != "record_count") {
-      let route = this.stream.getDataRoute(this.streamId);
-      if (this.stream.isLatent(route, datum.data) && !this.latent) { 
-        this.setGradient("#d50000"); //red
-        this.latent = true;
-      }
-      else if (this.stream.isNearLatent(route, datum.data) && !this.latent) { 
-        this.setGradient("#FFAA00"); //orange
-      }
+  private checkLatency (value: number) {
+    let route = this.stream.getDataRoute(this.streamId);
+    if (this.stream.isLatent(route, value)) { 
+      this.setGradient("#d50000"); //red
+      this.latent = true;
+    }
+    else if (this.stream.isNearLatent(route, value)) { 
+      this.setGradient("#FFAA00"); //orange
     }
   }
 
@@ -216,11 +215,11 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
-  /* Changes the chart options for the single series charts */
+  /* initializes/changes the chart options for the single series charts */
   private initCharts() {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if ( this.chartOptions.series[i].name === "bit_rate" || this.chartOptions.series[i].name === "record_count" ) {
-        // we want this to look a lot different than the latency graphs
+        // we want these to look a lot different than the latency graphs
         this.chartOptions.colors = ['#483D8B'];
         this.chartOptions.fill.type = "solid";
         this.chartOptions.fill.gradient.colorStops = [];
@@ -245,6 +244,7 @@ export class VisionStreamComponent implements OnInit {
   }
 
   private clearChartData() {
+    this.latent = false;
     this.chartOptions.series = [];
     this.telemTypes.forEach((tt) => {
       this.chartOptions.series.push({ name: tt, data: [] });

@@ -4,8 +4,6 @@ import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { FlexLayoutModule } from '@angular/flex-layout';
-import { ChartsModule } from 'ng2-charts';
-import { NgxChartsModule } from '@swimlane/ngx-charts';
 import { NgApexchartsModule } from "ng-apexcharts";
 
 import { MaterialModule } from './material-module';
@@ -47,8 +45,6 @@ export function initializeApp(appConfig: AppConfig) {
     HttpClientModule,
     MaterialModule,
     StationRoutingModule,
-    ChartsModule,
-    NgxChartsModule,
     NgApexchartsModule
   ],
   providers: [
