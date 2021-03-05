@@ -37,7 +37,7 @@
         padding: 10px;
 
         &.inactive {
-          background-color: none
+          background-color: $inactive-color;
         }
         &.nominal {
           background-color: $nominal-color;
@@ -45,7 +45,6 @@
         &.warn {
           background-color: $warning-color;
         }
-
         &.latent {
           background-color: $latent-color;
         }

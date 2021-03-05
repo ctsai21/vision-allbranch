@@ -10,108 +10,246 @@ import { StreamService } from '../stream.service';
   styleUrls: ['./vision-stream.component.scss']
 })
 export class VisionStreamComponent implements OnInit {
-  public data = {};
-  public chartData;
   private subscriptions = new Map<string, Subscription>();
-
-  multi: any[];
-
-  // options
-  legend: boolean = true;
-  legendPosition: string = 'right';
-  showLabels: boolean = true;
-  animations: boolean = true;
-  xAxis: boolean = true;
-  yAxis: boolean = true;
-  showYAxisLabel: boolean = false;
-  showXAxisLabel: boolean = false;
-  showGridLines: boolean = true;
-  yScaleMin: number = 0;
-  autoScale: boolean = false;
-  timeline: boolean = false;
-  latent: boolean = false;
-  colorScheme = {
-    domain: ['#87cefa', '#006db0', '#676767']
+  private latent = false;
+  public data = {};
+  /*
+   * chartOptions is initially setup for latency graphs... It gets 
+   * modified for single series charts in initCharts()
+   */
+  public chartOptions = {
+    title: {
+      text: "Latencies",
+      align: "left",
+      style: {
+        fontSize: "16px"
+      }
+    },
+    series: [],
+    chart: {
+      height: 400,
+      type: "line"
+    },
+    xaxis: {
+      type: "datetime",
+      datetimeUTC: true
+    },
+    yaxis: {
+      decimalsInFloat: 4,
+      title: {
+        text: "seconds"
+      }
+    },
+    tooltip: {
+      x: {
+        format: 'yyyy MMM dd HH:mm'
+      }
+    },
+    colors: [
+      '#006db0',
+      '#676767',
+      '#87cefa'      
+    ],
+    dataLabels: {
+      enabled: false
+    },
+    stroke: {
+      width: 1,
+      curve: "straight"
+    },    
+    fill: {
+      type: "gradient",
+      gradient: {
+        type: "vertical",
+        colorStops:
+        [
+          [
+            {
+              offset: 0,
+              color: "#006db0",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#006db0",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#676767",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#676767",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#87cefa",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#87cefa",
+              opacity: 1
+            }
+          ]
+        ],
+        opacityFrom: 1,
+        opacityTo: 1,
+        shade: "dark",
+        shadeIntensity: 1
+      }
+    },
+    theme: {
+      mode: "light"
+    }
   };
 
   constructor(private dsn: DsnService, private stream: StreamService) {}
 
-  private checkLatency(dataPoint: { name?: Date; value: any; }) {
-    //only tlm streams have dataType
-    if ( this.stream.isTelemetry(this.streamId) )
-      var dataType = this.stream.getDataType(this.streamId);
-    else //isTracking
-      dataType = this.stream.getDataRoute(this.streamId);
-
-    if (this.stream.isLatent(dataType, dataPoint)) {
-      this.latent = true; //set as latent to apply css
+  /* adds new data to the graphs */
+  private updateChannel(datum) {
+    let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
+    for (let i = 0; i < this.chartOptions.series.length; i++) {
+      if (datum.telem_type === this.chartOptions.series[i].name) {
+        this.chartOptions.series[i].data.push(newDataPoint);
+        this.chartOptions.series = [...this.chartOptions.series];
+        if (datum.telem_type === "max_latency" && !this.latent)
+          this.checkLatency(datum.data);
+      }
     }
   }
 
-  private updateChannel(upd: VisionUpdate) {
-    for (let i = 0; i < this.chartData.length; i++) {
-      if (upd.data.telem_type === this.chartData[i].name) {
-        let newDataPoint = {name: new Date(upd.data.msg_time), value: upd.data.data};
-        this.chartData[i].series.push(newDataPoint);
-        
-        if ( upd.data.telem_type === "max_latency" && !this.latent ) {
-          this.checkLatency(newDataPoint);
-        }
-      }
+  /* checks if the new data point is latent or near-latent */
+  private checkLatency (value: number) {
+    let route = this.stream.getDataRoute(this.streamId);
+    if (this.stream.isLatent(route, value)) { 
+      this.setGradient("#d50000"); //red
+      this.latent = true;
     }
-    this.chartData = [...this.chartData];
+    else if (this.stream.isNearLatent(route, value)) { 
+      this.setGradient("#FFAA00"); //orange
+    }
   }
 
-  private loadHistory(channel: string) {
-    for (let i = 0; i < this.chartData.length; i++) {
-      if ( this.chartData[i].name === "bit_rate" || this.chartData[i].name === "record_count" ) {
-        this.colorScheme = {
-          domain: ['#FFFFFF']
-        };
+  /* sets the gradient color based on latency */
+  private setGradient(newColor: string) {
+    this.chartOptions.fill = {
+      type: "gradient",
+      gradient: {
+        type: "vertical",
+        colorStops: 
+        [
+          [
+            {
+              offset: 0,
+              color: newColor,
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#006db0",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#676767",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#676767",
+              opacity: 1
+            }
+          ],
+          [
+            {
+              offset: 0,
+              color: "#87cefa",
+              opacity: 1
+            },
+            {
+              offset: 70,
+              color: "#87cefa",
+              opacity: 1
+            }
+          ]
+        ],
+        opacityFrom: 1,
+        opacityTo: 1,
+        shade: "dark",
+        shadeIntensity: 1
       }
     }
+  }
 
+  /* gets 45 minutes of history for active streams then loads it */
+  private getHistory(channel: string) {    
     if (this.dsn.store.get(channel)) {
       let streamData = this.dsn.store.get(channel);
-      for (let i = 0; i < this.chartData.length; i++) {
-        streamData[this.chartData[i].name].forEach(datum => {
-          let newDataPoint = {name: new Date(datum.msg_time), value: datum.data};
-          this.chartData[i].series.push(newDataPoint);
-
-          if ( datum.telem_type === "max_latency" && !this.latent ) {
-            this.checkLatency(newDataPoint);
-          }
-        });
-      }
-      this.chartData = [...this.chartData];
-    } else {
+      this.loadHistory(streamData);
+    }
+    else {
       this.dsn.getStream(channel).subscribe(streamData => {
         if (!streamData.hasOwnProperty('error')) {
-          for (let i = 0; i < this.chartData.length; i++) {
-            streamData[this.chartData[i].name].forEach(datum => {
-              let newDataPoint = {name: new Date(datum.msg_time), value: datum.data};
-              this.chartData[i].series.push(newDataPoint);
-              
-              if ( datum.telem_type === "max_latency" && !this.latent ) {
-                this.checkLatency(newDataPoint);
-              }
-            });
-          }
-          this.chartData = [...this.chartData];
+          this.loadHistory(streamData);
         }
       });
     }
   }
 
-  /**
-   * Clear chart data
-   */
+  /* populates the chart with historical data */
+  private loadHistory(streamData: object) {
+    for (let i = 0; i < this.chartOptions.series.length; i++) {
+      streamData[this.chartOptions.series[i].name].forEach(datum => {
+        this.updateChannel(datum)
+      });
+    }
+  }
+
+  /* initializes/changes the chart options for the single series charts */
+  private initCharts() {
+    for (let i = 0; i < this.chartOptions.series.length; i++) {
+      if ( this.chartOptions.series[i].name === "bit_rate" || this.chartOptions.series[i].name === "record_count" ) {
+        // we want these to look a lot different than the latency graphs
+        this.chartOptions.colors = ['#483D8B'];
+        this.chartOptions.fill.type = "solid";
+        this.chartOptions.fill.gradient.colorStops = [];
+        this.chartOptions.chart.type = "area";
+        this.chartOptions.stroke = {
+          width: 1,
+          curve: "smooth"
+        };
+        this.chartOptions.yaxis.decimalsInFloat = 0;
+        switch (this.chartOptions.series[i].name) {
+          case "bit_rate":
+            this.chartOptions.title.text = "Bit Rate";
+            this.chartOptions.yaxis.title.text = "bps";
+            break;
+          case "record_count":
+            this.chartOptions.title.text = "Record Count";
+            this.chartOptions.yaxis.title.text = "records";
+            break;
+        }
+      }
+    }
+  }
+
   private clearChartData() {
-    this.chartData = [];
+    this.latent = false;
+    this.chartOptions.series = [];
     this.telemTypes.forEach((tt) => {
-      this.chartData.push({ name: tt, series: [] });
+      this.chartOptions.series.push({ name: tt, data: [] });
     });
-    this.chartData = [...this.chartData];
+    this.chartOptions.series = [...this.chartOptions.series];
   }
 
   private subscribeToChannels() {
@@ -121,7 +259,7 @@ export class VisionStreamComponent implements OnInit {
     if (!this.subscriptions.has(this.streamId)) {
       console.log('Subscribing to %s listener...', this.streamId);
       this.subscriptions.set(this.streamId, this.dsn.store$[this.streamId].subscribe((upd: VisionUpdate) => {
-        this.updateChannel(upd);
+        this.updateChannel(upd.data);
       }));
     }
   }
@@ -134,15 +272,10 @@ export class VisionStreamComponent implements OnInit {
     this.subscriptions.clear();
   }
 
-  formatTime(time: Date) {
-    let hours = time.getHours() >= 10 ? time.getHours() : '0' + time.getHours();
-    let minutes = time.getMinutes() >= 10 ? time.getMinutes() : '0' + time.getMinutes();
-    return hours + ':' + minutes;
-  }
-
   ngOnInit() {
     this.subscribeToChannels();
-    this.loadHistory(this.streamId);
+    this.initCharts();
+    this.getHistory(this.streamId);
   }
 
   ngOnDestroy() {

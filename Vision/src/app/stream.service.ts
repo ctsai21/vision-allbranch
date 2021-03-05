@@ -13,20 +13,18 @@ export class StreamService {
         return idArray[0] === 'tlm';
     }
 
-    public getDataType(streamId: string) {
-        const idArray = streamId.split('.');
-        return idArray[10];
-    }
-
     public getDataRoute(streamId: string) {
         const idArray = streamId.split('.');
         return idArray[0] === 'trk' ? idArray[7] : idArray[10];
     }
 
-    public isLatent(dataType: string, dataPoint: { value: number; }) {
-        let latencyThresholds: ILatencyThresholds | undefined = AppConfig.settings.data.latencyThresholds[dataType];
-        //TODO: handle undefined?
-        console.log(dataPoint);
-        return (latencyThresholds.latent && (dataPoint.value > latencyThresholds.latent));
+    public isLatent(dataRoute: string, value: number) {
+        let latencyThresholds: ILatencyThresholds = AppConfig.settings.data.latencyThresholds[dataRoute];
+        return (latencyThresholds.latent && (value > latencyThresholds.latent));
+    }
+
+    public isNearLatent(dataRoute: string, value: number) {
+        let latencyThresholds: ILatencyThresholds = AppConfig.settings.data.latencyThresholds[dataRoute];
+        return (latencyThresholds.warn && (value > latencyThresholds.warn));
     }
 }

@@ -22,7 +22,7 @@ from threading import Event
 from splunk_thread import SplunkThread
 
 telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
-def_latency = {'hrll':0, 'hsf': 0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0}
+def_latency = {'hsf': 0, 'hrll':0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0}
 inactive_window = '-45 minutes'
 
 class FoveaModel:

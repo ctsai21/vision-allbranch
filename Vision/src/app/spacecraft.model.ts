@@ -5,4 +5,5 @@ export class Spacecraft {
     operator?: string[];
     streams?: string[];
     image?: string;
+    station?: string[];
 }

@@ -3,19 +3,11 @@
 @mixin chart-theme($theme) {
   $background: map-get($theme, background);
   $chart-bg-color: mat-color($background, dark);
-  $chart-near-latent-bg-color: mat-color($background, near-latent);
-  $chart-latent-bg-color: mat-color($background, latent);
   .main-content {
     .chart-container {
       background-color: $chart-bg-color;
       .chart {
         background-color: $chart-bg-color;
-      }
-    }
-    .chart-container.latent {
-      background-color: $chart-latent-bg-color;
-      .chart {
-        background-color: $chart-latent-bg-color;
       }
     }
   }

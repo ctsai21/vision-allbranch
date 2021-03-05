@@ -10,7 +10,7 @@ $light-text-color: rgb(128, 128, 128);
 // active-text color is used for active nav items/tabs
 $light-active-text-color: rgb(64, 64, 64);
 // dark-bg color is used for graphical elements like charts
-$light-dark-bg-color: rgba(32, 40, 48, 1.0);
+$light-dark-bg-color: transparent;
 // disabled-icon color is a feinter color for icons
 $light-disabled-icon-color: rgba(10, 55, 55, 0.15);
 // warn-bg color is used to highlight charts that are near latency thresholds
