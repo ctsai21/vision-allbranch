@@ -27,4 +27,15 @@ export class StreamService {
         let latencyThresholds: ILatencyThresholds = AppConfig.settings.data.latencyThresholds[dataRoute];
         return (latencyThresholds.warn && (value > latencyThresholds.warn));
     }
+
+    public getLatentOffset( dataRoute: string, min: number, max: number) {
+        let latencyThresholds: ILatencyThresholds = AppConfig.settings.data.latencyThresholds[dataRoute];
+
+        if (min >= max) return 100;
+        else if (max > latencyThresholds.latent)
+            return 100 - ( ( (latencyThresholds.latent - min) / (max - min) ) * 100 )
+        else if (max > latencyThresholds.warn)
+            return 100 - ( ( (latencyThresholds.warn - min) / (max - min) ) * 100 )
+        else return 100;
+    }
 }
