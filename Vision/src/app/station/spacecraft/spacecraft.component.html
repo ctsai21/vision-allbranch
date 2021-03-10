@@ -6,6 +6,9 @@
   {{spacecraft.display_name}}
 </h1>
 <img class="spacecraft" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}">
-<div class="stream-list" *ngFor="let streamId of (spacecraft.streams | streamFilter: {stid: sid}); trackBy: getStreamIndex">
-  <stream-container [streamId]="streamId"></stream-container>
+<div class="filter-list" *ngFor="let filter of filterList">
+  <mat-checkbox [(ngModel)]="filter.checked" [checked]="filter.checked" (change)="onChange()" name="{{filter.type}}-{{filter.value}}">{{filter.display_name}}</mat-checkbox>
+</div>
+<div class="stream-list" *ngFor="let stream of (filteredStreamList | streamFilter: {stid: sid}); trackBy: getStreamIndex">
+  <stream-container [streamId]="stream.stream_id"></stream-container>
 </div>

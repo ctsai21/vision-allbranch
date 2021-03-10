@@ -6,21 +6,21 @@ import { stdin } from 'process';
 })
 export class StreamFilterPipe implements PipeTransform {
   /**
-   * Pipe to filter stream IDs by parameters such as station ID and spacecraft ID.
-   * @param streamIds List of streamIds to filter
+   * Pipe to filter streams by parameters such as station ID and spacecraft ID.
+   * @param streams List of stream info objects to filter
    * @param filter Object containing stream parameters to filter by
    */
 
-  transform(streamIds: string[], filter: {stid?: string, scid?: string}): any {
-    if (typeof streamIds === 'undefined') {
+  transform(streams, filter: {stid?: string, scid?: string}): any {
+    if (typeof streams === 'undefined') {
       return [];
     }
-    let out = streamIds;
+    let out = streams;
     if (filter.stid) {
-      out = out.filter(streamId => streamId.includes('@' + filter.stid.toLowerCase()));
+      out = out.filter(stream => stream.stream_id.includes('@' + filter.stid.toLowerCase()));
     }
     if (filter.scid) {
-      out = out.filter(streamId => streamId.split('.')[0] === filter.scid);
+      out = out.filter(stream => stream.stream_id.split('.')[0] === filter.scid);
     }
     return out;
   }
