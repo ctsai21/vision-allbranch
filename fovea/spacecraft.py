@@ -14,19 +14,20 @@ class Spacecraft(object):
         self.streams = []
         self.station = []
 
-    def add_stream(self, strid: str):
+    def add_stream(self, str_info):
         """
         Associate a stream with spacecraft
         """
-        if strid not in self.streams:
-            self.streams.append(strid)
+        if not any(stream['stream_id'] == str_info['stream_id'] for stream in self.streams):
+            self.streams.append(str_info)
 
     def remove_stream(self, strid: str):
         """
         Remove a stream from spacecraft
         """
-        if strid in self.streams:
-            self.streams.remove(strid)
+        for stream in self.streams:
+            if stream['stream_id'] == strid:
+                self.streams.remove(stream)
 
     def remove_all_streams(self):
         """
