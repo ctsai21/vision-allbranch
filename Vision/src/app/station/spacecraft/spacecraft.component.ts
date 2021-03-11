@@ -20,17 +20,31 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   public sid: string;
   public filteredStreamList = [];
   public filterList = [
-    { type: 'stream_type', display_name: 'TELEMETRY', value: 'telemetry', checked: false },
-    { type: 'stream_type', display_name: 'TRACKING', value: 'tracking', checked: false },
-    { type: 'data_route', display_name: 'COMPLETE', value: 'complete', checked: false },
-    { type: 'data_route', display_name: 'EXPEDITED', value: 'expedited', checked: false },
-    { type: 'data_route', display_name: 'HSF', value: 'hsf', checked: false },
-    { type: 'msg_type', display_name: 'TELEMETRY CAPTURE', value: 'tlmCapSeries', checked: false },
-    { type: 'msg_type', display_name: 'TELEMETRY COMPLETE DELIVERY', value: 'tlmCompleteDlvSeries', checked: false },
-    { type: 'msg_type', display_name: 'TELEMETRY TIMELY DELIVERY', value: 'tlmTimelyDlvSeries', checked: false },
-    { type: 'msg_type', display_name: 'TRACKING CAPTURE', value: 'trkCapSeries', checked: false },
-    { type: 'msg_type', display_name: 'TRACKING COMPLETE DELIVERY', value: 'trkCompleteDlvSeries', checked: false },
-    { type: 'msg_type', display_name: 'TRACKING TIMELY DELIVERY', value: 'trkTimelyDlvSeries', checked: false },
+    {
+      display_type: 'STREAM TYPE',
+      filters: [
+        { type: 'stream_type', display_name: 'TELEMETRY', value: 'telemetry', selected: false },
+        { type: 'stream_type', display_name: 'TRACKING', value: 'tracking', selected: false },
+      ]
+    },
+    {
+      display_type: 'CAPTURE OR DELIVERY',
+      filters: [
+        { type: 'cap_or_dlv', display_name: 'CAPTURE', value: 'capture', selected: false },
+        { type: 'cap_or_dlv', display_name: 'DELIVERY', value: 'delivery', selected: false },
+      ]
+    },
+    {
+      display_type: 'DATA ROUTE',
+      filters: [
+        { type: 'data_route', display_name: 'HSF', value: 'hsf', selected: false },
+        { type: 'data_route', display_name: 'HRLL', value: 'hrll', selected: false },
+        { type: 'data_route', display_name: 'CFDP', value: 'cfdp', selected: false },
+        { type: 'data_route', display_name: 'EXPEDITED', value: 'expedited', selected: false },
+        { type: 'data_route', display_name: 'COMPLETE', value: 'complete', selected: false },
+        { type: 'data_route', display_name: 'OFFLINE', value: 'offline', selected: false },
+      ]
+    },
   ]
 
   constructor(private dsn: DsnService, private route: ActivatedRoute) {}
@@ -39,16 +53,30 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     return stream.stream_id;
   }
 
-  onChange() {
-    const selectedFilters = this.filterList.filter(filter => filter.checked);
+  onFilterChange() {
+    let selectedFilters = [];
+    for (let i = 0; i < this.filterList.length; i++) {
+      const filters = this.filterList[i].filters;
+      selectedFilters = selectedFilters.concat(filters.filter(filter => filter.selected));
+    }
     if (selectedFilters.length) {
       this.filteredStreamList = this.spacecraft.streams.filter(stream => {
+        const typesFound = {};
         for (let i = 0; i < selectedFilters.length; i++) {
-          if (stream[selectedFilters[i].type] === selectedFilters[i].value) {
-            return true;
+          const filterType = selectedFilters[i].type;
+          if (!typesFound.hasOwnProperty(filterType)) {
+            typesFound[filterType] = false;
           }
-        };
-        return false;
+          if (stream[filterType] === selectedFilters[i].value) {
+            typesFound[filterType] = true;
+          }
+        }
+        for (const filterType in typesFound) {
+          if (!typesFound[filterType]) {
+            return false;
+          }
+        }
+        return true;
       });
     } else {
       this.filteredStreamList = this.spacecraft.streams;
