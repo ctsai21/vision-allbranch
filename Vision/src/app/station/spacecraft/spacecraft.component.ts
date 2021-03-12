@@ -23,30 +23,30 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   public filterList = [
     {
       display_type: 'Stream Type',
-      class: 'filter-stream-type',
+      color: 'primary',
       filters: [
-        { type: 'stream_type', display_name: 'TELEMETRY', value: 'telemetry', selected: false },
-        { type: 'stream_type', display_name: 'TRACKING', value: 'tracking', selected: false },
+        { type: 'stream_type', display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: false },
+        { type: 'stream_type', display_name: 'Tracking', tooltip: '', icon: 'my_location', value: 'tracking', selected: false },
       ]
     },
     {
       display_type: 'Capture or Delivery',
-      class: 'filter-capture-delivery',
+      color: 'accent',
       filters: [
-        { type: 'cap_or_dlv', display_name: 'CAPTURE', value: 'capture', selected: false },
-        { type: 'cap_or_dlv', display_name: 'DELIVERY', value: 'delivery', selected: false },
+        { type: 'cap_or_dlv', display_name: 'Capture', tooltip: '', value: 'capture', selected: false },
+        { type: 'cap_or_dlv', display_name: 'Delivery', tooltip: '', value: 'delivery', selected: false },
       ]
     },
     {
       display_type: 'Data Route',
-      class: 'filter-data-route',
+      color: 'primary',
       filters: [
-        { type: 'data_route', display_name: 'HSF', value: 'hsf', selected: false },
-        { type: 'data_route', display_name: 'HRLL', value: 'hrll', selected: false },
-        { type: 'data_route', display_name: 'CFDP', value: 'cfdp', selected: false },
-        { type: 'data_route', display_name: 'EXPEDITED', value: 'expedited', selected: false },
-        { type: 'data_route', display_name: 'COMPLETE', value: 'complete', selected: false },
-        { type: 'data_route', display_name: 'OFFLINE', value: 'offline', selected: false },
+        { type: 'data_route', display_name: 'HSF', tooltip: 'Human Spaceflight', value: 'hsf', selected: false },
+        { type: 'data_route', display_name: 'HRLL', tooltip: 'High Rate, Low Latency', value: 'hrll', selected: false },
+        { type: 'data_route', display_name: 'CFDP', tooltip: 'CCSDS File Delivery Protocol', value: 'cfdp', selected: false },
+        { type: 'data_route', display_name: 'Expedited', tooltip: '', value: 'expedited', selected: false },
+        { type: 'data_route', display_name: 'Complete', tooltip: '', value: 'complete', selected: false },
+        { type: 'data_route', display_name: 'Offline', tooltip: '', value: 'offline', selected: false },
       ]
     },
   ]
