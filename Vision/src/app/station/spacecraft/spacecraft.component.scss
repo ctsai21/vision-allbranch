@@ -11,6 +11,13 @@ img.spacecraft {
   width: 20%;
 }
 
+#stream-filters {
+  display: flex;
+  mat-chip-list {
+    margin-right: 1rem;
+  }
+}
+
 .stream-list {
   @include vertical-gutters();
 }

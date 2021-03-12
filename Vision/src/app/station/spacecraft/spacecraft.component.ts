@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { MatChip, MatChipList } from '@angular/material/chips';
 import { DsnService } from '../../dsn.service';
 import { Spacecraft } from '../../spacecraft.model';
 
@@ -21,21 +22,24 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   public filteredStreamList = [];
   public filterList = [
     {
-      display_type: 'STREAM TYPE',
+      display_type: 'Stream Type',
+      class: 'filter-stream-type',
       filters: [
         { type: 'stream_type', display_name: 'TELEMETRY', value: 'telemetry', selected: false },
         { type: 'stream_type', display_name: 'TRACKING', value: 'tracking', selected: false },
       ]
     },
     {
-      display_type: 'CAPTURE OR DELIVERY',
+      display_type: 'Capture or Delivery',
+      class: 'filter-capture-delivery',
       filters: [
         { type: 'cap_or_dlv', display_name: 'CAPTURE', value: 'capture', selected: false },
         { type: 'cap_or_dlv', display_name: 'DELIVERY', value: 'delivery', selected: false },
       ]
     },
     {
-      display_type: 'DATA ROUTE',
+      display_type: 'Data Route',
+      class: 'filter-data-route',
       filters: [
         { type: 'data_route', display_name: 'HSF', value: 'hsf', selected: false },
         { type: 'data_route', display_name: 'HRLL', value: 'hrll', selected: false },
@@ -81,6 +85,16 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     } else {
       this.filteredStreamList = this.spacecraft.streams;
     }
+  }
+
+  filterChanged(cl: MatChipList) {
+    console.log(cl.selected);
+  }
+
+  toggleFilter(chip: MatChip, filter: any) {
+    chip.toggleSelected();
+    filter.selected = chip.selected;
+    this.onFilterChange();
   }
 
   ngOnInit() {
