@@ -21,3 +21,10 @@ img.spacecraft {
 .stream-list {
   @include vertical-gutters();
 }
+
+@media screen and (max-width: $screen-xs-max) {
+
+  img.spacecraft {
+    width: 100%;
+  }
+}
