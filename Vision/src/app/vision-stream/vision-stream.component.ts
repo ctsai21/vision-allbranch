@@ -11,7 +11,8 @@ import { StreamService } from '../stream.service';
 })
 export class VisionStreamComponent implements OnInit {
   private subscriptions = new Map<string, Subscription>();
-  private latent = false;
+  private max_latency = 0;
+  private min_max_latency;
   public data = {};
   /*
    * chartOptions is initially setup for latency graphs... It gets 
@@ -120,26 +121,35 @@ export class VisionStreamComponent implements OnInit {
       if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
         this.chartOptions.series = [...this.chartOptions.series];
-        if (datum.telem_type === "max_latency" && !this.latent)
+        if (datum.telem_type === "max_latency")
           this.checkLatency(datum.data);
       }
     }
   }
 
-  /* checks if the new data point is latent or near-latent */
+  /* checks if the new data point is latent or near-latent and handles appropriately */
   private checkLatency (value: number) {
     let route = this.stream.getDataRoute(this.streamId);
-    if (this.stream.isLatent(route, value)) { 
-      this.setGradient("#d50000"); //red
-      this.latent = true;
+    if (!this.min_max_latency || value < this.min_max_latency) this.min_max_latency = value;
+    if (this.stream.isLatent(route, value)) {
+      if (value > this.max_latency) {
+        this.max_latency = value;
+        let offset = this.stream.getLatentOffset(route, this.min_max_latency, this.max_latency)
+        this.setGradient(offset, "#d50000"); //red
+      }
     }
     else if (this.stream.isNearLatent(route, value)) { 
-      this.setGradient("#FFAA00"); //orange
+      if (value > this.max_latency) {
+        this.max_latency = value;
+        let offset = this.stream.getLatentOffset(route, this.min_max_latency, this.max_latency)
+        this.setGradient(offset, "#FFAA00"); //orange
+      }
     }
   }
 
   /* sets the gradient color based on latency */
-  private setGradient(newColor: string) {
+  private setGradient(newOffset: number, newColor: string) {
+
     this.chartOptions.fill = {
       type: "gradient",
       gradient: {
@@ -148,36 +158,36 @@ export class VisionStreamComponent implements OnInit {
         [
           [
             {
-              offset: 0,
+              offset: newOffset - 10,
               color: newColor,
               opacity: 1
             },
             {
-              offset: 70,
+              offset: newOffset + 10,
               color: "#006db0",
               opacity: 1
             }
           ],
           [
             {
-              offset: 0,
+              offset: 100,
               color: "#676767",
               opacity: 1
             },
             {
-              offset: 70,
+              offset: 100,
               color: "#676767",
               opacity: 1
             }
           ],
           [
             {
-              offset: 0,
+              offset: 100,
               color: "#87cefa",
               opacity: 1
             },
             {
-              offset: 70,
+              offset: 100,
               color: "#87cefa",
               opacity: 1
             }
@@ -244,7 +254,6 @@ export class VisionStreamComponent implements OnInit {
   }
 
   private clearChartData() {
-    this.latent = false;
     this.chartOptions.series = [];
     this.telemTypes.forEach((tt) => {
       this.chartOptions.series.push({ name: tt, data: [] });
