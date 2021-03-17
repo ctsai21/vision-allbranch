@@ -9,18 +9,12 @@
 <div id="stream-filters">
   <mat-chip-list #cl="matChipList" [aria-label]="filterType.display_type" selectable multiple
     *ngFor="let filterType of filterList">
-    <mat-chip
-      [color]="filterType.color"
-      #c="matChip"
-      *ngFor="let filter of filterType.filters"
-      (click)="toggleFilter(c, filter)"
-      [matTooltip]="filter.tooltip? filter.tooltip : filter.display_name"
-      [value]="filter.value"
-      [(selected)]="filter.selected"
-    >
-      {{filter.display_name}}
+    <mat-chip [color]="filterType.color" #c="matChip" *ngFor="let filter of filterType.filters"
+      (click)="toggleFilter(c, filter)" [matTooltip]="filter.tooltip? filter.tooltip : filter.display_name"
+      [value]="filter.value" [(selected)]="filter.selected">
+      <mat-icon *ngIf="filter.icon">{{filter.icon}}</mat-icon>
+      {{filter.icon? '' : filter.display_name}}
     </mat-chip>
-    <div class="divider"></div>
   </mat-chip-list>
 </div>
 <div class="stream-list" *ngFor="let stream of (filteredStreamList | streamFilter: {stid: sid}); trackBy: getStreamIndex">
