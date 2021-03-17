@@ -1,24 +1,32 @@
 mat-icon.mat-card-avatar {
-    font-size: 40px;
+  font-size: 40px;
 }
+
 .spacecraft-cards {
-    display: flex;
-    flex-wrap: wrap;
-    flex-direction: row;
-    margin-right: -1rem;
-    
-    mat-card.spacecraft {
-        width: calc((100% - 4rem)/3 - 2rem);
-        margin-right: 1rem;
-        margin-bottom: 1.5rem;
-        mat-card-subtitle.institution {
-            text-transform: uppercase;
-        }
-        .station-id {
-            text-transform: uppercase;
-        }
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  margin-right: -1rem;
+
+  .spacecraft-image {
+    height: auto;
+  }
+
+  mat-card.spacecraft {
+    width: calc((100% - 4rem)/3 - 2rem);
+    margin-right: 1rem;
+    margin-bottom: 1.5rem;
+
+    mat-card-subtitle.institution {
+      text-transform: uppercase;
     }
-    mat-card.spacecraft:nth-of-type(3n) {
-        margin-right: 0;
+
+    .station-id {
+      text-transform: uppercase;
     }
+  }
+
+  mat-card.spacecraft:nth-of-type(3n) {
+    margin-right: 0;
+  }
 }
