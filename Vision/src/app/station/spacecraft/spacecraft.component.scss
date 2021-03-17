@@ -18,6 +18,14 @@ img.spacecraft {
   }
 }
 
+.divider {
+  height: 1rem;
+  margin-left: 0.5rem;
+  border: 1px solid;
+  border-color: inherit;
+  border-radius: 5px;
+}
+
 .stream-list {
   @include vertical-gutters();
 }
