@@ -243,24 +243,33 @@ class FoveaModel:
                 self.tlm_station_latency_dict[key] = def_latency
             for row in cursor.fetchall():
                 if not self.tlm_timestamp:
-                  self.tlm_timestamp = row[-3]
+                    self.tlm_timestamp = row[-3]
                 stid = re.sub(r'.*\@', '', row[1]).lower()
                 stream_id = '.'.join((
-                  'tlm',
-                  row[0],
-                  row[1],
-                  row[2],
-                  row[3],
-                  row[4],
-                  row[5],
-                  row[6],
-                  row[7],
-                  row[8],
-                  row[9],
-                  row[10].rsplit('.', 1)[0],
-                  row[-2]
+                    'tlm', row[0], row[1], row[2], row[3], row[4],
+                    row[5], row[6], row[7], row[8], row[9],
+                    row[10].rsplit('.', 1)[0], row[-2]
                 )).lower()
-                self.spacecrafts_dict[row[0]].add_stream(stream_id)
+                stream_info = {
+                  'stream_id': stream_id,
+                  'stream_type': 'telemetry',
+                  'msg_type': row[-2],
+                  'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                  'data_route': row[9],
+                  'sc_id': row[0],
+                  'msg_src': row[1],
+                  'dss_id': row[2],
+                  'equip_id': row[3],
+                  'vs_id': row[4],
+                  'vc_id': row[5],
+                  'pc_id': row[6],
+                  'dl_band': row[7],
+                  'data_type': row[8],
+                  'trk_type': None,
+                  'trk_subtype': None,
+                  'trk_chan_num': None
+                }
+                self.spacecrafts_dict[row[0]].add_stream(stream_info)
                 if row[-3] > self.tlm_timestamp:
                     await self.update_stream(stream_id, row[-1], row[-3], cb)
                     self.update_station_latency(stid, 'tlm', row[-1], row[-5])
@@ -297,18 +306,29 @@ class FoveaModel:
                     self.trk_timestamp = row[-3]
                 stid = re.sub(r'.*\@', '', row[1]).lower()
                 stream_id = '.'.join((
-                  'trk',
-                  row[0],
-                  row[1],
-                  row[2],
-                  row[3],
-                  row[4],
-                  row[5],
-                  row[6],
-                  row[7].rsplit('.', 1)[0],
-                  row[-2]
+                    'trk', row[0], row[1], row[2], row[3], row[4],
+                    row[5], row[6], row[7].rsplit('.', 1)[0], row[-2]
                 )).lower()
-                self.spacecrafts_dict[row[0]].add_stream(stream_id)
+                stream_info = {
+                    'stream_id': stream_id,
+                    'stream_type': 'tracking',
+                    'msg_type': row[-2],
+                    'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                    'data_route': row[6],
+                    'sc_id': row[0],
+                    'msg_src': row[1],
+                    'dss_id': row[2],
+                    'equip_id': None,
+                    'vs_id': None,
+                    'vc_id': None,
+                    'pc_id': None,
+                    'dl_band': None,
+                    'data_type': None,
+                    'trk_type': row[3],
+                    'trk_subtype': row[4],
+                    'trk_chan_num': row[5]
+                  }
+                self.spacecrafts_dict[row[0]].add_stream(stream_info)
                 if row[-3] > self.trk_timestamp:
                     await self.update_stream(stream_id, row[-1], row[-3], cb)
                     self.update_station_latency(stid, 'trk', row[-1], row[-5])
