@@ -4,10 +4,8 @@
 </h1>
 <section class="spacecraft-cards">
   <mat-card class="spacecraft" *ngFor="let spacecraft of station.spacecraft; trackBy: getSpacecraftIndex">
-    <a [routerLink]="['/station', sid, spacecraft.id]">
-      <img mat-card-image class="spacecraft-image" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}"
+    <img mat-card-image [routerLink]="['/station', sid, spacecraft.id]" class="spacecraft-image" src="/assets/{{spacecraft.image ? spacecraft.image : 'default.jpg'}}"
         alt="Photo of {{spacecraft.name}}">
-    </a>
     <mat-card-header>
       <mat-icon mat-card-avatar fontSet="fas" fontIcon="fa-satellite"></mat-icon>
       <mat-card-title>{{spacecraft.display_name}}</mat-card-title>
