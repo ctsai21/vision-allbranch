@@ -36,7 +36,6 @@ export class VisionStreamComponent implements OnInit {
       datetimeUTC: true
     },
     yaxis: {
-      decimalsInFloat: 4,
       title: {
         text: "seconds"
       }
@@ -233,12 +232,6 @@ export class VisionStreamComponent implements OnInit {
         this.chartOptions.colors = ['#483D8B'];
         this.chartOptions.fill.type = "solid";
         this.chartOptions.fill.gradient.colorStops = [];
-        this.chartOptions.chart.type = "area";
-        this.chartOptions.stroke = {
-          width: 1,
-          curve: "smooth"
-        };
-        this.chartOptions.yaxis.decimalsInFloat = 0;
         switch (this.chartOptions.series[i].name) {
           case "bit_rate":
             this.chartOptions.title.text = "Bit Rate";
@@ -246,7 +239,7 @@ export class VisionStreamComponent implements OnInit {
             break;
           case "record_count":
             this.chartOptions.title.text = "Record Count";
-            this.chartOptions.yaxis.title.text = "records";
+            this.chartOptions.yaxis.title.text = "records per min";
             break;
         }
       }
