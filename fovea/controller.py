@@ -75,5 +75,6 @@ class FoveaController:
     async def update_all_data(self):
         self.model.update_sc_list()
         self.model.clear_sc_streams()
+        self.model.clear_latency()
         await self.model.update_tlm_stream_data(self.broadcast)
         await self.model.update_trk_stream_data(self.broadcast)
