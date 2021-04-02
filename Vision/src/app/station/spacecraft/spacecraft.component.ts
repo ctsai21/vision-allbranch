@@ -1,8 +1,11 @@
 import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { MatButtonToggle } from '@angular/material/button-toggle';
 import { MatChip, MatChipList } from '@angular/material/chips';
 import { DsnService } from '../../dsn.service';
 import { Spacecraft } from '../../spacecraft.model';
+import { filter } from 'rxjs/operators';
+
 
 export interface SpacecraftRoute {
   sid: string,
@@ -91,9 +94,8 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     console.log(cl.selected);
   }
 
-  toggleFilter(chip: MatChip, filter: any) {
-    chip.toggleSelected();
-    filter.selected = chip.selected;
+  toggleFilter(checked: boolean, filter: any) {
+    filter.selected = checked;
     this.onFilterChange();
   }
 
