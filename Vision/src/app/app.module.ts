@@ -20,6 +20,7 @@ import { StreamFilterPipe } from './stream-filter.pipe';
 import { AppConfig } from './app.config';
 import { LatencyClassPipe } from './latency-class.pipe';
 import { StreamContainerComponent } from './station/spacecraft/stream-container/stream-container.component';
+import { FilterSelectorComponent } from './components/filter-selector.component';
 
 export function initializeApp(appConfig: AppConfig) {
   return () => appConfig.load();
@@ -35,7 +36,8 @@ export function initializeApp(appConfig: AppConfig) {
     VisionStreamComponent,
     StreamFilterPipe,
     LatencyClassPipe,
-    StreamContainerComponent
+    StreamContainerComponent,
+    FilterSelectorComponent,
   ],
   imports: [
     AppRoutingModule,
@@ -45,7 +47,7 @@ export function initializeApp(appConfig: AppConfig) {
     HttpClientModule,
     MaterialModule,
     StationRoutingModule,
-    NgApexchartsModule
+    NgApexchartsModule,
   ],
   providers: [
     AppConfig,
@@ -53,7 +55,7 @@ export function initializeApp(appConfig: AppConfig) {
       provide: APP_INITIALIZER,
       useFactory: initializeApp,
       deps: [AppConfig], multi: true
-    }
+    },
   ],
   bootstrap: [AppComponent]
 })

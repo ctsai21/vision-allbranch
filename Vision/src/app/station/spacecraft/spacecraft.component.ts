@@ -22,37 +22,8 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   public spacecraft: Spacecraft = {id: '', name: ''};
   public scid: string;
   public sid: string;
+  public selectedFilters = [];
   public filteredStreamList = [];
-  public filterList = [
-    {
-      display_type: 'Stream Type',
-      color: 'primary',
-      filters: [
-        { type: 'stream_type', display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: false },
-        { type: 'stream_type', display_name: 'Tracking', tooltip: '', icon: 'my_location', value: 'tracking', selected: false },
-      ]
-    },
-    {
-      display_type: 'Capture or Delivery',
-      color: 'accent',
-      filters: [
-        { type: 'cap_or_dlv', display_name: 'Capture', tooltip: '', value: 'capture', selected: false },
-        { type: 'cap_or_dlv', display_name: 'Delivery', tooltip: '', value: 'delivery', selected: false },
-      ]
-    },
-    {
-      display_type: 'Data Route',
-      color: 'primary',
-      filters: [
-        { type: 'data_route', display_name: 'HSF', tooltip: 'Human Spaceflight', value: 'hsf', selected: false },
-        { type: 'data_route', display_name: 'HRLL', tooltip: 'High Rate, Low Latency', value: 'hrll', selected: false },
-        { type: 'data_route', display_name: 'Expedited', tooltip: '', value: 'expedited', selected: false },
-        { type: 'data_route', display_name: 'CFDP', tooltip: 'CCSDS File Delivery Protocol', value: 'cfdp', selected: false },
-        { type: 'data_route', display_name: 'Complete', tooltip: '', value: 'complete', selected: false },
-        { type: 'data_route', display_name: 'Offline', tooltip: '', value: 'offline', selected: false },
-      ]
-    },
-  ]
 
   constructor(private dsn: DsnService, private route: ActivatedRoute) {}
 
@@ -60,21 +31,16 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     return stream.stream_id;
   }
 
-  onFilterChange() {
-    let selectedFilters = [];
-    for (let i = 0; i < this.filterList.length; i++) {
-      const filters = this.filterList[i].filters;
-      selectedFilters = selectedFilters.concat(filters.filter(filter => filter.selected));
-    }
-    if (selectedFilters.length) {
+  filterStreams() {
+    if (this.selectedFilters.length) {
       this.filteredStreamList = this.spacecraft.streams.filter(stream => {
         const typesFound = {};
-        for (let i = 0; i < selectedFilters.length; i++) {
-          const filterType = selectedFilters[i].type;
+        for (let i = 0; i < this.selectedFilters.length; i++) {
+          const filterType = this.selectedFilters[i].type;
           if (!typesFound.hasOwnProperty(filterType)) {
             typesFound[filterType] = false;
           }
-          if (stream[filterType] === selectedFilters[i].value) {
+          if (stream[filterType] === this.selectedFilters[i].value) {
             typesFound[filterType] = true;
           }
         }
@@ -90,13 +56,9 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     }
   }
 
-  filterChanged(cl: MatChipList) {
-    console.log(cl.selected);
-  }
-
-  toggleFilter(checked: boolean, filter: any) {
-    filter.selected = checked;
-    this.onFilterChange();
+  onFilterChange(filters) {
+    this.selectedFilters = filters;
+    this.filterStreams();
   }
 
   ngOnInit() {
@@ -106,7 +68,7 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
       this.dsn.getSpacecraft(this.scid).subscribe((data: Spacecraft)=>{
         this.spacecraft = data;
         this.filteredStreamList = data.streams;
-        this.onFilterChange();
+        this.filterStreams();
         console.debug('spacecraft %s:', this.scid, data);
       });
     });
