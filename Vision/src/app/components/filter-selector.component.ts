@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, Input, SimpleChanges } from '@angular/core';
 
 @Component({
   selector: 'filter-selector',
@@ -6,6 +6,7 @@ import { Component, OnInit, Output, EventEmitter } from '@angular/core';
   styleUrls: ['./filter-selector.component.scss']
 })
 export class FilterSelectorComponent implements OnInit {
+  @Input() filterReset: boolean;
   @Output() filterChange = new EventEmitter();
 
   public filterList = [
@@ -41,6 +42,18 @@ export class FilterSelectorComponent implements OnInit {
 
   constructor() { }
 
+  clearSelectedFilters() {
+    for (let i = 0; i < this.filterList.length; i++) {
+      for (let j = 0; j < this.filterList[i].filters.length; j++) {
+        const filter = this.filterList[i].filters[j];
+        if (filter.selected) {
+          filter.selected = false;
+        }
+      }
+    }
+    console.log(this.filterList);
+  }
+
   toggleFilter(checked: boolean, filter: any) {
     filter.selected = checked;
     let selectedFilters = [];
@@ -52,6 +65,13 @@ export class FilterSelectorComponent implements OnInit {
   }
 
   ngOnInit(): void {
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes.filterReset.currentValue) {
+      this.clearSelectedFilters();
+      this.filterReset = false;
+    }
   }
 
 }

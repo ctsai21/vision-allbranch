@@ -1,0 +1,47 @@
+<mat-card fxLayout="column" fxLayoutGap="0.5rem" class="filter-container">
+  <h3>Select and input historical data search filters</h3>
+  <div fxLayout="row">
+    <form [formGroup]="rangeFormGroup">
+      <mat-form-field appearance="outline">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate placeholder="Start date" formControlName="start">
+          <input matEndDate placeholder="End date" formControlName="end">
+        </mat-date-range-input>
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+        <mat-error>Date range is required</mat-error>
+      </mat-form-field>
+    </form>
+  </div>
+  <filter-selector (filterChange)="onFilterSelectorChanged($event)" [filterReset]="filterReset"></filter-selector>
+  <div fxLayout="row" fxLayoutGap="1rem">
+    <mat-form-field fxFlex="25%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="scId" placeholder="Spacecraft ID">
+    </mat-form-field>
+    <mat-form-field fxFlex="25%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="dss" placeholder="DSS">
+    </mat-form-field>
+    <mat-form-field fxFlex="25%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="channel" placeholder="Channel">
+    </mat-form-field>
+  </div>
+  <div fxLayout="row" fxLayoutGap="1rem">
+    <mat-form-field fxFlex="25%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="tlmVStream" placeholder="Telemetry Virtual Stream">
+    </mat-form-field>
+    <mat-form-field fxFlex="25%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="tlmVChannel" placeholder="Telemetry Virtual Channel">
+    </mat-form-field>
+    <mat-form-field fxFlex="25%"appearance="fill">
+      <input matInput type="text" [(ngModel)]="trackType" placeholder="Tracking Type">
+    </mat-form-field>
+    <mat-form-field fxFlex="25%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="trackSubtype" placeholder="Tracking Subtype">
+    </mat-form-field>
+  </div>
+  <div fxLayout="row" fxLayoutGap="1rem">
+    <button mat-raised-button color="primary" (click)="search()">Search</button>
+    <button mat-raised-button color="secondary" (click)="clear()">Clear</button>
+  </div>
+</mat-card>

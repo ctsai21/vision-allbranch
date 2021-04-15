@@ -13,6 +13,12 @@
   margin-left: 0.5rem;
 }
 
+#app-title {
+  a {
+    margin-right: 1rem;
+  }
+}
+
 #sidenav-header {
   display: flex;
   flex-direction: row-reverse;
