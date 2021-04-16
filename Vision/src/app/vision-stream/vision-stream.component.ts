@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
+import { R3TargetBinder } from '@angular/compiler';
 
 @Component({
   selector: 'vision-stream',
@@ -56,7 +57,10 @@ export class VisionStreamComponent implements OnInit {
     stroke: {
       width: 1,
       curve: "straight"
-    },    
+    },
+    markers: {
+      size: 4
+    },
     fill: {
       type: "gradient",
       gradient: {
