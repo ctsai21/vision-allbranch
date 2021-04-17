@@ -82,7 +82,10 @@ class SplunkThread(Thread):
             cursor = self.db_conn.cursor()
             for result in results.ResultsReader(self.do_export_search(search_query)):
                 if isinstance(result, dict) and len(result) == 2:
-                    values = (result['msgSrc'], ','.join(result['scId']))
+                    if type(result['scId']) == list:
+                        values = (result['msgSrc'], ','.join(result['scId']))
+                    else:
+                        values = (result['msgSrc'], (result['scId']))
                     cursor.execute(
                         "INSERT INTO st_sc_list_table(msgSrc,scId) VALUES(?,?) ON CONFLICT(msgSrc) DO UPDATE SET scId=excluded.scId;",
                         values
