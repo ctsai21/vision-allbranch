@@ -9,6 +9,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 export class HistoryComponent implements OnInit {
   public startDate: string | null;
   public endDate: string | null;
+  public stId: string | null;
   public scId: string | null;
   public dss: string | null;
   public channel: string | null;
@@ -105,6 +106,7 @@ export class HistoryComponent implements OnInit {
   clear() {
     this.rangeFormGroup.reset()
     this.filterReset = true;
+    this.stId = '';
     this.scId = '';
     this.dss = '';
     this.channel = '';

@@ -37,3 +37,10 @@
   top: 0;
   z-index: 1000;
 }
+
+.nav-button {
+  margin-left: 0.5rem;
+  mat-icon {
+    font-size: 2rem;
+  }
+}

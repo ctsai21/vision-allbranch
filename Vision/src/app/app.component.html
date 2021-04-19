@@ -9,18 +9,19 @@
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <mat-toolbar class="header-toolbar">
+    <mat-toolbar class="header-toolbar" color="primary">
       <button mat-icon-button aria-label="Open side nav" (click)="toggleSidenav()">
         <mat-icon>menu</mat-icon>
       </button>
       <section id="app-title">
         <span>
-          <a [routerLink]="['/']">Home</a>
-          <a [routerLink]="['/history']">Historical Data</a>
+          <button mat-button class="nav-button" mat-icon-button aria-label="Homepage" [routerLink]="['/']">
+            <mat-icon>home</mat-icon>
+          </button>
+          <button mat-button class="nav-button" mat-icon-button aria-label="Historical Data" [routerLink]="['/history']">
+            <mat-icon>history</mat-icon>
+          </button>
         </span>
-      </section>
-      <section id="version">
-        <span class="version">Vision {{version.version}}</span>
       </section>
       <span class="spacer"></span>
       <div class="theme-toggle">
@@ -29,6 +30,9 @@
         </mat-slide-toggle>
         <mat-icon class="toggle-icon toggle-right">brightness_3</mat-icon>
       </div>
+      <section id="version">
+        <span class="version">Vision {{version.version}}</span>
+      </section>
     </mat-toolbar>
     <router-outlet></router-outlet>
   </mat-sidenav-content>

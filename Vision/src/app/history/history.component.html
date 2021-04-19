@@ -16,27 +16,30 @@
   </div>
   <filter-selector (filterChange)="onFilterSelectorChanged($event)" [filterReset]="filterReset"></filter-selector>
   <div fxLayout="row" fxLayoutGap="1rem">
-    <mat-form-field fxFlex="25%" appearance="fill">
+    <mat-form-field fxFlex="20%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="stId" placeholder="Station ID">
+    </mat-form-field>
+    <mat-form-field fxFlex="20%" appearance="fill">
       <input matInput type="text" [(ngModel)]="scId" placeholder="Spacecraft ID">
     </mat-form-field>
-    <mat-form-field fxFlex="25%" appearance="fill">
+    <mat-form-field fxFlex="20%" appearance="fill">
       <input matInput type="text" [(ngModel)]="dss" placeholder="DSS">
     </mat-form-field>
-    <mat-form-field fxFlex="25%" appearance="fill">
+    <mat-form-field fxFlex="20%" appearance="fill">
       <input matInput type="text" [(ngModel)]="channel" placeholder="Channel">
     </mat-form-field>
   </div>
   <div fxLayout="row" fxLayoutGap="1rem">
-    <mat-form-field fxFlex="25%" appearance="fill">
-      <input matInput type="text" [(ngModel)]="tlmVStream" placeholder="Telemetry Virtual Stream">
+    <mat-form-field fxFlex="20%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="tlmVStream" placeholder="Telem Virtual Stream">
     </mat-form-field>
-    <mat-form-field fxFlex="25%" appearance="fill">
-      <input matInput type="text" [(ngModel)]="tlmVChannel" placeholder="Telemetry Virtual Channel">
+    <mat-form-field fxFlex="20%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="tlmVChannel" placeholder="Telem Virtual Channel">
     </mat-form-field>
-    <mat-form-field fxFlex="25%"appearance="fill">
+    <mat-form-field fxFlex="20%"appearance="fill">
       <input matInput type="text" [(ngModel)]="trackType" placeholder="Tracking Type">
     </mat-form-field>
-    <mat-form-field fxFlex="25%" appearance="fill">
+    <mat-form-field fxFlex="20%" appearance="fill">
       <input matInput type="text" [(ngModel)]="trackSubtype" placeholder="Tracking Subtype">
     </mat-form-field>
   </div>
