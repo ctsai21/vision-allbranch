@@ -56,7 +56,10 @@ export class VisionStreamComponent implements OnInit {
     stroke: {
       width: 1,
       curve: "straight"
-    },    
+    },
+    markers: {
+      size: 4
+    },
     fill: {
       type: "gradient",
       gradient: {
