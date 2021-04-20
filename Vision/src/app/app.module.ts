@@ -1,7 +1,7 @@
 import { BrowserModule } from '@angular/platform-browser';
 import { APP_INITIALIZER } from '@angular/core';
 import { NgModule } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { NgApexchartsModule } from "ng-apexcharts";
@@ -20,6 +20,8 @@ import { StreamFilterPipe } from './stream-filter.pipe';
 import { AppConfig } from './app.config';
 import { LatencyClassPipe } from './latency-class.pipe';
 import { StreamContainerComponent } from './station/spacecraft/stream-container/stream-container.component';
+import { FilterSelectorComponent } from './components/filter-selector.component';
+import { HistoryComponent } from './history/history.component';
 
 export function initializeApp(appConfig: AppConfig) {
   return () => appConfig.load();
@@ -35,17 +37,20 @@ export function initializeApp(appConfig: AppConfig) {
     VisionStreamComponent,
     StreamFilterPipe,
     LatencyClassPipe,
-    StreamContainerComponent
+    StreamContainerComponent,
+    FilterSelectorComponent,
+    HistoryComponent,
   ],
   imports: [
     AppRoutingModule,
     BrowserModule,
     FlexLayoutModule,
     FormsModule,
+    ReactiveFormsModule,
     HttpClientModule,
     MaterialModule,
     StationRoutingModule,
-    NgApexchartsModule
+    NgApexchartsModule,
   ],
   providers: [
     AppConfig,
@@ -53,7 +58,7 @@ export function initializeApp(appConfig: AppConfig) {
       provide: APP_INITIALIZER,
       useFactory: initializeApp,
       deps: [AppConfig], multi: true
-    }
+    },
   ],
   bootstrap: [AppComponent]
 })

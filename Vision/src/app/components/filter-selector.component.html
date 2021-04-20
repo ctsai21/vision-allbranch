@@ -1,0 +1,15 @@
+<div class="filter-selector-container">
+  <mat-button-toggle-group multiple *ngFor="let filterType of filterList">
+    <mat-button-toggle
+      #bt="matButtonToggle"
+      *ngFor="let filter of filterType.filters"
+      [value]="filter.value"
+      [checked]="filter.selected"
+      [matTooltip]="filter.tooltip ? filter.tooltip : filter.display_name"
+      (click)="toggleFilter(bt.checked, filter)"
+    >
+      <mat-icon *ngIf="filter.icon">{{filter.icon}}</mat-icon>
+      {{filter.icon ? '' : filter.display_name}}
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
