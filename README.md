@@ -57,3 +57,40 @@ Deployment has been tested on a Xeon E5-2686 with 15 GiB of RAM running RHEL 7.8
    Be sure to edit the vhost configuration to only the needed CSP sources.
 9. Configure firewall to open the server ports in the correct zone.
 10. Restart httpd (`sudo service httpd restart `).
+
+Deploy latest build
+----------
+Deploy latest build on an already deployed system on AWS VM
+1. Stop services (as root)
+```
+service  httpd stop
+service fovea.service stop
+```
+
+2. Pull from github/checkout target branch (as user Vision)
+```
+cd /usr/share/vision/
+git checkout master
+git pull
+```
+OR
+```
+cd /usr/share/vision/
+git fetch
+git checkout <BRANCH>
+```
+
+3. Build (as root)
+```
+cd /usr/share/vision/Vision/
+yarn install
+ng build --prod
+sudo chcon -R -t httpd_sys_content_t dist/Vision
+```
+
+4. Restart Services (as root)
+```
+service fovea.service start
+service httpd start
+```
+
