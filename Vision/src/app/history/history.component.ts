@@ -19,6 +19,7 @@ export class HistoryComponent implements OnInit {
   public trackType: string | null;
   public trackSubtype: string | null;
   public filterReset: boolean;
+  public streamList;
   public rangeFormGroup = new FormGroup({
     start: new FormControl(null, Validators.required),  
     end: new FormControl(null, Validators.required)  
@@ -132,7 +133,7 @@ export class HistoryComponent implements OnInit {
         searchParams['trk_subtype'] = this.trackSubtype;
       }
       this.dsn.searchStreams(searchParams).subscribe(streamList => {
-        console.log(streamList);
+        this.streamList = streamList;
       });
     }
   }

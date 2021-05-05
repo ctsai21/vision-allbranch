@@ -222,14 +222,19 @@ export class VisionStreamComponent implements OnInit {
   private loadHistory(streamData: object) {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       streamData[this.chartOptions.series[i].name].forEach(datum => {
-        this.updateChannel(datum)
+        this.updateChannel(datum);
       });
     }
   }
 
   /* loads any data if provided as input */
   private loadInputData() {
-
+    for (let i = 0; i < this.inputData.length; i++) {
+      const chartData = this.inputData[i].map(datum => {
+        return {x: new Date(datum.msg_time), y: datum.data};
+      });
+      this.chartOptions.series[i].data = chartData;
+    }
   }
 
   /* initializes/changes the chart options for the single series charts */
@@ -264,10 +269,8 @@ export class VisionStreamComponent implements OnInit {
 
   private subscribeToChannels() {
     this.data = {};
-    this.clearChartData();
     this.dsn.subscribeToChannel(this.streamId);
     if (!this.subscriptions.has(this.streamId)) {
-      console.log('Subscribing to %s listener...', this.streamId);
       this.subscriptions.set(this.streamId, this.dsn.store$[this.streamId].subscribe((upd: VisionUpdate) => {
         this.updateChannel(upd.data);
       }));
@@ -276,13 +279,13 @@ export class VisionStreamComponent implements OnInit {
 
   private unsubscribeAll() {
     this.subscriptions.forEach((sub, channel) => {
-      console.log('Unsubscribing from %s listener...', channel);
       sub.unsubscribe();
     });
     this.subscriptions.clear();
   }
 
   ngOnInit() {
+    this.clearChartData();
     this.initCharts();
     if (this.inputData) {
       this.loadInputData();

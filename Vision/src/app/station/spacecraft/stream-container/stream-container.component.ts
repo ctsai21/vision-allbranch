@@ -73,16 +73,16 @@ export class StreamContainerComponent implements OnInit {
   }
 
   ngOnInit() {
-    if (this.inputData) {
-        this.streamData.latencies = [this.inputData.max_latency, this.inputData.avg_latency, this.inputData.min_latency];
-        this.streamData.bit_rate = [this.inputData.bit_rate];
-        this.streamData.record_count = [this.inputData.record_count];
-    }
   }
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes.streamId.currentValue !== changes.streamId.previousValue) {
       this.isExpanded = false;
+      if (this.inputData) {
+        this.streamData.latencies = [this.inputData.max_latency, this.inputData.avg_latency, this.inputData.min_latency];
+        this.streamData.bit_rate = [this.inputData.bit_rate];
+        this.streamData.record_count = [this.inputData.record_count];
+      }
     }
   }
 
