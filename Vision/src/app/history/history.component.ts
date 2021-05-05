@@ -19,6 +19,7 @@ export class HistoryComponent implements OnInit {
   public trackType: string | null;
   public trackSubtype: string | null;
   public filterReset: boolean;
+  public inProgress: boolean = false;
   public streamList;
   public rangeFormGroup = new FormGroup({
     start: new FormControl(null, Validators.required),  
@@ -106,6 +107,8 @@ export class HistoryComponent implements OnInit {
     const startDate = this.rangeFormGroup.get('start').value
     const endDate = this.rangeFormGroup.get('end').value
     if (startDate && endDate) {
+      this.inProgress = true;
+      this.streamList = [];
       let searchParams = {
         ...this.selectedFilters,
         start_date: startDate.toISOString(),
@@ -133,6 +136,7 @@ export class HistoryComponent implements OnInit {
         searchParams['trk_subtype'] = this.trackSubtype;
       }
       this.dsn.searchStreams(searchParams).subscribe(streamList => {
+        this.inProgress = false;
         this.streamList = streamList;
       });
     }

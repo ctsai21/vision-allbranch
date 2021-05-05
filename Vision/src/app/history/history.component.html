@@ -48,7 +48,10 @@
     <button mat-raised-button color="secondary" (click)="clear()">Clear</button>
   </div>
 </mat-card>
-
+<div fxLayout="column" fxLayoutGap="3rem" fxLayoutAlign="center center" *ngIf="inProgress">
+  <div></div>
+  <mat-spinner></mat-spinner>
+</div>
 <div class="stream-list" *ngFor="let stream of streamList">
   <stream-container [streamId]="stream.stream_id" [inputData]="stream.data"></stream-container>
 </div>
