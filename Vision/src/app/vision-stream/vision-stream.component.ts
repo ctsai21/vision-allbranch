@@ -227,6 +227,11 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
+  /* loads any data if provided as input */
+  private loadInputData() {
+
+  }
+
   /* initializes/changes the chart options for the single series charts */
   private initCharts() {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
@@ -278,15 +283,22 @@ export class VisionStreamComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.subscribeToChannels();
     this.initCharts();
-    this.getHistory(this.streamId);
+    if (this.inputData) {
+      this.loadInputData();
+    } else {
+        this.subscribeToChannels();
+        this.getHistory(this.streamId);
+    }
   }
 
   ngOnDestroy() {
-    this.unsubscribeAll();
+    if (!this.inputData) {
+      this.unsubscribeAll();
+    }
   }
 
   @Input() streamId: string;
   @Input() telemTypes: string[];
+  @Input() inputData: any[];
 }

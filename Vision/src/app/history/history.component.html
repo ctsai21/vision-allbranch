@@ -1,5 +1,5 @@
 <mat-card fxLayout="column" fxLayoutGap="0.5rem" class="filter-container">
-  <h3>Select and input historical data search filters</h3>
+  <h3>Select date range and other historical search filters</h3>
   <div fxLayout="row">
     <form [formGroup]="rangeFormGroup">
       <mat-form-field appearance="outline">
@@ -14,7 +14,10 @@
       </mat-form-field>
     </form>
   </div>
-  <filter-selector (filterChange)="onFilterSelectorChanged($event)" [filterReset]="filterReset"></filter-selector>
+  <filter-selector
+    (filterChange)="onFilterSelectorChanged($event)"
+    [(filterReset)]="filterReset"
+  ></filter-selector>
   <div fxLayout="row" fxLayoutGap="1rem">
     <mat-form-field fxFlex="20%" appearance="fill">
       <input matInput type="text" [(ngModel)]="stId" placeholder="Station ID">
@@ -24,9 +27,6 @@
     </mat-form-field>
     <mat-form-field fxFlex="20%" appearance="fill">
       <input matInput type="text" [(ngModel)]="dss" placeholder="DSS">
-    </mat-form-field>
-    <mat-form-field fxFlex="20%" appearance="fill">
-      <input matInput type="text" [(ngModel)]="channel" placeholder="Channel">
     </mat-form-field>
   </div>
   <div fxLayout="row" fxLayoutGap="1rem">

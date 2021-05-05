@@ -1,12 +1,17 @@
-import { Component, Input, SimpleChanges } from '@angular/core';
+import { Component, Input, OnInit, SimpleChanges } from '@angular/core';
 
 @Component({
   selector: 'stream-container',
   templateUrl: './stream-container.component.html',
   styleUrls: ['./stream-container.component.scss']
 })
-export class StreamContainerComponent {
+export class StreamContainerComponent implements OnInit {
   public isExpanded: boolean = false;
+  public streamData = {
+    latencies: null,
+    bit_rate: null,
+    record_count: null,
+  };
 
   getSeriesType(series: string) {
     if ( series.toLowerCase().includes('dlvseries') )
@@ -67,6 +72,14 @@ export class StreamContainerComponent {
     this.isExpanded = !this.isExpanded;
   }
 
+  ngOnInit() {
+    if (this.inputData) {
+        this.streamData.latencies = [this.inputData.max_latency, this.inputData.avg_latency, this.inputData.min_latency];
+        this.streamData.bit_rate = [this.inputData.bit_rate];
+        this.streamData.record_count = [this.inputData.record_count];
+    }
+  }
+
   ngOnChanges(changes: SimpleChanges) {
     if (changes.streamId.currentValue !== changes.streamId.previousValue) {
       this.isExpanded = false;
@@ -74,4 +87,5 @@ export class StreamContainerComponent {
   }
 
   @Input() streamId: string;
+  @Input() inputData;
 }
