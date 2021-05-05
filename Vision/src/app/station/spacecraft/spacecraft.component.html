@@ -9,5 +9,5 @@
 <h3>Filter data streams by:</h3>
 <filter-selector (filterChange)="onFilterChanged($event)"></filter-selector>
 <div class="stream-list" *ngFor="let stream of (filteredStreamList | streamFilter: {stid: sid}); trackBy: getStreamIndex">
-  <stream-container [streamId]="stream.stream_id"></stream-container>
+  <stream-container [streamId]="stream.stream_id" [streamInfo]="stream"></stream-container>
 </div>

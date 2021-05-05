@@ -5,14 +5,14 @@
     </mat-icon>
   </button>
   <div class="streamTitle">
-    {{parseStreamIdTitle(streamId)}} | 
+    {{parseStreamTitle()}} | 
   </div>
   <div class="stream">
-    {{parseStreamIdStream(streamId)}}
+    {{parseStreamInfo()}}
   </div>
 </h3>
 <div fxLayout="row" fxLayoutAlign="space-between" class="row-container" *ngIf="isExpanded">
-  <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']" [inputData]="streamData.latencies"></vision-stream>
-  <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['bit_rate']" [inputData]="streamData.bit_rate"></vision-stream>
-  <vision-stream fxFlex="33%" [streamId]="streamId" [telemTypes]="['record_count']" [inputData]="streamData.record_count"></vision-stream>
+  <vision-stream fxFlex="33%" [streamId]="streamInfo.stream_id" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']" [inputData]="streamData.latencies"></vision-stream>
+  <vision-stream fxFlex="33%" [streamId]="streamInfo.stream_id" [telemTypes]="['bit_rate']" [inputData]="streamData.bit_rate"></vision-stream>
+  <vision-stream fxFlex="33%" [streamId]="streamInfo.stream_id" [telemTypes]="['record_count']" [inputData]="streamData.record_count"></vision-stream>
 </div>

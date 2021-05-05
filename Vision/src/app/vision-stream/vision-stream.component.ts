@@ -1,7 +1,7 @@
 import { Component, OnInit, Input } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
-import { VisionUpdate } from '../vision-socket.model';
+import { VisionUpdate, VisionDatum } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
 
 @Component({
@@ -117,7 +117,7 @@ export class VisionStreamComponent implements OnInit {
   constructor(private dsn: DsnService, private stream: StreamService) {}
 
   /* adds new data to the graphs */
-  private updateChannel(datum) {
+  private updateChannel(datum: VisionDatum) {
     let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if (datum.telem_type === this.chartOptions.series[i].name) {
@@ -221,7 +221,7 @@ export class VisionStreamComponent implements OnInit {
   /* populates the chart with historical data */
   private loadHistory(streamData: object) {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
-      streamData[this.chartOptions.series[i].name].forEach(datum => {
+      streamData[this.chartOptions.series[i].name].forEach((datum: VisionDatum) => {
         this.updateChannel(datum);
       });
     }
@@ -230,7 +230,7 @@ export class VisionStreamComponent implements OnInit {
   /* loads any data if provided as input */
   private loadInputData() {
     for (let i = 0; i < this.inputData.length; i++) {
-      const chartData = this.inputData[i].map(datum => {
+      const chartData = this.inputData[i].map((datum: VisionDatum) => {
         return {x: new Date(datum.msg_time), y: datum.data};
       });
       this.chartOptions.series[i].data = chartData;

@@ -53,5 +53,5 @@
   <mat-spinner></mat-spinner>
 </div>
 <div class="stream-list" *ngFor="let stream of streamList">
-  <stream-container [streamId]="stream.stream_id" [inputData]="stream.data"></stream-container>
+  <stream-container [streamId]="stream.stream_id" [streamInfo]="stream" [showMoreInfo]="true"></stream-container>
 </div>
