@@ -1,12 +1,4 @@
-[
-    {
-        "id": "23",
-        "name": "em1",
-        "display_name": "Artemis",
-        "image": "em1.jpg",
-        "operator": ["nasa"]
-    },
-    {
+[{
         "id": "37",
         "name": "hyb2",
         "display_name": "Hayabusa2",
@@ -25,424 +17,374 @@
         "name": "vgr2",
         "display_name": "Voyager 2",
         "image": "voy2.jpg",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "76",
         "name": "msl",
         "display_name": "Curiosity Rover",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "170",
         "name": "jwst",
         "display_name": "James Webb Space Telescope",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "96",
         "name": "spp",
         "display_name": "Parker Solar Probe",
-        "operator": [
-            "nasa"
-        ]
-    },
-    {
-        "id": "33",
-        "name": "svg1",
-        "display_name": "Simulated Voyager 1",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "42",
-        "name": "svg2",
-        "display_name": "Simulated Voyager 2",
-        "operator": [
-            "nasa"
-        ]
+        "name": "em4",
+        "display_name": "Exploration Mission 4",
+        "operator": ["nasa"]
     },
     {
         "id": "134",
         "name": "rly",
         "display_name": "TTC Generic Relay",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "55",
         "name": "uls",
         "display_name": "Ulysses",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "94",
         "name": "mgs1",
         "display_name": "Mars Global Surveyor",
-        "operator": [
-            "nasa"
-        ]
-    },
-    {
-        "id": "91",
-        "name": "sms1",
-        "display_name": "Simulated Mar Global Surveyor",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "82",
         "name": "cas",
         "display_name": "Cassini",
         "image": "cas.jpg",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "81",
         "name": "icas",
         "display_name": "Cassini Integrated Test Laboratory",
-        "operator": [
-            "nasa"
-        ]
-    },
-    {
-        "id": "90",
-        "name": "scas",
-        "display_name": "Simulated Cassini",
-        "operator": [
-            "nasa"
-        ]
-    },
-    {
-        "id": "149",
-        "name": "hcas",
-        "display_name": "Cassini HS Sim",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "30",
         "name": "ds1",
         "display_name": "Deep Space 1",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "205",
         "name": "smap",
         "display_name": "SMAP",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "44",
         "name": "mmt",
         "display_name": "Cassini Integrated Test Laboratory",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "99",
         "name": "dsntst",
         "display_name": "DSN Test Spacecraft",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "53",
-        "name": "or1",
+        "name": "m01o",
         "display_name": "Mars Surveyor 1 Orbiter",
-        "operator": [
-            "nasa"
-        ]
-    },
-    {
-        "id": "34",
-        "name": "or1s",
-        "display_name": "Mars Surveyor 1 Orbiter Simulated",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "29",
         "name": "sdu",
         "display_name": "Stardust",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "79",
         "name": "stf",
         "display_name": "Spitzer Space Telescope",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "125",
         "name": "stfs",
         "display_name": "Spitzer Space Telescope Simulated",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "47",
         "name": "gns",
         "display_name": "Genesis",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "54",
-        "name": "sgns",
-        "display_name": "Simulated Genesis",
-        "operator": [
-            "nasa"
-        ]
+        "name": "mst1",
+        "display_name": "Masten Mission 1",
+        "operator": ["nasa"]
     },
     {
         "id": "3",
         "name": "mom",
         "display_name": "Mars Orbiter Mission",
-        "operator": [
-            "isro"
-        ]
+        "operator": ["isro"]
     },
     {
         "id": "4",
         "name": "tdr1",
         "display_name": "TDR1",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "5",
         "name": "plc",
         "display_name": "PLC",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "6",
         "name": "plcs",
         "display_name": "PLC Simulated",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "8",
         "name": "wind",
         "display_name": "WIND",
-        "operator": [
-            "nasa"
-        ]
-    },
-    {
-        "id": "9",
-        "name": "wnds",
-        "display_name": "WIND Simulated",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "11",
         "name": "go13",
         "display_name": "GOES-13",
-        "operator": [
-            "dod", "noaa"
-        ]
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "12",
         "name": "lade",
         "display_name": "LADEE",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "14",
-        "name": "eucl"
+        "name": "eucl",
+        "operator": ["esa"]
     },
     {
         "id": "15",
-        "name": "go14"
+        "name": "go14",
+        "display_name": "GOES-14",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "16",
-        "name": "lads"
+        "name": "msu",
+        "display_name": "Morehead State University",
+        "operator": ["msu"]
     },
     {
         "id": "17",
-        "name": "go15"
+        "name": "go15",
+        "display_name": "GOES-17",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "18",
-        "name": "lcro"
+        "name": "lcro",
+        "display_name": "LCROSS",
+        "operator": ["nasa"]
     },
     {
         "id": "21",
-        "name": "soho"
+        "name": "soho",
+        "display_name": "SOHO",
+        "operator": ["nasa"]
     },
     {
         "id": "22",
-        "name": "sohs"
+        "name": "em3",
+        "display_name": "EM3"
+    },
+    {
+        "id": "23",
+        "name": "em1",
+        "display_name": "Artemis",
+        "image": "em1.jpg",
+        "operator": ["nasa"]
     },
     {
         "id": "24",
-        "name": "em2"
+        "name": "em2",
+        "display_name": "EM2",
+        "operator": ["nasa"]
     },
     {
         "id": "25",
-        "name": "go16"
+        "name": "go16",
+        "display_name": "GOES-16",
+        "operator": ["nasa"]
     },
     {
         "id": "35",
-        "name": "prcn"
+        "name": "prcn",
+        "display_name": "Procyon",
+        "operator": ["jaxa"]
     },
 
     {
         "id": "38",
-        "name": "mpcs"
+        "name": "mpcs",
+        "display_name": "Multi-Purpose Crew Vehicle Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "40",
-        "name": "mexs"
+        "name": "mexs",
+        "display_name": "Mars Express Simulation",
+        "operator": ["esa"]
     },
     {
         "id": "41",
-        "name": "mex"
-    },
-    {
-        "id": "43",
-        "name": "gsc3"
+        "name": "mex",
+        "display_name": "Mars Express",
+        "operator": ["esa"]
     },
     {
         "id": "56",
-        "name": "nmra"
+        "name": "nmra",
+        "display_name": "Nimora",
+        "operator": ["isro"]
     },
     {
         "id": "60",
-        "name": "xmm"
+        "name": "xmm",
+        "display_name": "XMM Newton",
+        "operator": ["esa"]
     },
     {
         "id": "62",
-        "name": "emm"
+        "name": "emm",
+        "display_name": "Emirates Mars Mission",
+        "operator": ["uaesa"]
     },
     {
         "id": "64",
-        "name": "orx"
-    },
-    {
-        "id": "67",
-        "name": "orxs"
+        "name": "orx",
+        "display_name": "OSIRIS REx",
+        "operator": ["nasa"]
     },
     {
         "id": "68",
-        "name": "mmo"
+        "name": "mmo",
+        "display_name": "Mercury Magnetospheric Orbiter",
+        "operator": ["jaxa"]
     },
     {
         "id": "78",
-        "name": "dsco"
+        "name": "dsco",
+        "display_name": "DSCOVR",
+        "operator": ["noaa"]
     },
     {
         "id": "85",
-        "name": "lro"
-    },
-    {
-        "id": "86",
-        "name": "ch1"
+        "name": "lro",
+        "display_name": "LRO",
+        "operator": ["nasa"]
     },
     {
         "id": "92",
-        "name": "ace"
+        "name": "ace",
+        "display_name": "ACE",
+        "operator": ["nasa"]
     },
     {
         "id": "95",
-        "name": "tess"
-    },
-
-    {
-        "id": "97",
-        "name": "spps"
+        "name": "tess",
+        "display_name": "TESS",
+        "operator": ["nasa"]
     },
     {
         "id": "98",
-        "name": "nhpc"
+        "name": "nhpc",
+        "display_name": "NHPC",
+        "operator": ["nasa"]
     },
     {
         "id": "108",
-        "name": "mms1"
+        "name": "mms1",
+        "display_name": "MMS1",
+        "operator": ["nasa"]
     },
     {
         "id": "109",
-        "name": "mms2"
+        "name": "mms2",
+        "display_name": "MMS2",
+        "operator": ["nasa"]
     },
     {
         "id": "110",
-        "name": "mms3"
+        "name": "mms3",
+        "display_name": "MMS3",
+        "operator": ["nasa"]
     },
     {
         "id": "111",
-        "name": "ice"
+        "name": "ice",
+        "display_name": "ICE",
+        "operator": ["nasa"]
     },
     {
         "id": "113",
-        "name": "mms4"
+        "name": "mms4",
+        "display_name": "MMS4",
+        "operator": ["nasa"]
     },
     {
         "id": "117",
-        "name": "edm"
-    },
-    {
-        "id": "118",
-        "name": "lipf"
+        "name": "edm",
+        "display_name": "ExoMars EDL Demo",
+        "operator": ["esa"]
     },
     {
         "id": "119",
-        "name": "hers"
+        "name": "mom2",
+        "display_name": "MOM2",
+        "operator": ["isro"]
     },
     {
         "id": "121",
-        "name": "bepi"
+        "name": "bepi",
+        "display_name": "Bepicolombo",
+        "operator": ["esa"]
     },
     {
         "id": "123",
-        "name": "gaia"
+        "name": "gaia",
+        "display_name": "Gaia",
+        "operator": ["nasa"]
     },
     {
         "id": "124",
-        "name": "tdr3"
+        "name": "tdr3",
+        "display_name": "TDR3",
+        "operator": ["nasa"]
     },
     {
         "id": "128",
-        "name": "tdr4"
+        "name": "tdr4",
+        "display_name": "TDR4",
+        "operator": ["nasa"]
     },
     {
         "id": "129",
@@ -450,426 +392,527 @@
     },
     {
         "id": "130",
-        "name": "musc"
+        "name": "musc",
+        "display_name": "Hayabusa",
+        "operator": ["jaxa"]
     },
     {
         "id": "131",
-        "name": "sele"
+        "name": "sele",
+        "display_name": "SELENE",
+        "operator": ["jaxa"]
     },
     {
         "id": "132",
-        "name": "tdr5"
+        "name": "tdr5",
+        "display_name": "TDR5",
+        "operator": ["nasa"]
     },
     {
         "id": "136",
-        "name": "tdr6"
+        "name": "tdr6",
+        "display_name": "TDR6",
+        "operator": ["nasa"]
     },
     {
         "id": "137",
-        "name": "tdr7"
+        "name": "tdr7",
+        "display_name": "TDR7",
+        "operator": ["nasa"]
     },
     {
         "id": "138",
-        "name": "tdr8"
+        "name": "tdr8",
+        "display_name": "TDR8",
+        "operator": ["nasa"]
     },
     {
         "id": "139",
-        "name": "tdr9"
+        "name": "tdr9",
+        "display_name": "TDR9",
+        "operator": ["nasa"]
     },
     {
         "id": "141",
-        "name": "td10"
+        "name": "td10",
+        "display_name": "TDR10",
+        "operator": ["nasa"]
     },
     {
         "id": "143",
-        "name": "tgo"
+        "name": "tgo",
+        "display_name": "ExoMars Trace Gas Orbiter",
+        "operator": ["esa"]
     },
     {
         "id": "144",
-        "name": "solo"
+        "name": "solo",
+        "display_name": "Solar Orbiter",
+        "operator": ["esa"]
     },
     {
         "id": "151",
-        "name": "chdr"
+        "name": "chdr",
+        "display_name": "Chandra",
+        "operator": ["nasa"]
     },
     {
         "id": "152",
-        "name": "ch2o"
+        "name": "ch2o",
+        "display_name": "Chandrayaan 2 Orbiter",
+        "operator": ["isro"]
     },
     {
         "id": "153",
-        "name": "ch2l"
+        "name": "ch2l",
+        "display_name": "Chandrayaan 2 Lander",
+        "operator": ["isro"]
     },
     {
         "id": "157",
-        "name": "ems"
+        "name": "ems",
+        "display_name": "EM Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "164",
-        "name": "lfl"
+        "name": "lfl",
+        "display_name": "Lunar Flashlight",
+        "operator": ["nasa"]
     },
     {
         "id": "180",
-        "name": "lfs"
+        "name": "srfy",
+        "display_name": "SunRISE",
+        "operator": ["nasa"]
     },
     {
         "id": "182",
-        "name": "neas"
+        "name": "neas",
+        "display_name": "NEA Scout",
+        "operator": ["nasa"]
     },
     {
         "id": "183",
-        "name": "clu1"
+        "name": "clu1",
+        "display_name": "Cluster-A",
+        "operator": ["esa"]
     },
     {
         "id": "184",
-        "name": "neam"
+        "name": "neam",
+        "operator": ["nasa"]
     },
     {
         "id": "185",
-        "name": "clu2"
+        "name": "clu2",
+        "display_name": "Cluster-B",
+        "operator": ["esa"]
     },
     {
         "id": "192",
-        "name": "thb"
+        "name": "thb",
+        "display_name": "Themis B",
+        "operator": ["nasa"]
     },
     {
         "id": "193",
-        "name": "thc"
+        "name": "thc",
+        "display_name": "Themis C",
+        "operator": ["nasa"]
     },
     {
         "id": "194",
-        "name": "clu3"
+        "name": "clu3",
+        "display_name": "Cluster-C",
+        "operator": ["esa"]
     },
     {
         "id": "196",
-        "name": "clu4"
+        "name": "clu4",
+        "display_name": "Cluster-D",
+        "operator": ["esa"]
     },
     {
         "id": "198",
-        "name": "intg"
+        "name": "nisr",
+        "display_name": "NISAR",
+        "operator": ["nasa"]
     },
     {
         "id": "201",
-        "name": "mvns"
+        "name": "mvns",
+        "display_name": "MAVEN Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "202",
-        "name": "mvn"
+        "name": "mvn",
+        "display_name": "MAVEN",
+        "operator": ["nasa"]
     },
     {
         "id": "220",
-        "name": "td11"
+        "name": "td11",
+        "display_name": "TDRSS 11",
+        "operator": ["nasa"]
     },
     {
         "id": "221",
-        "name": "td12"
+        "name": "td12",
+        "display_name": "TDRSS 12",
+        "operator": ["nasa"]
     },
     {
         "id": "222",
-        "name": "td13"
+        "name": "td13",
+        "display_name": "TDRSS 13",
+        "operator": ["nasa"]
     },
     {
         "id": "223",
-        "name": "td14"
+        "name": "td14",
+        "display_name": "TDRSS 14",
+        "operator": ["nasa"]
     },
     {
         "id": "226",
-        "name": "rose"
+        "name": "rose",
+        "display_name": "ROSETTA",
+        "operator": ["esa"]
     },
     {
         "id": "227",
-        "name": "kepl"
-    },
-    {
-        "id": "228",
-        "name": "ross"
-    },
-    {
-        "id": "230",
-        "name": "keps"
+        "name": "kepl",
+        "display_name": "Kepler",
+        "operator": ["nasa"]
     },
     {
         "id": "234",
-        "name": "sta"
+        "name": "sta",
+        "display_name": "Stereo-A",
+        "operator": ["nasa"]
     },
     {
         "id": "235",
-        "name": "stb"
+        "name": "stb",
+        "display_name": "Stereo-B",
+        "operator": ["nasa"]
     },
     {
         "id": "236",
-        "name": "msgr"
+        "name": "msgr",
+        "display_name": "MESSENGER",
+        "operator": ["nasa"]
     },
     {
         "id": "248",
-        "name": "vex"
+        "name": "vex",
+        "display_name": "Venus Express",
+        "operator": ["esa"]
     },
     {
         "id": "253",
-        "name": "mer1"
+        "name": "mer1",
+        "display_name": "Opportunity",
+        "operator": ["nasa"]
     },
     {
         "id": "252",
-        "name": "mer1s"
+        "name": "mer1s",
+        "display_name": "Opportunity Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "254",
-        "name": "mer2"
+        "name": "mer2",
+        "display_name": "Spirit",
+        "operator": ["nasa"]
     },
     {
         "id": "255",
-        "name": "mer2s"
+        "name": "mer2s",
+        "display_name": "Spirit Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "140",
-        "name": "dif"
+        "name": "dif",
+        "display_name": "Deep Impact EPOXI",
+        "operator": ["nasa"]
     },
     {
         "id": "70",
-        "name": "dii"
-    },
-    {
-        "id": "171",
-        "name": "difs"
+        "name": "dii",
+        "display_name": "Deep Impact Impactor",
+        "operator": ["nasa"]
     },
     {
         "id": "199",
-        "name": "diis"
+        "name": "intg",
+        "display_name": "INTEGRAL",
+        "operator": ["esa"]
     },
     {
         "id": "74",
         "name": "mro",
         "display_name": "Mars Reconnaissance Orbiter",
         "image": "mro.jpg",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "208",
         "name": "mros",
         "display_name": "Mars Reconnaissance Orbiter Simulated",
-        "operator": [
-            "nasa"
-        ]
+        "operator": ["nasa"]
     },
     {
         "id": "203",
-        "name": "dawn"
-    },
-    {
-        "id": "245",
-        "name": "dawns"
+        "name": "dawn",
+        "display_name": "DAWN",
+        "operator": ["nasa"]
     },
     {
         "id": "84",
-        "name": "phx"
+        "name": "phx",
+        "display_name": "Phoenix",
+        "operator": ["nasa"]
     },
-    {
-        "id": "10",
-        "name": "msap"
-    },
-
     {
         "id": "158",
-        "name": "msls"
+        "name": "ch3",
+        "display_name": "Chandrayaan 3",
+        "operator": ["isro"]
     },
     {
         "id": "61",
-        "name": "jno"
-    },
-    {
-        "id": "63",
-        "name": "jnos"
+        "name": "jno",
+        "display_name": "Juno",
+        "operator": ["nasa"]
     },
     {
         "id": "45",
-        "name": "grsa"
+        "name": "jnsa",
+        "display_name": "Janus-A",
+        "operator": ["nasa"]
     },
     {
         "id": "46",
-        "name": "grsb"
+        "name": "grsb",
+        "display_name": "Grail-B Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "177",
-        "name": "grla"
+        "name": "grla",
+        "display_name": "Grail-A",
+        "operator": ["nasa"]
     },
     {
         "id": "181",
-        "name": "grlb"
+        "name": "grlb",
+        "display_name": "Grail-B",
+        "operator": ["nasa"]
     },
     {
         "id": "189",
-        "name": "nsyt"
+        "name": "nsyt",
+        "display_name": "InSight",
+        "operator": ["nasa"]
     },
     {
         "id": "71",
-        "name": "nsys"
+        "name": "nsys",
+        "display_name": "InSight Simulation",
+        "operator": ["nasa"]
     },
     {
         "id": "87",
-        "name": "nspa"
+        "name": "nspa",
+        "display_name": "INSPIRE A",
+        "operator": ["nasa"]
     },
     {
         "id": "88",
-        "name": "nspb"
+        "name": "nspb",
+        "display_name": "INSPIRE B",
+        "operator": ["nasa"]
     },
     {
         "id": "105",
-        "name": "nsps"
+        "name": "ltst",
+        "display_name": "Launch Vehicle Test & Analysis",
+        "operator": ["nasa"]
     },
     {
         "id": "168",
-        "name": "m20"
+        "name": "m20",
+        "display_name": "Perserverence",
+        "operator": ["nasa"]
     },
     {
         "id": "135",
-        "name": "m20s"
+        "name": "dart",
+        "display_name": "DART",
+        "operator": ["nasa"]
     },
     {
         "id": "65",
-        "name": "mcoa"
+        "name": "mcoa",
+        "display_name": "MarCO-A",
+        "operator": ["nasa"]
     },
     {
         "id": "66",
-        "name": "mcob"
-    },
-    {
-        "id": "89",
-        "name": "mcos"
+        "name": "mcob",
+        "display_name": "MarCO-B",
+        "operator": ["nasa"]
     },
     {
         "id": "159",
-        "name": "eurc"
+        "name": "eurc",
+        "display_name": "Europa Clipper",
+        "operator": ["nasa"]
     },
     {
         "id": "160",
-        "name": "eucs"
+        "name": "eucs",
+        "display_name": "Europa Clipper Sim",
+        "operator": ["nasa"]
     },
     {
         "id": "7",
-        "name": "bios"
+        "name": "bios",
+        "display_name": "Biosentinel",
+        "operator": ["nasa"]
     },
-
     {
         "id": "187",
-        "name": "jwss"
+        "name": "jwss",
+        "display_name": "JWST",
+        "operator": ["nasa"]
     },
     {
         "id": "120",
-        "name": "go17"
+        "name": "go17",
+        "display_name": "GOES-17",
+        "operator": ["nasa"]
     },
     {
         "id": "1",
-        "name": "GTL"
-    },
-    {
-        "id": "2",
-        "name": "gtls"
-    },
-    {
-        "id": "13",
-        "name": "polr"
+        "name": "GTL",
+        "display_name": "GEOTAIL",
+        "operator": ["nasa"]
     },
     {
         "id": "20",
-        "name": "gsc1"
+        "name": "gsc1",
+        "display_name": "Generic Spacecraft 1",
+        "operator": ["nasa"]
     },
     {
         "id": "48",
-        "name": "hst"
+        "name": "hst",
+        "display_name": "Hubble Space Telescope",
+        "operator": ["nasa"]
     },
     {
         "id": "50",
-        "name": "vlbi1"
+        "name": "vlbi1",
+        "display_name": "VLBI 1"
     },
     {
         "id": "51",
-        "name": "vlbi2"
+        "name": "vlbi2",
+        "display_name": "VLBI 2"
     },
     {
         "id": "52",
-        "name": "vlbi3"
-    },
-    {
-        "id": "58",
-        "name": "vsop"
+        "name": "vlbi3",
+        "display_name": "VLBI 3"
     },
     {
         "id": "59",
-        "name": "radi"
-    },
-    {
-        "id": "73",
-        "name": "no15"
-    },
-    {
-        "id": "80",
-        "name": "no16"
-    },
-    {
-        "id": "83",
-        "name": "no17"
+        "name": "radi",
+        "display_name": "RadioAstron",
+        "operator": ["nasa"]
     },
     {
         "id": "93",
-        "name": "near"
+        "name": "near",
+        "display_name": "NEAR",
+        "operator": ["nasa"]
     },
     {
         "id": "100",
-        "name": "ace2"
+        "name": "ace2",
+        "display_name": "ACE 2",
+        "operator": ["nasa"]
     },
     {
         "id": "102",
-        "name": "goe9"
-    },
-    {
-        "id": "103",
-        "name": "no18"
+        "name": "goe9",
+        "display_name": "GOES-9",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "104",
-        "name": "goe8"
+        "name": "goe8",
+        "display_name": "GOES-8",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "106",
-        "name": "go10"
+        "name": "go10",
+        "display_name": "GOES-10",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "107",
-        "name": "trmm"
+        "name": "trmm",
+        "display_name": "TRMM",
+        "operator": ["nasa", "jaxa"]
     },
     {
         "id": "112",
-        "name": "no19"
+        "name": "no19",
+        "display_name": "NOAA-N",
+        "operator": ["noaa"]
     },
     {
         "id": "122",
-        "name": "go11"
+        "name": "go11",
+        "display_name": "GOES-L",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "126",
-        "name": "go12"
-    },
-    {
-        "id": "133",
-        "name": "rsat"
+        "name": "go12",
+        "display_name": "GOES-M",
+        "operator": ["dod", "noaa"]
     },
     {
         "id": "142",
-        "name": "terr"
+        "name": "terr",
+        "display_name": "TERRA",
+        "operator": ["nasa"]
     },
     {
         "id": "146",
-        "name": "luna"
+        "name": "luna",
+        "display_name": "LUNAR-A",
+        "operator": ["jaxa"]
     },
     {
         "id": "147",
-        "name": "luns"
+        "name": "SpaceIL",
+        "display_name": "Space Israel"
     },
     {
         "id": "154",
-        "name": "eosp"
+        "name": "eosp",
+        "display_name": "AQUA",
+        "operator": ["nasa"]
     },
     {
         "id": "165",
@@ -881,51 +924,56 @@
     },
     {
         "id": "169",
-        "name": "vlbs"
-    },
-    {
-        "id": "178",
-        "name": "plnb"
+        "name": "ch3p",
+        "display_name": "Chandrayaan 3 Propulsion",
+        "operator": ["isro"]
     },
     {
         "id": "179",
-        "name": "fast"
+        "name": "plto",
+        "display_name": "PLATO",
+        "operator": ["esa"]
     },
     {
         "id": "188",
-        "name": "musb"
+        "name": "musb",
+        "display_name": "MUSES-B",
+        "operator": ["jaxa"]
     },
     {
         "id": "190",
-        "name": "sim"
+        "name": "srei",
+        "display_name": "SunRISE Ein",
+        "operator": ["nasa"]
     },
     {
         "id": "191",
-        "name": "sims"
-    },
-    {
-        "id": "200",
-        "name": "cntr"
+        "name": "sred",
+        "display_name": "SunRISE Edward",
+        "operator": ["nasa"]
     },
     {
         "id": "204",
-        "name": "aurs"
+        "name": "aurs",
+        "display_name": "AURA",
+        "operator": ["nasa"]
     },
     {
         "id": "212",
-        "name": "st51"
+        "name": "st51",
+        "display_name": "Space Technology 51",
+        "operator": ["nasa"]
     },
     {
         "id": "213",
-        "name": "st52"
+        "name": "st52",
+        "display_name": "Space Technology 52",
+        "operator": ["nasa"]
     },
     {
         "id": "214",
-        "name": "st53"
-    },
-    {
-        "id": "0",
-        "name": "gen"
+        "name": "st53",
+        "display_name": "Space Technology 53",
+        "operator": ["nasa"]
     }
-
 ]
