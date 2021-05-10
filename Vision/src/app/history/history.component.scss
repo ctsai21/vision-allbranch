@@ -1,6 +1,12 @@
+@import '../../scss/mixins.scss';
+
 .filter-container {
-  margin: 1rem;
+  @include gutters();
   button {
     min-width: 10rem;
   }
+}
+
+.stream-list {
+  @include gutters();
 }

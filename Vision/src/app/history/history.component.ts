@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { DsnService } from '../dsn.service';
 
 @Component({
   selector: 'history',
@@ -18,6 +19,8 @@ export class HistoryComponent implements OnInit {
   public trackType: string | null;
   public trackSubtype: string | null;
   public filterReset: boolean;
+  public inProgress: boolean = false;
+  public streamList;
   public rangeFormGroup = new FormGroup({
     start: new FormControl(null, Validators.required),  
     end: new FormControl(null, Validators.required)  
@@ -82,25 +85,61 @@ export class HistoryComponent implements OnInit {
     }
   };
 
-  private selectedFilters: any[];
+  private selectedFilters = {};
 
-  constructor() { }
+  constructor(private dsn: DsnService) { }
 
   onFilterSelectorChanged(filters: any[]) {
-    this.selectedFilters = filters;
-    if (this.filterReset) {
-      this.filterReset = false;
-    }
-    filters.map((filter) => {
-      if (filter.selected) {
-        console.log(filter.display_name)
+    this.selectedFilters = {};
+    for (const filter of filters) {
+      if (this.selectedFilters[filter.type]) {
+        this.selectedFilters[filter.type].push(filter.value);
+      } else {
+        this.selectedFilters[filter.type] = [filter.value];
       }
-    });
+    }
+    for (const filterType in this.selectedFilters) {
+      this.selectedFilters[filterType] = this.selectedFilters[filterType].join(',');
+    }
   }
 
   search() {
-    console.log(this.rangeFormGroup.get('start').value)
-    console.log(this.rangeFormGroup.get('end').value)
+    const startDate = this.rangeFormGroup.get('start').value
+    const endDate = this.rangeFormGroup.get('end').value
+    if (startDate && endDate) {
+      this.inProgress = true;
+      this.streamList = [];
+      let searchParams = {
+        ...this.selectedFilters,
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      }
+      if (this.stId) {
+        searchParams['st_id'] = this.stId;
+      }
+      if (this.scId) {
+        searchParams['sc_id'] = this.scId;
+      }
+      if (this.dss) {
+        searchParams['dss'] = this.dss;
+      }
+      if (this.tlmVStream) {
+        searchParams['vs_id'] = this.tlmVStream;
+      }
+      if (this.tlmVChannel) {
+        searchParams['vc_id'] = this.tlmVChannel;
+      }
+      if (this.trackType) {
+        searchParams['trk_type'] = this.trackType;
+      }
+      if (this.trackSubtype) {
+        searchParams['trk_subtype'] = this.trackSubtype;
+      }
+      this.dsn.searchStreams(searchParams).subscribe(streamList => {
+        this.inProgress = false;
+        this.streamList = streamList;
+      });
+    }
   }
 
   clear() {
@@ -109,7 +148,6 @@ export class HistoryComponent implements OnInit {
     this.stId = '';
     this.scId = '';
     this.dss = '';
-    this.channel = '';
     this.tlmVStream = '';
     this.tlmVChannel = '';
     this.trackType = '';

@@ -297,6 +297,7 @@ class FoveaModel:
                   'sc_id': row[0],
                   'msg_src': row[1],
                   'dss_id': row[2],
+                  'start_time': row[-4],
                   'equip_id': row[3],
                   'vs_id': row[4],
                   'vc_id': row[5],
@@ -354,6 +355,7 @@ class FoveaModel:
                     'sc_id': row[0],
                     'msg_src': row[1],
                     'dss_id': row[2],
+                    'start_time': row[-4],
                     'equip_id': None,
                     'vs_id': None,
                     'vc_id': None,
@@ -372,3 +374,203 @@ class FoveaModel:
             cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
             self.trk_timestamp = cursor.fetchone()[0]
             self.push_station_latency()
+
+
+    def __generate_filter_query(
+        self,
+        start_date,
+        end_date,
+        st_id: Optional[str] = None,
+        sc_id: Optional[str] = None,
+        cap_or_dlv: Optional[str] = None,
+        data_route: Optional[str] = None,
+        dss: Optional[str] = None,
+        vs_id: Optional[str] = None,
+        vc_id: Optional[str] = None,
+        trk_type: Optional[str] = None,
+        trk_subtype: Optional[str] = None,
+    ):
+        tlm_query = "SELECT * FROM tlm_stream_data_table \
+            WHERE msgTime > strftime('%Y-%m-%dT%H:%M:%S', ?) AND msgTime <= strftime('%Y-%m-%dT%H:%M:%S', ?)"
+        trk_query = "SELECT * FROM trk_stream_data_table \
+            WHERE msgTime > strftime('%Y-%m-%dT%H:%M:%S', ?) AND msgTime <= strftime('%Y-%m-%dT%H:%M:%S', ?)"
+        tlm_params = [start_date, end_date]
+        trk_params = [start_date, end_date]
+        if st_id:
+            tlm_query += " AND msgSrc LIKE ?"
+            trk_query += " AND msgSrc LIKE ?"
+            tlm_params.append('%'+st_id.lower()+'%')
+            trk_params.append('%'+st_id.lower()+'%')
+        if sc_id:
+            tlm_query += " AND scId = ?"
+            trk_query += " AND scId = ?"
+            tlm_params.append(sc_id)
+            trk_params.append(sc_id)
+        if cap_or_dlv:
+            if 'capture' in cap_or_dlv and 'delivery' not in cap_or_dlv:
+                tlm_query += " AND msgType LIKE ?"
+                trk_query += " AND msgType LIKE ?"
+                tlm_params.append('%cap%')
+                trk_params.append('%cap%')
+            elif 'delivery' in cap_or_dlv and 'capture' not in cap_or_dlv:
+                tlm_query += " AND msgType LIKE ?"
+                trk_query += " AND msgType LIKE ?"
+                tlm_params.append('%dlv%')
+                trk_params.append('%dlv%')
+        if data_route:
+            tlm_query += " AND dataRoute IN (%s)" % ','.join('?'*len(data_route.split(',')))
+            trk_query += " AND dataRoute IN (%s)" % ','.join('?'*len(data_route.split(',')))
+            tlm_params.extend(data_route.split(','))
+            trk_params.extend(data_route.split(','))
+        if dss:
+            tlm_query += " AND dssId = ?"
+            trk_query += " AND dssId = ?"
+            tlm_params.append(dss)
+            trk_params.append(dss)
+        if vs_id:
+            tlm_query += " AND vsId = ?"
+            tlm_params.append(vs_id)
+        if vc_id:
+            tlm_query += " AND vcId = ?"
+            tlm_params.append(vc_id)
+        if trk_type:
+            trk_query += " AND trkType = ?"
+            trk_params.append(trk_type)
+        if trk_subtype:
+            trk_query += " AND trkSubType = ?"
+            trk_params.append(trk_subtype.upper())
+        tlm_query += " ORDER BY msgTime"
+        trk_query += " ORDER BY msgTime"
+        return tlm_query, trk_query, tlm_params, trk_params
+
+    def __update_series_data(self, series_data, stream_data, msg_time):
+        lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
+        # convert timestamp from seconds to miliseconds
+        timestamp = mktime(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
+        for idx, val in enumerate(lat_rate_data):
+            telem_type = telem_types[idx]
+            datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
+            series_data[telem_type].append(datum)
+
+    def get_filtered_streams(
+        self,
+        start_date,
+        end_date,
+        st_id: Optional[str] = None,
+        sc_id: Optional[str] = None,
+        stream_type: Optional[str] = None,
+        cap_or_dlv: Optional[str] = None,
+        data_route: Optional[str] = None,
+        dss: Optional[str] = None,
+        vs_id: Optional[str] = None,
+        vc_id: Optional[str] = None,
+        trk_type: Optional[str] = None,
+        trk_subtype: Optional[str] = None,
+    ):
+        """
+        Fetch filtered stream list from tlm_stream_data_table and trk_stream_data_table
+
+        tlm_stream_data_table columns:
+        ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
+        'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+
+        tlm streamId:
+        'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
+
+        trk_stream_data_table columns:
+        ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
+        'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+
+        trk streamId:
+        'trk.scId.msgSrc.dssId.trkType.trkSubType.trkChanNum.dataRoute.dataStartTime.msgType'
+        """
+        with self.db_conn:
+            tlm_query, trk_query, tlm_params, trk_params = self.__generate_filter_query(
+                start_date,
+                end_date,
+                st_id = st_id,
+                sc_id = sc_id,
+                cap_or_dlv = cap_or_dlv,
+                data_route = data_route,
+                dss = dss,
+                vs_id = vs_id,
+                vc_id = vc_id,
+                trk_type = trk_type,
+                trk_subtype = trk_subtype,
+            )
+            streams_dict = {}
+            cursor = self.db_conn.cursor()
+            if not stream_type or 'telemetry' in stream_type:
+                cursor.execute(tlm_query, tlm_params)
+                for row in cursor.fetchall():
+                    stream_id = '.'.join((
+                        'tlm', row[0], row[1], row[2], row[3], row[4],
+                        row[5], row[6], row[7], row[8], row[9],
+                        row[10].rsplit('.', 1)[0], row[-2]
+                    )).lower()
+                    if not stream_id in streams_dict:
+                        streams_dict[stream_id] = {
+                            'stream_id': stream_id,
+                            'stream_type': 'telemetry',
+                            'msg_type': row[-2],
+                            'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                            'data_route': row[9],
+                            'sc_id': row[0],
+                            'msg_src': row[1],
+                            'dss_id': row[2],
+                            'start_time': row[-4],
+                            'equip_id': row[3],
+                            'vs_id': row[4],
+                            'vc_id': row[5],
+                            'pc_id': row[6],
+                            'dl_band': row[7],
+                            'data_type': row[8],
+                            'trk_type': None,
+                            'trk_subtype': None,
+                            'trk_chan_num': None,
+                            'data': {
+                                'min_latency': [],
+                                'avg_latency': [],
+                                'max_latency': [],
+                                'bit_rate': [],
+                                'record_count': [],
+                            },
+                        }
+                    self.__update_series_data(streams_dict[stream_id]['data'], row[-1], row[-3])
+            if not stream_type or 'tracking' in stream_type:
+                cursor.execute(trk_query, trk_params)
+                for row in cursor.fetchall():
+                    stream_id = '.'.join((
+                        'trk', row[0], row[1], row[2], row[3], row[4],
+                        row[5], row[6], row[7].rsplit('.', 1)[0], row[-2]
+                    )).lower()
+                    if not stream_id in streams_dict:
+                        streams_dict[stream_id] = {
+                            'stream_id': stream_id,
+                            'stream_type': 'tracking',
+                            'msg_type': row[-2],
+                            'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                            'data_route': row[6],
+                            'sc_id': row[0],
+                            'msg_src': row[1],
+                            'dss_id': row[2],
+                            'start_time': row[-4],
+                            'equip_id': None,
+                            'vs_id': None,
+                            'vc_id': None,
+                            'pc_id': None,
+                            'dl_band': None,
+                            'data_type': None,
+                            'trk_type': row[3],
+                            'trk_subtype': row[4],
+                            'trk_chan_num': row[5],
+                            'data': {
+                                'min_latency': [],
+                                'avg_latency': [],
+                                'max_latency': [],
+                                'bit_rate': [],
+                                'record_count': [],
+                            },
+                        }
+                    self.__update_series_data(streams_dict[stream_id]['data'], row[-1], row[-3])
+        return list(streams_dict.values())

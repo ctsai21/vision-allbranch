@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
 import { filter, map } from 'rxjs/operators';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../environments/environment';
 
 import { VisionSocketService } from './vision-socket.service';
-import { VisionUpdate, VisionDatum } from './vision-socket.model';
+import { VisionUpdate } from './vision-socket.model';
 import { Spacecraft } from './spacecraft.model';
 
 const REST_BASE = (environment.production? 'https://' : 'http://')+location.host+'/fovea/';
@@ -69,6 +69,11 @@ export class DsnService {
 
   public getStations() {
     return this.http.get(REST_BASE + 'stations');
+  }
+
+  public searchStreams(searchParams) {
+    const params = new HttpParams({ fromObject: searchParams });
+    return this.http.get(REST_BASE + 'streams', { params: params });
   }
 
   store: Map<string, {}> = new Map();

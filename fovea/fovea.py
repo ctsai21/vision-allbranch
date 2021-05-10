@@ -16,6 +16,7 @@ from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_utils.tasks import repeat_every
 from starlette.websockets import WebSocketDisconnect
+from typing import Optional
 from controller import FoveaController
 
 app = FastAPI()
@@ -103,6 +104,36 @@ async def get_stream(stream_id: str):
     if stream_id in fovea.model.streams_dict:
         return fovea.model.streams_dict[stream_id]
     return {"error": "Stream ID not found."}
+
+@app.get('/streams')
+async def get_filtered_streams(
+    start_date: str,
+    end_date: str,
+    st_id: Optional[str] = None,
+    sc_id: Optional[str] = None,
+    stream_type: Optional[str] = None,
+    cap_or_dlv: Optional[str] = None,
+    data_route: Optional[str] = None,
+    dss: Optional[str] = None,
+    vs_id: Optional[str] = None,
+    vc_id: Optional[str] = None,
+    trk_subtype: Optional[str] = None,
+    trk_type: Optional[str] = None,
+):
+    return fovea.model.get_filtered_streams(
+        start_date,
+        end_date,
+        st_id = st_id,
+        sc_id = sc_id,
+        stream_type = stream_type,
+        cap_or_dlv = cap_or_dlv,
+        data_route = data_route,
+        dss = dss,
+        vs_id = vs_id,
+        vc_id = vc_id,
+        trk_type = trk_type,
+        trk_subtype = trk_subtype,
+    )
 
 @app.get('/')
 def hello():

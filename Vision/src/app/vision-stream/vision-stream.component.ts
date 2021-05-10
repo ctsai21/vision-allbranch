@@ -1,7 +1,7 @@
 import { Component, OnInit, Input } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
-import { VisionUpdate } from '../vision-socket.model';
+import { VisionUpdate, VisionDatum } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
 
 @Component({
@@ -117,7 +117,7 @@ export class VisionStreamComponent implements OnInit {
   constructor(private dsn: DsnService, private stream: StreamService) {}
 
   /* adds new data to the graphs */
-  private updateChannel(datum) {
+  private updateChannel(datum: VisionDatum) {
     let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if (datum.telem_type === this.chartOptions.series[i].name) {
@@ -221,9 +221,19 @@ export class VisionStreamComponent implements OnInit {
   /* populates the chart with historical data */
   private loadHistory(streamData: object) {
     for (let i = 0; i < this.chartOptions.series.length; i++) {
-      streamData[this.chartOptions.series[i].name].forEach(datum => {
-        this.updateChannel(datum)
+      streamData[this.chartOptions.series[i].name].forEach((datum: VisionDatum) => {
+        this.updateChannel(datum);
       });
+    }
+  }
+
+  /* loads any data if provided as input */
+  private loadInputData() {
+    for (let i = 0; i < this.inputData.length; i++) {
+      const chartData = this.inputData[i].map((datum: VisionDatum) => {
+        return {x: new Date(datum.msg_time), y: datum.data};
+      });
+      this.chartOptions.series[i].data = chartData;
     }
   }
 
@@ -259,10 +269,8 @@ export class VisionStreamComponent implements OnInit {
 
   private subscribeToChannels() {
     this.data = {};
-    this.clearChartData();
     this.dsn.subscribeToChannel(this.streamId);
     if (!this.subscriptions.has(this.streamId)) {
-      console.log('Subscribing to %s listener...', this.streamId);
       this.subscriptions.set(this.streamId, this.dsn.store$[this.streamId].subscribe((upd: VisionUpdate) => {
         this.updateChannel(upd.data);
       }));
@@ -271,22 +279,29 @@ export class VisionStreamComponent implements OnInit {
 
   private unsubscribeAll() {
     this.subscriptions.forEach((sub, channel) => {
-      console.log('Unsubscribing from %s listener...', channel);
       sub.unsubscribe();
     });
     this.subscriptions.clear();
   }
 
   ngOnInit() {
-    this.subscribeToChannels();
+    this.clearChartData();
     this.initCharts();
-    this.getHistory(this.streamId);
+    if (this.inputData) {
+      this.loadInputData();
+    } else {
+        this.subscribeToChannels();
+        this.getHistory(this.streamId);
+    }
   }
 
   ngOnDestroy() {
-    this.unsubscribeAll();
+    if (!this.inputData) {
+      this.unsubscribeAll();
+    }
   }
 
   @Input() streamId: string;
   @Input() telemTypes: string[];
+  @Input() inputData: any[];
 }
