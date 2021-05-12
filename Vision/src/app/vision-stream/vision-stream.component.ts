@@ -118,7 +118,7 @@ export class VisionStreamComponent implements OnInit {
 
   /* adds new data to the graphs */
   private updateChannel(datum: VisionDatum) {
-    let newDataPoint = {x: new Date(datum.msg_time), y: datum.data};
+    let newDataPoint = { x: new Date(datum.msg_time), y: datum.data };
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
@@ -231,7 +231,7 @@ export class VisionStreamComponent implements OnInit {
   private loadInputData() {
     for (let i = 0; i < this.inputData.length; i++) {
       const chartData = this.inputData[i].map((datum: VisionDatum) => {
-        return {x: new Date(datum.msg_time), y: datum.data};
+        return { x: new Date(datum.msg_time), y: datum.data };
       });
       this.chartOptions.series[i].data = chartData;
     }
