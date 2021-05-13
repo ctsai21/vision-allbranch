@@ -34,7 +34,7 @@ export class StreamContainerComponent implements OnInit {
         ...info,
         'SC ' + this.streamInfo.sc_id,
         'DSS ' + this.streamInfo.dss_id,
-        'Channel: ' + this.streamInfo.equip_id,
+        'Channel ' + this.streamInfo.equip_id,
         'VS ' + this.streamInfo.vs_id,
         'VC ' + this.streamInfo.vc_id,
         'PC ' + this.streamInfo.pc_id,

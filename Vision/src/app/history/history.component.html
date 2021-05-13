@@ -31,10 +31,21 @@
   </div>
   <div fxLayout="row" fxLayoutGap="1rem">
     <mat-form-field fxFlex="15%" appearance="fill">
-      <input matInput type="text" [(ngModel)]="tlmVStream" placeholder="Telem Virtual Stream">
+      <input matInput type="text" [(ngModel)]="tlmPChannel" placeholder="Telem Physical Channel">
     </mat-form-field>
     <mat-form-field fxFlex="15%" appearance="fill">
       <input matInput type="text" [(ngModel)]="tlmVChannel" placeholder="Telem Virtual Channel">
+    </mat-form-field>
+    <mat-form-field fxFlex="15%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="tlmVStream" placeholder="Telem Virtual Stream">
+    </mat-form-field>
+    <mat-form-field fxFlex="15%" appearance="fill">
+      <input matInput type="text" [(ngModel)]="tlmDBand" placeholder="Telem Downlink Band">
+    </mat-form-field>
+  </div>
+  <div fxLayout="row" fxLayoutGap="1rem">
+    <mat-form-field fxFlex="15%"appearance="fill">
+      <input matInput type="text" [(ngModel)]="trackChannel" placeholder="Tracking Channel">
     </mat-form-field>
     <mat-form-field fxFlex="15%"appearance="fill">
       <input matInput type="text" [(ngModel)]="trackType" placeholder="Tracking Type">
