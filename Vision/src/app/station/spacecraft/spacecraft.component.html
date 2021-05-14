@@ -8,6 +8,6 @@
 </h1>
 <h3>Filter data streams by:</h3>
 <filter-selector (filterChange)="onFilterChanged($event)"></filter-selector>
-<div class="stream-list" *ngFor="let stream of (filteredStreamList | streamFilter: {stid: sid}); trackBy: getStreamIndex">
-  <stream-container [streamId]="stream.stream_id" [streamInfo]="stream"></stream-container>
+<div class="stream-list" *ngFor="let stream of filteredStreamList; first as isFirst ">
+  <stream-container [streamId]="stream.stream_id" [streamInfo]="stream" [expand]="isFirst"></stream-container>
 </div>

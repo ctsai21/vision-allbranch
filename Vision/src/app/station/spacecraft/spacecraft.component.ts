@@ -1,7 +1,8 @@
-import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DsnService } from '../../dsn.service';
 import { Spacecraft } from '../../spacecraft.model';
+import { Stream } from '../../stream.model';
 
 export interface SpacecraftRoute {
   sid: string,
@@ -62,8 +63,11 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
     this.route.paramMap.subscribe(params => {
       this.sid = params.get('sid');
       this.scid = params.get('scid');
-      this.dsn.getSpacecraft(this.scid).subscribe((data: Spacecraft)=>{
+      this.dsn.getSpacecraft(this.scid).subscribe((data: Spacecraft) => {
         this.spacecraft = data;
+        this.spacecraft.streams = this.spacecraft.streams.filter((stream: Stream) => {
+          return stream.msg_src.split('@')[1].toLowerCase() === this.sid;
+        });
         this.filterStreams();
         console.debug('spacecraft %s:', this.scid, data);
       });
