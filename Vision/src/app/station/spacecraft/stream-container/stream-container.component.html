@@ -1,15 +1,17 @@
-<h3 (click)="toggleStream()">
-  <button mat-icon-button aria-label="toggle-stream">
+<h3>
+  <button mat-icon-button aria-label="toggle-stream" (click)="toggleStream()">
     <mat-icon class="mat-icon-rtl-mirror">
       {{isExpanded ? 'expand_more' : 'chevron_right'}}
     </mat-icon>
   </button>
-  <div class="streamTitle">
-    {{parseStreamTitle()}} | 
-  </div>
-  <div class="stream">
-    {{parseStreamInfo()}}
-  </div>
+  <button mat-button (click)="toggleStream()">
+    <h3 class="streamTitle">
+      {{parseStreamTitle()}} |
+    </h3>
+    <h3 class="stream">
+      {{parseStreamInfo()}}
+    </h3>
+  </button>
 </h3>
 <div fxLayout="row" fxLayoutAlign="space-between" class="row-container" *ngIf="isExpanded">
   <vision-stream fxFlex="33%" [streamId]="streamInfo.stream_id" [telemTypes]="['max_latency', 'avg_latency', 'min_latency']" [inputData]="streamData.latencies"></vision-stream>

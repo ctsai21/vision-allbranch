@@ -7,6 +7,7 @@ import { Stream } from '../../../stream.model';
   styleUrls: ['./stream-container.component.scss']
 })
 export class StreamContainerComponent implements OnInit {
+  public isFirst: boolean = false;
   public isExpanded: boolean = false;
   public streamData = {
     latencies: null,
@@ -64,17 +65,20 @@ export class StreamContainerComponent implements OnInit {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes.streamId.currentValue !== changes.streamId.previousValue) {
+    if (changes.expand) {
+      this.isExpanded = changes.expand.currentValue;
+    } else if (changes.streamId.currentValue !== changes.streamId.previousValue) {
       this.isExpanded = false;
-      if (this.streamInfo.data) {
-        this.streamData.latencies = [this.streamInfo.data.max_latency, this.streamInfo.data.avg_latency, this.streamInfo.data.min_latency];
-        this.streamData.bit_rate = [this.streamInfo.data.bit_rate];
-        this.streamData.record_count = [this.streamInfo.data.record_count];
-      }
+    }
+    if (this.streamInfo.data) {
+      this.streamData.latencies = [this.streamInfo.data.max_latency, this.streamInfo.data.avg_latency, this.streamInfo.data.min_latency];
+      this.streamData.bit_rate = [this.streamInfo.data.bit_rate];
+      this.streamData.record_count = [this.streamInfo.data.record_count];
     }
   }
 
   @Input() streamId: string;
   @Input() streamInfo: Stream;
   @Input() showMoreInfo: boolean;
+  @Input() expand: boolean;
 }

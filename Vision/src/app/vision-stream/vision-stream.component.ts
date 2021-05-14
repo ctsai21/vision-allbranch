@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, Input, SimpleChanges } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { VisionUpdate, VisionDatum } from '../vision-socket.model';
@@ -285,19 +285,24 @@ export class VisionStreamComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.clearChartData();
-    this.initCharts();
-    if (this.inputData) {
-      this.loadInputData();
-    } else {
-        this.subscribeToChannels();
-        this.getHistory(this.streamId);
-    }
   }
 
   ngOnDestroy() {
     if (!this.inputData) {
       this.unsubscribeAll();
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes.streamId.currentValue !== changes.streamId.previousValue) {
+      this.clearChartData();
+      this.initCharts();
+      if (this.inputData) {
+        this.loadInputData();
+      } else {
+          this.subscribeToChannels();
+          this.getHistory(this.streamId);
+      }
     }
   }
 
