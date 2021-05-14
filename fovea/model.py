@@ -385,8 +385,11 @@ class FoveaModel:
         cap_or_dlv: Optional[str] = None,
         data_route: Optional[str] = None,
         dss: Optional[str] = None,
-        vs_id: Optional[str] = None,
+        pc_id: Optional[str] = None,
         vc_id: Optional[str] = None,
+        vs_id: Optional[str] = None,
+        dl_band: Optional[str] = None,
+        trk_channel: Optional[str] = None,
         trk_type: Optional[str] = None,
         trk_subtype: Optional[str] = None,
     ):
@@ -427,12 +430,21 @@ class FoveaModel:
             trk_query += " AND dssId = ?"
             tlm_params.append(dss)
             trk_params.append(dss)
-        if vs_id:
-            tlm_query += " AND vsId = ?"
-            tlm_params.append(vs_id)
+        if pc_id:
+            tlm_query += " AND pcId = ?"
+            tlm_params.append(pc_id)
         if vc_id:
             tlm_query += " AND vcId = ?"
             tlm_params.append(vc_id)
+        if vs_id:
+            tlm_query += " AND vsId = ?"
+            tlm_params.append(vs_id)
+        if dl_band:
+            tlm_query += " AND dlBand = ?"
+            tlm_params.append(dl_band.upper())
+        if trk_channel:
+            trk_query += " AND trkChanNum = ?"
+            trk_params.append(trk_channel)
         if trk_type:
             trk_query += " AND trkType = ?"
             trk_params.append(trk_type)
@@ -462,8 +474,11 @@ class FoveaModel:
         cap_or_dlv: Optional[str] = None,
         data_route: Optional[str] = None,
         dss: Optional[str] = None,
-        vs_id: Optional[str] = None,
+        pc_id: Optional[str] = None,
         vc_id: Optional[str] = None,
+        vs_id: Optional[str] = None,
+        dl_band: Optional[str] = None,
+        trk_channel: Optional[str] = None,
         trk_type: Optional[str] = None,
         trk_subtype: Optional[str] = None,
     ):
@@ -493,8 +508,11 @@ class FoveaModel:
                 cap_or_dlv = cap_or_dlv,
                 data_route = data_route,
                 dss = dss,
-                vs_id = vs_id,
+                pc_id = pc_id,
                 vc_id = vc_id,
+                vs_id = vs_id,
+                dl_band = dl_band,
+                trk_channel = trk_channel,
                 trk_type = trk_type,
                 trk_subtype = trk_subtype,
             )

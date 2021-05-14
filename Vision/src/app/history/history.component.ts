@@ -13,9 +13,11 @@ export class HistoryComponent implements OnInit {
   public stId: string | null;
   public scId: string | null;
   public dss: string | null;
-  public channel: string | null;
-  public tlmVStream: string | null;
+  public tlmPChannel: string | null;
   public tlmVChannel: string | null;
+  public tlmVStream: string | null;
+  public tlmDBand: string | null;
+  public trackChannel: string | null;
   public trackType: string | null;
   public trackSubtype: string | null;
   public filterReset: boolean;
@@ -123,11 +125,20 @@ export class HistoryComponent implements OnInit {
       if (this.dss) {
         searchParams['dss'] = this.dss;
       }
-      if (this.tlmVStream) {
-        searchParams['vs_id'] = this.tlmVStream;
+      if (this.tlmPChannel) {
+        searchParams['pc_id'] = this.tlmPChannel;
       }
       if (this.tlmVChannel) {
         searchParams['vc_id'] = this.tlmVChannel;
+      }
+      if (this.tlmVStream) {
+        searchParams['vs_id'] = this.tlmVStream;
+      }
+      if (this.tlmDBand) {
+        searchParams['dl_band'] = this.tlmDBand;
+      }
+      if (this.trackChannel) {
+        searchParams['trk_channel'] = this.trackChannel;
       }
       if (this.trackType) {
         searchParams['trk_type'] = this.trackType;
@@ -148,8 +159,11 @@ export class HistoryComponent implements OnInit {
     this.stId = '';
     this.scId = '';
     this.dss = '';
-    this.tlmVStream = '';
+    this.tlmPChannel = '';
     this.tlmVChannel = '';
+    this.tlmVStream = '';
+    this.tlmDBand = '';
+    this.trackChannel = '';
     this.trackType = '';
     this.trackSubtype = '';
   }
