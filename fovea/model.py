@@ -7,9 +7,10 @@ import logging
 import sqlite3
 import copy
 
-from datetime import datetime, timedelta
-from time import sleep, mktime
+from time import sleep
 from getpass import getpass
+from calendar import timegm
+from datetime import datetime, timedelta
 from typing import Dict, List, Callable, Optional, Awaitable
 
 import splunklib.client as client
@@ -153,7 +154,7 @@ class FoveaModel:
     async def update_stream(self, stream_id, stream_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
         # convert timestamp from seconds to miliseconds
-        timestamp = mktime(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
+        timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         if stream_id not in self.streams_dict:
             self.streams_dict[stream_id] = {}
         for idx, val in enumerate(lat_rate_data):
@@ -394,9 +395,11 @@ class FoveaModel:
         trk_subtype: Optional[str] = None,
     ):
         tlm_query = "SELECT * FROM tlm_stream_data_table \
-            WHERE msgTime > strftime('%Y-%m-%dT%H:%M:%S', ?) AND msgTime <= strftime('%Y-%m-%dT%H:%M:%S', ?)"
+            WHERE msgTime >= strftime('%Y-%m-%dT%H:%M:%S', ?) AND msgTime <= strftime('%Y-%m-%dT%H:%M:%S', ?)"
         trk_query = "SELECT * FROM trk_stream_data_table \
-            WHERE msgTime > strftime('%Y-%m-%dT%H:%M:%S', ?) AND msgTime <= strftime('%Y-%m-%dT%H:%M:%S', ?)"
+            WHERE msgTime >= strftime('%Y-%m-%dT%H:%M:%S', ?) AND msgTime <= strftime('%Y-%m-%dT%H:%M:%S', ?)"
+        start_date = start_date.split('T')[0] + 'T00:00:00'
+        end_date = end_date.split('T')[0] + 'T23:59:59'
         tlm_params = [start_date, end_date]
         trk_params = [start_date, end_date]
         if st_id:
@@ -458,7 +461,7 @@ class FoveaModel:
     def __update_series_data(self, series_data, stream_data, msg_time):
         lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
         # convert timestamp from seconds to miliseconds
-        timestamp = mktime(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
+        timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         for idx, val in enumerate(lat_rate_data):
             telem_type = telem_types[idx]
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
