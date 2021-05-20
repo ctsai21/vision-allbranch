@@ -190,18 +190,15 @@ class FoveaModel:
             if cb is not None:
                 await cb(stream_id, datum)
 
-    def update_station_latency(self, stid, lat_rate_data, data_route, timestamp):
-        for idx, val in enumerate(lat_rate_data):
-            if telem_types[idx] == 'max_latency':
-                latency = val
-                if stid in self.temp_station_latency_dict:
-                    station_latency = self.temp_station_latency_dict[stid]
-                else:
-                    station_latency = copy.deepcopy(def_latency)
-                if float(latency) > station_latency[data_route]['latency']:
-                    station_latency[data_route]['latency'] = float(latency)
-                    station_latency[data_route]['timestamp'] = timestamp
-                    self.temp_station_latency_dict[stid] = copy.deepcopy(station_latency)
+    def update_station_latency(self, stid, latency, data_route, timestamp):
+        if stid in self.temp_station_latency_dict:
+            station_latency = self.temp_station_latency_dict[stid]
+        else:
+            station_latency = copy.deepcopy(def_latency)
+        if float(latency) > station_latency[data_route]['latency']:
+            station_latency[data_route]['latency'] = float(latency)
+            station_latency[data_route]['timestamp'] = timestamp
+            self.temp_station_latency_dict[stid] = copy.deepcopy(station_latency)
 
     def merge_station_latency(self):
         """
@@ -332,9 +329,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[0]].add_stream(stream_info)
             msg_time = row[11]
             if msg_time > self.tlm_timestamp:
-                latency_rate_data = [row[-5], row[-4], row[-3], row[-2], row[-1]]
-                await self.update_stream(stream_id, latency_rate_data, msg_time, cb)
-                self.update_station_latency(stid, latency_rate_data, row[9], msg_time)
+                await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                self.update_station_latency(stid, row[-3], row[9], msg_time)
                 self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
         cursor.execute("SELECT MAX(msgTime) FROM fovea.tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
@@ -391,9 +387,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[0]].add_stream(stream_info)
             msg_time = row[8]
             if msg_time > self.trk_timestamp:
-                latency_rate_data = [row[-5], row[-4], row[-3], row[-2], row[-1]]
-                await self.update_stream(stream_id, latency_rate_data, msg_time, cb)
-                self.update_station_latency(stid, latency_rate_data, row[6], msg_time)
+                await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                self.update_station_latency(stid, row[-3], row[6], msg_time)
                 self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
         cursor.execute("SELECT MAX(msgTime) FROM fovea.trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
