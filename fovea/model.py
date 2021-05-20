@@ -14,8 +14,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Callable, Optional, Awaitable
 
 import splunklib.client as client
-import splunklib.results as results
-from splunklib.binding import AuthenticationError, HTTPError
+from splunklib.binding import AuthenticationError
 
 from spacecraft import Spacecraft
 from station import Station
@@ -177,7 +176,7 @@ class FoveaModel:
             self.stations_dict[stid].update_latency(datum)
 
     async def update_stream(self, stream_id, lat_rate_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        # convert timestamp from seconds to miliseconds
+        # convert timestamp from seconds to milliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         if stream_id not in self.streams_dict:
             self.streams_dict[stream_id] = {}
@@ -283,14 +282,14 @@ class FoveaModel:
 
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
-        Fetch data from sqlite tlm_stream_data_table and post-process it.
+        Fetch data from mariadb fovea.tlm_stream_data_table and post-process it.
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
-        'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
         """
         self.logger.debug('Querying tlm stream list...')
         cursor = self.db_conn.cursor()
@@ -298,7 +297,7 @@ class FoveaModel:
             "SELECT * FROM fovea.tlm_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
-            (inactive_window, )
+            (inactive_window, ),
         )
         self.tlm_stream_ids_dict = {}
         for row in cursor.fetchall():
@@ -350,7 +349,7 @@ class FoveaModel:
         'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk streamId:
-        'trk.scId.msgSrc.dssId.trkType.trkSubType.trkChanNum.dataRoute.dataStartTime.msgType'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
         """
         self.logger.debug('Querying tracking stream list...')
         cursor = self.db_conn.cursor()
@@ -358,7 +357,7 @@ class FoveaModel:
             "SELECT * FROM fovea.trk_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
-            (inactive_window, )
+            (inactive_window, ),
         )
         self.trk_stream_ids_dict = {}
         for row in cursor.fetchall():
@@ -483,7 +482,7 @@ class FoveaModel:
         return tlm_query, trk_query, tlm_params, trk_params
 
     def __update_series_data(self, series_data, lat_rate_data, msg_time):
-        # convert timestamp from seconds to miliseconds
+        # convert timestamp from seconds to milliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         for idx, val in enumerate(lat_rate_data):
             telem_type = telem_types[idx]
@@ -509,7 +508,7 @@ class FoveaModel:
         trk_subtype: Optional[str] = None,
     ):
         """
-        Fetch filtered stream list from tlm_stream_data_table and trk_stream_data_table
+        Fetch filtered stream data from tlm_stream_data_table and trk_stream_data_table
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
@@ -520,10 +519,10 @@ class FoveaModel:
         'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
-        'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
 
         trk streamId:
-        'trk.scId.msgSrc.dssId.trkType.trkSubType.trkChanNum.dataRoute.dataStartTime.msgType'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
         """
         tlm_query, trk_query, tlm_params, trk_params = self.__generate_filter_query(
             start_date,

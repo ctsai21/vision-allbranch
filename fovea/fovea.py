@@ -7,7 +7,6 @@ Vision test server
 import sys
 import json
 import signal
-import config
 import logging
 import os
 
@@ -147,7 +146,7 @@ def hello():
     return 'Hello, World!'
 
 @app.on_event('startup')
-@repeat_every(seconds=60)
+@repeat_every(seconds=30)
 async def update_all_data() -> None:
     await fovea.update_all_data()
 
