@@ -45,11 +45,11 @@ class SplunkThread(Thread):
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         """
         cred = self.__get_db_credentials()
         db_conn = mariadb.connect(
@@ -65,17 +65,17 @@ class SplunkThread(Thread):
             "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(100))"
         )
         cursor.execute(
-            "CREATE TABLE IF NOT EXISTS tlm_stream_data_table( \
+            "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
                 scId VARCHAR(4), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \
-                dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), \
-                msgTime VARCHAR(30), msgType VARCHAR(24), `MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount` VARCHAR(50) \
+                dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), \
+                minLatency VARCHAR(10), avgLatency VARCHAR(10), maxLatency VARCHAR(10), bitRate VARCHAR(16), recordCount VARCHAR(10)\
             )"
         )
         cursor.execute(
             "CREATE TABLE IF NOT EXISTS trk_stream_data_table( \
                 scId VARCHAR(4), msgSrc VARCHAR(20), dssId VARCHAR(3), trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum VARCHAR(3), \
                 dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), \
-                `MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount` VARCHAR(50) \
+                minLatency VARCHAR(10), avgLatency VARCHAR(10), maxLatency VARCHAR(10), bitRate VARCHAR(16), recordCount VARCHAR(10)\
             )"        
         )
         return db_conn
@@ -113,20 +113,23 @@ class SplunkThread(Thread):
             + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
             + ' | eval seriesInterval=EndTime-StartTime' \
             + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
-            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
-            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-            + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | eval minLatency=seriesMinLatency' \
+            + ' | eval avgLatency=seriesAvgLatency' \
+            + ' | eval maxLatency=seriesMaxLatency' \
+            + ' | eval recordCount=seriesSfduCount' \
+            + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType' \
+            + ' minLatency avgLatency maxLatency bitRate recordCount' \
             + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
             + ' | where like(scId,"%") and like(msgSrc,"%")' \
             + ' | sort msgTime'
         cursor = self.db_conn.cursor()
         for result in results.ResultsReader(self.__do_export_search(search_query)):
-            if isinstance(result, dict) and len(result) == 14:
+            if isinstance(result, dict) and len(result) == 18:
                 if not self.tlm_timestamp:
                     self.tlm_timestamp = result['msgTime']
                 if result['msgTime'] > self.tlm_timestamp:
                     values = tuple(result.values())
-                    cursor.execute("INSERT INTO fovea.tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                    cursor.execute("INSERT INTO fovea.tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
         self.db_conn.commit()
         cursor.execute("SELECT MAX(msgTime) FROM fovea.tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
@@ -139,20 +142,23 @@ class SplunkThread(Thread):
             + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
             + ' | eval seriesInterval=EndTime-StartTime' \
             + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
-            + ' | eval MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount=' \
-            + 'seriesMinLatency+","+seriesAvgLatency+","+seriesMaxLatency+","+bitRate+","+seriesSfduCount' \
-            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime msgType MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' \
+            + ' | eval minLatency=seriesMinLatency' \
+            + ' | eval avgLatency=seriesAvgLatency' \
+            + ' | eval maxLatency=seriesMaxLatency' \
+            + ' | eval recordCount=seriesSfduCount' \
+            + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime msgType' \
+            + ' minLatency avgLatency maxLatency bitRate recordCount' \
             + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime' \
             + ' | where like(scId,"%") and like(msgSrc,"%")' \
             + ' | sort msgTime'
         cursor = self.db_conn.cursor()
         for result in results.ResultsReader(self.__do_export_search(search_query)):
-            if isinstance(result, dict) and len(result) == 11:
+            if isinstance(result, dict) and len(result) == 15:
                 if not self.trk_timestamp:
                     self.trk_timestamp = result['msgTime']
                 elif result['msgTime'] > self.trk_timestamp:
                     values = tuple(result.values())
-                    cursor.execute("INSERT INTO fovea.trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                    cursor.execute("INSERT INTO fovea.trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
         self.db_conn.commit()
         cursor.execute("SELECT MAX(msgTime) FROM fovea.trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]

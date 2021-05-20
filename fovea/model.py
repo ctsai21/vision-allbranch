@@ -176,8 +176,7 @@ class FoveaModel:
         elif key == 'latency':
             self.stations_dict[stid].update_latency(datum)
 
-    async def update_stream(self, stream_id, stream_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
-        lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
+    async def update_stream(self, stream_id, lat_rate_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         # convert timestamp from seconds to miliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         if stream_id not in self.streams_dict:
@@ -192,8 +191,7 @@ class FoveaModel:
             if cb is not None:
                 await cb(stream_id, datum)
 
-    def update_station_latency(self, stid, stream_data, data_route, timestamp):
-        lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
+    def update_station_latency(self, stid, lat_rate_data, data_route, timestamp):
         for idx, val in enumerate(lat_rate_data):
             if telem_types[idx] == 'max_latency':
                 latency = val
@@ -289,7 +287,7 @@ class FoveaModel:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
         'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
@@ -310,18 +308,18 @@ class FoveaModel:
             stream_id = '.'.join((
                 'tlm', row[0], row[1], row[2], row[3], row[4],
                 row[5], row[6], row[7], row[8], row[9],
-                row[10].rsplit('.', 1)[0], row[-2]
+                row[10].rsplit('.', 1)[0], row[12]
             )).lower()
             stream_info = {
                 'stream_id': stream_id,
                 'stream_type': 'telemetry',
-                'msg_type': row[-2],
-                'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                'msg_type': row[12],
+                'cap_or_dlv': 'capture' if 'cap' in row[12].lower() else 'delivery',
                 'data_route': row[9],
                 'sc_id': row[0],
                 'msg_src': row[1],
                 'dss_id': row[2],
-                'start_time': row[-4],
+                'start_time': row[10],
                 'equip_id': row[3],
                 'vs_id': row[4],
                 'vc_id': row[5],
@@ -333,9 +331,11 @@ class FoveaModel:
                 'trk_chan_num': None
             }
             self.spacecrafts_dict[row[0]].add_stream(stream_info)
-            if row[-3] > self.tlm_timestamp:
-                await self.update_stream(stream_id, row[-1], row[-3], cb)
-                self.update_station_latency(stid, row[-1], row[-5], row[-3])
+            msg_time = row[11]
+            if msg_time > self.tlm_timestamp:
+                latency_rate_data = [row[-5], row[-4], row[-3], row[-2], row[-1]]
+                await self.update_stream(stream_id, latency_rate_data, msg_time, cb)
+                self.update_station_latency(stid, latency_rate_data, row[9], msg_time)
                 self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
         cursor.execute("SELECT MAX(msgTime) FROM fovea.tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
@@ -347,7 +347,7 @@ class FoveaModel:
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk streamId:
         'trk.scId.msgSrc.dssId.trkType.trkSubType.trkChanNum.dataRoute.dataStartTime.msgType'
@@ -367,18 +367,18 @@ class FoveaModel:
             stid = re.sub(r'.*\@', '', row[1]).lower()
             stream_id = '.'.join((
                 'trk', row[0], row[1], row[2], row[3], row[4],
-                row[5], row[6], row[7].rsplit('.', 1)[0], row[-2]
+                row[5], row[6], row[7].rsplit('.', 1)[0], row[9]
             )).lower()
             stream_info = {
                 'stream_id': stream_id,
                 'stream_type': 'tracking',
-                'msg_type': row[-2],
-                'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                'msg_type': row[9],
+                'cap_or_dlv': 'capture' if 'cap' in row[9].lower() else 'delivery',
                 'data_route': row[6],
                 'sc_id': row[0],
                 'msg_src': row[1],
                 'dss_id': row[2],
-                'start_time': row[-4],
+                'start_time': row[7],
                 'equip_id': None,
                 'vs_id': None,
                 'vc_id': None,
@@ -390,9 +390,11 @@ class FoveaModel:
                 'trk_chan_num': row[5]
                 }
             self.spacecrafts_dict[row[0]].add_stream(stream_info)
-            if row[-3] > self.trk_timestamp:
-                await self.update_stream(stream_id, row[-1], row[-3], cb)
-                self.update_station_latency(stid, row[-1], row[-5], row[-3])
+            msg_time = row[8]
+            if msg_time > self.trk_timestamp:
+                latency_rate_data = [row[-5], row[-4], row[-3], row[-2], row[-1]]
+                await self.update_stream(stream_id, latency_rate_data, msg_time, cb)
+                self.update_station_latency(stid, latency_rate_data, row[6], msg_time)
                 self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
         cursor.execute("SELECT MAX(msgTime) FROM fovea.trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
@@ -480,8 +482,7 @@ class FoveaModel:
         trk_query += " ORDER BY msgTime"
         return tlm_query, trk_query, tlm_params, trk_params
 
-    def __update_series_data(self, series_data, stream_data, msg_time):
-        lat_rate_data = [tlm_item.strip() for tlm_item in stream_data.split(',')]
+    def __update_series_data(self, series_data, lat_rate_data, msg_time):
         # convert timestamp from seconds to miliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         for idx, val in enumerate(lat_rate_data):
@@ -512,14 +513,14 @@ class FoveaModel:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
-
-        tlm streamId:
-        'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
+        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
+        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+
+        tlm streamId:
+        'tlm.scId.msgSrc.dssId.equipId.vsId.vcId.pcId.dlBand.dataType.dataRoute.dataStartTime.msgType'
 
         trk streamId:
         'trk.scId.msgSrc.dssId.trkType.trkSubType.trkChanNum.dataRoute.dataStartTime.msgType'
@@ -548,19 +549,19 @@ class FoveaModel:
                 stream_id = '.'.join((
                     'tlm', row[0], row[1], row[2], row[3], row[4],
                     row[5], row[6], row[7], row[8], row[9],
-                    row[10].rsplit('.', 1)[0], row[-2]
+                    row[10].rsplit('.', 1)[0], row[12]
                 )).lower()
                 if not stream_id in streams_dict:
                     streams_dict[stream_id] = {
                         'stream_id': stream_id,
                         'stream_type': 'telemetry',
-                        'msg_type': row[-2],
-                        'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                        'msg_type': row[12],
+                        'cap_or_dlv': 'capture' if 'cap' in row[12].lower() else 'delivery',
                         'data_route': row[9],
                         'sc_id': row[0],
                         'msg_src': row[1],
                         'dss_id': row[2],
-                        'start_time': row[-4],
+                        'start_time': row[10],
                         'equip_id': row[3],
                         'vs_id': row[4],
                         'vc_id': row[5],
@@ -578,25 +579,25 @@ class FoveaModel:
                             'record_count': [],
                         },
                     }
-                self.__update_series_data(streams_dict[stream_id]['data'], row[-1], row[-3])
+                self.__update_series_data(streams_dict[stream_id]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[11])
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
                 stream_id = '.'.join((
                     'trk', row[0], row[1], row[2], row[3], row[4],
-                    row[5], row[6], row[7].rsplit('.', 1)[0], row[-2]
+                    row[5], row[6], row[7].rsplit('.', 1)[0], row[9]
                 )).lower()
                 if not stream_id in streams_dict:
                     streams_dict[stream_id] = {
                         'stream_id': stream_id,
                         'stream_type': 'tracking',
-                        'msg_type': row[-2],
-                        'cap_or_dlv': 'capture' if 'cap' in row[-2].lower() else 'delivery',
+                        'msg_type': row[9],
+                        'cap_or_dlv': 'capture' if 'cap' in row[9].lower() else 'delivery',
                         'data_route': row[6],
                         'sc_id': row[0],
                         'msg_src': row[1],
                         'dss_id': row[2],
-                        'start_time': row[-4],
+                        'start_time': row[7],
                         'equip_id': None,
                         'vs_id': None,
                         'vc_id': None,
@@ -614,5 +615,5 @@ class FoveaModel:
                             'record_count': [],
                         },
                     }
-                self.__update_series_data(streams_dict[stream_id]['data'], row[-1], row[-3])
+                self.__update_series_data(streams_dict[stream_id]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[8])
         return list(streams_dict.values())
