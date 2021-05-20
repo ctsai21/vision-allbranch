@@ -1,8 +1,8 @@
-import os
+import sys
 import logging
-import sqlite3
-import config
 
+import config
+import mariadb
 import splunklib.results as results
 from threading import Thread
 
@@ -19,9 +19,26 @@ class SplunkThread(Thread):
         self.trk_timestamp = None
         self.logger = logging.getLogger('fovea.splunk_thread')
 
+    def __get_db_credentials(self):
+        """
+        Get MariaDB credentials.
+
+        Future implementation may use something like keyring to securely store
+        the credentials.
+        """
+        cred = {}
+        try:
+            with open(config.DB_CREDENTIALS_FILE, 'r') as f:
+                cred['user'], cred['pass'] = f.read().splitlines()
+                print(f'DB user is "{cred["user"]}".')
+        except IOError:
+            self.logger.error('DB credentials not found.')
+            sys.exit(1)
+        return cred
+
     def __initialize_db(self):
         """
-        Set up sqlite tables if not already done.
+        Set up mariadb tables if not done already
 
         st_sc_data_table columns:
         ['msgSrc', 'scId']
@@ -34,39 +51,36 @@ class SplunkThread(Thread):
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount']
         """
-        if not os.path.exists(config.DB_PATH):
-            os.makedirs(config.DB_PATH)
-        db_conn = sqlite3.connect(os.path.join(config.DB_PATH, config.DB_FILE))
-        with db_conn:
-            cursor = db_conn.cursor()
-            cursor.execute(
-                "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc char(20) PRIMARY KEY, scId char(4))"
-            )
-            cursor.execute(
-                "CREATE TABLE IF NOT EXISTS tlm_stream_data_table( \
-                    scId char(4), msgSrc char(20), dssId char(3), equipId char(3), vsId char(3), vcId char(3), pcId char(3), \
-                    dlBand char(3), dataType char(16), dataRoute char(16), dataStartTime char(30), \
-                    msgTime char(30), msgType char(24), 'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' char(50) \
-                )"
-            )
-            cursor.execute(
-                "CREATE TABLE IF NOT EXISTS trk_stream_data_table( \
-                    scId char(4), msgSrc char(20), dssId char(3), trkType char(8), trkSubType char(6), trkChanNum char(3), \
-                    dataRoute char(16), dataStartTime char(30), msgTime char(30), msgType char(24), \
-                    'MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount' char(50) \
-                )"        
-            )
+        cred = self.__get_db_credentials()
+        db_conn = mariadb.connect(
+            user=cred['user'],
+            password=cred['pass'],
+            host=config.DB_HOST,
+            port=config.DB_PORT,
+        )
+        cursor = db_conn.cursor()
+        cursor.execute("CREATE DATABASE IF NOT EXISTS fovea")
+        cursor.execute("USE fovea")
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(100))"
+        )
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS tlm_stream_data_table( \
+                scId VARCHAR(4), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \
+                dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), \
+                msgTime VARCHAR(30), msgType VARCHAR(24), `MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount` VARCHAR(50) \
+            )"
+        )
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS trk_stream_data_table( \
+                scId VARCHAR(4), msgSrc VARCHAR(20), dssId VARCHAR(3), trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum VARCHAR(3), \
+                dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), \
+                `MinLatency/AvgLatency/MaxLatency/BitRate/RecordCount` VARCHAR(50) \
+            )"        
+        )
         return db_conn
 
-    def run(self):
-        self.db_conn = self.__initialize_db()
-        while not self.flag.wait(config.SPLUNK_INTERVAL):
-            self.update_sc_list()
-            self.update_tlm_stream_data()
-            self.update_trk_stream_data()
-        self.logger.debug('Shutting down splunk thread...')
-
-    def do_export_search(self, search_query):
+    def __do_export_search(self, search_query):
         kwargs_export = {
             'earliest_time': '-5m',
             'latest_time': 'now',
@@ -75,24 +89,23 @@ class SplunkThread(Thread):
         search_results = self.service.jobs.export(search_query, **kwargs_export)
         return search_results
 
-    def update_sc_list(self):
+    def __update_sc_list(self):
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
             + ' | stats values(scId) as scId by msgSrc'
-        with self.db_conn:
-            cursor = self.db_conn.cursor()
-            for result in results.ResultsReader(self.do_export_search(search_query)):
-                if isinstance(result, dict) and len(result) == 2:
-                    if type(result['scId']) == list:
-                        values = (result['msgSrc'], ','.join(result['scId']))
-                    else:
-                        values = (result['msgSrc'], (result['scId']))
-                    cursor.execute(
-                        "INSERT INTO st_sc_list_table(msgSrc,scId) VALUES(?,?) ON CONFLICT(msgSrc) DO UPDATE SET scId=excluded.scId;",
-                        values
-                    )
-            self.db_conn.commit()
+        cursor = self.db_conn.cursor()
+        for result in results.ResultsReader(self.__do_export_search(search_query)):
+            if isinstance(result, dict) and len(result) == 2:
+                if type(result['scId']) == list:
+                    scId = ','.join(result['scId'])
+                else:
+                    scId = result['scId']
+                cursor.execute(
+                    "INSERT INTO fovea.st_sc_list_table VALUES (%s,%s) ON DUPLICATE KEY UPDATE scId=%s",
+                    (result['msgSrc'], scId, scId)
+                )
+        self.db_conn.commit()
 
-    def update_tlm_stream_data(self):
+    def __update_tlm_stream_data(self):
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
             + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
             + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
@@ -106,20 +119,19 @@ class SplunkThread(Thread):
             + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
             + ' | where like(scId,"%") and like(msgSrc,"%")' \
             + ' | sort msgTime'
-        with self.db_conn:
-            cursor = self.db_conn.cursor()
-            for result in results.ResultsReader(self.do_export_search(search_query)):
-                if isinstance(result, dict) and len(result) == 14:
-                    if not self.tlm_timestamp:
-                        self.tlm_timestamp = result['msgTime']
-                    if result['msgTime'] > self.tlm_timestamp:
-                        values = tuple(result.values())
-                        cursor.execute("INSERT INTO tlm_stream_data_table VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", values)
-            self.db_conn.commit()
-            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-            self.tlm_timestamp = cursor.fetchone()[0]
+        cursor = self.db_conn.cursor()
+        for result in results.ResultsReader(self.__do_export_search(search_query)):
+            if isinstance(result, dict) and len(result) == 14:
+                if not self.tlm_timestamp:
+                    self.tlm_timestamp = result['msgTime']
+                if result['msgTime'] > self.tlm_timestamp:
+                    values = tuple(result.values())
+                    cursor.execute("INSERT INTO fovea.tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+        self.db_conn.commit()
+        cursor.execute("SELECT MAX(msgTime) FROM fovea.tlm_stream_data_table")
+        self.tlm_timestamp = cursor.fetchone()[0]
 
-    def update_trk_stream_data(self):
+    def __update_trk_stream_data(self):
         search_query = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
             + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
             + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
@@ -133,16 +145,23 @@ class SplunkThread(Thread):
             + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime' \
             + ' | where like(scId,"%") and like(msgSrc,"%")' \
             + ' | sort msgTime'
-        with self.db_conn:
-            cursor = self.db_conn.cursor()
-            for result in results.ResultsReader(self.do_export_search(search_query)):
-                if isinstance(result, dict) and len(result) == 11:
-                    if not self.trk_timestamp:
-                        self.trk_timestamp = result['msgTime']
-                    elif result['msgTime'] > self.trk_timestamp:
-                        values = tuple(result.values())
-                        cursor.execute("INSERT INTO trk_stream_data_table VALUES(?,?,?,?,?,?,?,?,?,?,?)", values)
-            self.db_conn.commit()
-            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-            self.trk_timestamp = cursor.fetchone()[0]
+        cursor = self.db_conn.cursor()
+        for result in results.ResultsReader(self.__do_export_search(search_query)):
+            if isinstance(result, dict) and len(result) == 11:
+                if not self.trk_timestamp:
+                    self.trk_timestamp = result['msgTime']
+                elif result['msgTime'] > self.trk_timestamp:
+                    values = tuple(result.values())
+                    cursor.execute("INSERT INTO fovea.trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+        self.db_conn.commit()
+        cursor.execute("SELECT MAX(msgTime) FROM fovea.trk_stream_data_table")
+        self.trk_timestamp = cursor.fetchone()[0]
 
+    def run(self):
+        self.db_conn = self.__initialize_db()
+        while not self.flag.wait(config.SPLUNK_INTERVAL):
+            self.__update_sc_list()
+            self.__update_tlm_stream_data()
+            self.__update_trk_stream_data()
+        self.logger.debug('Shutting down splunk thread...')
+        self.db_conn.close()

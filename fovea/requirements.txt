@@ -1,4 +1,5 @@
 uvicorn[standard]
 splunk-sdk
+mariadb
 fastapi-utils
 python-dotenv
