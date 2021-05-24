@@ -1065,7 +1065,7 @@
     {
         "id": "188",
         "name": "musb",
-        "display_name": "MUSES-B",
+        "display_name": "HALCA",
         "image": "musb.jpg",
         "operator": ["jaxa"]
     },
