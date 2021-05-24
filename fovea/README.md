@@ -28,11 +28,9 @@ sudo apt update
 sudo apt install mariadb-server
 ```
 
-To install MariaDB server with yum:
-Follow official documentation [here](https://mariadb.com/kb/en/yum/).
+To install MariaDB server with yum, follow official documentation [here](https://mariadb.com/kb/en/yum/).
 
-To install MariaDB server in OSX:
-You will need [Homebrew](https://brew.sh/).
+To install MariaDB server in OSX, you will need [Homebrew](https://brew.sh/).
 Follow official documentation [here](https://mariadb.com/kb/en/installing-mariadb-on-macos-using-homebrew/).
 
 In all installation cases, run the following to set a password for the root user:
