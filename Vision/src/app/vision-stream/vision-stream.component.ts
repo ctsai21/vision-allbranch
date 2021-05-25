@@ -1,8 +1,11 @@
 import { Component, OnInit, Input, SimpleChanges } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
+import { StorageService } from '../local-storage.service';
 import { VisionUpdate, VisionDatum } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
+
+const LS_THEME_SELECTION = 'theme.selection';
 
 @Component({
   selector: 'vision-stream',
@@ -14,9 +17,10 @@ export class VisionStreamComponent implements OnInit {
   private max_latency = 0;
   private min_max_latency;
   public data = {};
+
   /*
    * chartOptions is initially setup for latency graphs... It gets 
-   * modified for single series charts in initCharts()
+   * modified for single series charts during initCharts()
    */
   public chartOptions = {
     title: {
@@ -28,8 +32,12 @@ export class VisionStreamComponent implements OnInit {
     },
     series: [],
     chart: {
+      foreColor: "#373d3f",
       height: 400,
       type: "line"
+    },
+    grid: {
+      borderColor: '#90A4AE'
     },
     xaxis: {
       type: "datetime",
@@ -43,7 +51,8 @@ export class VisionStreamComponent implements OnInit {
     tooltip: {
       x: {
         format: 'yyyy MMM dd HH:mm'
-      }
+      },
+      theme: 'light'
     },
     colors: [
       '#006db0',
@@ -114,7 +123,7 @@ export class VisionStreamComponent implements OnInit {
     }
   };
 
-  constructor(private dsn: DsnService, private stream: StreamService) {}
+  constructor(private dsn: DsnService, private stream: StreamService, private storage: StorageService) { }
 
   /* adds new data to the graphs */
   private updateChannel(datum: VisionDatum) {
@@ -151,6 +160,16 @@ export class VisionStreamComponent implements OnInit {
 
   /* sets the gradient color based on latency */
   private setGradient(newOffset: number, newColor: string) {
+    if (this.storage.get(LS_THEME_SELECTION) === 'dark') {
+      var color1 = "#87cefa";
+      var color2 = "#D9D9D9";
+      var color3 = "#006db0";
+    }
+    else {
+      var color1 = "#006db0";
+      var color2 = "#676767";
+      var color3 = "#87cefa";
+    }
 
     this.chartOptions.fill = {
       type: "gradient",
@@ -166,31 +185,31 @@ export class VisionStreamComponent implements OnInit {
             },
             {
               offset: newOffset + 10,
-              color: "#006db0",
+              color: color1,
               opacity: 1
             }
           ],
           [
             {
               offset: 100,
-              color: "#676767",
+              color: color2,
               opacity: 1
             },
             {
               offset: 100,
-              color: "#676767",
+              color: color2,
               opacity: 1
             }
           ],
           [
             {
               offset: 100,
-              color: "#87cefa",
+              color: color3,
               opacity: 1
             },
             {
               offset: 100,
-              color: "#87cefa",
+              color: color3,
               opacity: 1
             }
           ]
@@ -248,7 +267,7 @@ export class VisionStreamComponent implements OnInit {
         switch (this.chartOptions.series[i].name) {
           case "bit_rate":
             this.chartOptions.title.text = "Bit Rate";
-            this.chartOptions.yaxis.title.text = "bps";
+            this.chartOptions.yaxis.title.text = "bits per second";
             break;
           case "record_count":
             this.chartOptions.title.text = "Record Count";
@@ -256,6 +275,13 @@ export class VisionStreamComponent implements OnInit {
             break;
         }
       }
+    }
+
+    if (this.storage.get(LS_THEME_SELECTION) === 'true') { //dark mode
+      this.setChartDarkMode(true);
+    }
+    else {
+      this.setChartDarkMode(false);
     }
   }
 
@@ -284,13 +310,130 @@ export class VisionStreamComponent implements OnInit {
     this.subscriptions.clear();
   }
 
-  ngOnInit() {
+  private setChartDarkMode(darkOn: boolean) {
+    if (darkOn) {
+      this.chartOptions.chart.foreColor = "#dcdcdc";
+      this.chartOptions.grid.borderColor = "#464646";
+      this.chartOptions.tooltip.theme = 'dark';
+      for (let i = 0; i < this.chartOptions.series.length; i++) {
+        if ( this.chartOptions.series[i].name === "bit_rate" ) {
+          this.chartOptions.colors = ['#a273e6'];
+        }
+        else if ( this.chartOptions.series[i].name === "record_count" ) {
+          this.chartOptions.colors = ['#a273e6'];
+        }
+        else {
+          this.chartOptions.colors = ['#87cefa', '#D9D9D9', '#006db0'];
+          this.chartOptions.fill.gradient.colorStops =
+          [
+            [
+              {
+                offset: 0,
+                color: "#87cefa",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#87cefa",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#D9D9D9",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#D9D9D9",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#006db0",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#006db0",
+                opacity: 1
+              }
+            ]
+          ]
+        }
+      }
+    }
+    else {
+      this.chartOptions.chart.foreColor = "#373d3f";
+      this.chartOptions.grid.borderColor = "#90A4AE";
+      this.chartOptions.tooltip.theme = 'light';
+      for (let i = 0; i < this.chartOptions.series.length; i++) {
+        if ( this.chartOptions.series[i].name === "bit_rate" ) {
+          this.chartOptions.colors = ['#483D8B'];
+        }
+        else if ( this.chartOptions.series[i].name === "record_count" ) {
+          this.chartOptions.colors = ['#483D8B'];
+        }
+        else {
+          this.chartOptions.colors = ['#006db0', '#676767', '#87cefa'];
+          this.chartOptions.fill.gradient.colorStops =
+          [
+            [
+              {
+                offset: 0,
+                color: "#006db0",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#006db0",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#676767",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#676767",
+                opacity: 1
+              }
+            ],
+            [
+              {
+                offset: 0,
+                color: "#87cefa",
+                opacity: 1
+              },
+              {
+                offset: 70,
+                color: "#87cefa",
+                opacity: 1
+              }
+            ]
+          ]
+        }
+      }
+    }
   }
 
-  ngOnDestroy() {
-    if (!this.inputData) {
-      this.unsubscribeAll();
-    }
+  ngOnInit() {
+    this.storage.localStorage().subscribe( e => {
+      if (e.key === LS_THEME_SELECTION) {
+        if (e.value === 'true') { //dark mode
+          this.setChartDarkMode(true);
+        }
+        else {
+          this.setChartDarkMode(false);
+        }
+      }
+    })
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -303,6 +446,12 @@ export class VisionStreamComponent implements OnInit {
           this.subscribeToChannels();
           this.getHistory(this.streamId);
       }
+    }
+  }
+
+  ngOnDestroy() {
+    if (!this.inputData) {
+      this.unsubscribeAll();
     }
   }
 

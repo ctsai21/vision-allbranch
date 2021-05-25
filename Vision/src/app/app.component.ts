@@ -1,8 +1,7 @@
 import { Component, Renderer2 } from '@angular/core';
-
 import { VERSION } from '../environments/version';
-import { VisionSocketService } from './vision-socket.service';
-import { DsnService } from './dsn.service';
+import { StorageService } from './local-storage.service';
+
 
 /**
  * Key to store theme selection setting under in local storage
@@ -15,7 +14,7 @@ const LS_THEME_SELECTION = 'theme.selection';
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent {
-  constructor(private renderer: Renderer2) {
+  constructor(private renderer: Renderer2, private storage: StorageService) {
     console.log('version:', this.version);
     this.useDarkTheme = localStorage.getItem(LS_THEME_SELECTION) === 'true';
     this.toggleTheme();
@@ -39,6 +38,6 @@ export class AppComponent {
     } else {
       this.renderer.removeClass(document.body, 'dark-theme');
     }
-    localStorage.setItem(LS_THEME_SELECTION, this.useDarkTheme.toString());
+    this.storage.store(LS_THEME_SELECTION, this.useDarkTheme.toString());
   }
 }
