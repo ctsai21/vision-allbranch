@@ -19,6 +19,28 @@ To install fovea dependencies, run the following in the `fovea` directory:
 pip install -r requirements.txt
 ```
 
+Fovea consumes raw data from Splunk and stores it in MariaDB.
+
+To install MariaDB server with apt:
+
+```bash
+sudo apt update
+sudo apt install mariadb-server
+```
+
+To install MariaDB server with yum, follow official documentation [here](https://mariadb.com/kb/en/yum/).
+
+To install MariaDB server in OSX, you will need [Homebrew](https://brew.sh/).
+Follow official documentation [here](https://mariadb.com/kb/en/installing-mariadb-on-macos-using-homebrew/).
+
+In all installation cases, run the following to set a password for the root user:
+
+```bash
+sudo mysql_secure_installation
+```
+
+Note the password, which will be used later to set up a `db_credentials.txt` file.
+
 ### Deployment
 The following instructions are for deployment on CentOS7 / RHEL7:
 1. Install the `fovea` directory to `/usr/share/vision/fovea`.
@@ -34,6 +56,12 @@ To have fovea start without needing to manually enter the Splunk password,
 create a file in the `fovea` directory called `splunk_credentials.txt` and enter
 the username as the first line and password as the second line (make sure to
 restrict read/write access to this file).
+
+#### DB credentials
+In order for fovea to connect to MariaDB, you must set up a `db_credentials.txt`
+file in the `fovea` directory.  Enter `root` as the first line and the password
+created in the MariaDB install steps as the second line (make sure to restrict
+read/write access to this file).
 
 Starting the server
 -------------------

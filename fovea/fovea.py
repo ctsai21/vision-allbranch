@@ -7,7 +7,6 @@ Vision test server
 import sys
 import json
 import signal
-import config
 import logging
 import os
 
