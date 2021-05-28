@@ -29,6 +29,28 @@ sudo apt install mariadb-server
 ```
 
 To install MariaDB server with yum, follow official documentation [here](https://mariadb.com/kb/en/yum/).
+Quick summary of how this was done on vision server:
+1. Setup MariaDB repo (might not be necessary, but was done): 
+```
+curl -sS https://downloads.mariadb.com/MariaDB/mariadb_repo_setup | sudo bash
+```
+2. Install MariaDB server, and connector packages: 
+```
+sudo yum install MariaDB-server MariaDB-shared MariaDB-devel
+```
+3. Run MariaDB services: 
+```
+systemctl start mariadb
+systemctl enable mariadb
+```
+4. Configure Password:
+```
+/usr/bin/mysql_secure_installation
+```
+
+NOTE: Anonymous users and remote root login were disabled, test table deleted as well
+
+
 
 To install MariaDB server in OSX, you will need [Homebrew](https://brew.sh/).
 Follow official documentation [here](https://mariadb.com/kb/en/installing-mariadb-on-macos-using-homebrew/).
