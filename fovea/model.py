@@ -51,9 +51,9 @@ class FoveaModel:
         self.__initialize_model()
         self.worker = None
         self.flag = None
-        self.db_conn = None
         self.tlm_timestamp = None
         self.trk_timestamp = None
+        self.db_cred = self.__get_db_credentials()
 
     def __initialize_model(self):
         for station in self.__load_stations():
@@ -65,7 +65,7 @@ class FoveaModel:
                 self.stations_dict[station_id].add_scid(spacecraft['id'])
             self.spacecrafts_dict[spacecraft.id] = spacecraft
 
-    def __get_credentials(self):
+    def __get_splunk_credentials(self):
         """
         Get Splunk application credentials.
 
@@ -101,11 +101,20 @@ class FoveaModel:
             sys.exit(1)
         return cred
 
+    def __get_db_connection(self):
+        db_conn = mariadb.connect(
+            user=self.db_cred['user'],
+            password=self.db_cred['pass'],
+            host=config.DB_HOST,
+            port=config.DB_PORT,
+        )
+        return db_conn
+
     def connect_service(self) -> bool:
         """
         Connect to Splunk host and update connected status.
         """
-        cred = self.__get_credentials()
+        cred = self.__get_splunk_credentials()
         successful = True
         try:
             self.service = client.connect(
@@ -128,7 +137,6 @@ class FoveaModel:
         self.logger.debug('Shutting down model...')
         self.flag.set()
         self.shutting_down = True
-        self.db_conn.close()
 
     def start_worker(self):
         self.flag = Event()
@@ -136,13 +144,6 @@ class FoveaModel:
         self.worker.daemon = True
         self.worker.start()
         sleep(1)
-        cred = self.__get_db_credentials()
-        self.db_conn = mariadb.connect(
-            user=cred['user'],
-            password=cred['pass'],
-            host=config.DB_HOST,
-            port=config.DB_PORT,
-        )
 
     @staticmethod
     def __load_stations() -> List[Station]:
@@ -240,7 +241,8 @@ class FoveaModel:
         Fetch data from sqlite st_sc_data_table and post-process it.
         """
         self.logger.debug('Querying spacecraft list...')
-        cursor = self.db_conn.cursor()
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
         cursor.execute("SELECT * FROM fovea.st_sc_list_table")
         for row in cursor.fetchall():
             msgsrc = row[0]
@@ -252,6 +254,7 @@ class FoveaModel:
                     self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
                 self.spacecrafts_dict[scid].add_station(stid)
             self.logger.info(f'Updated spacecraft list for station {stid}.')
+        db_conn.close()
 
     def clear_sc_streams(self):
         """
@@ -289,7 +292,8 @@ class FoveaModel:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
         """
         self.logger.debug('Querying tlm stream list...')
-        cursor = self.db_conn.cursor()
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
         cursor.execute(
             "SELECT * FROM fovea.tlm_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
@@ -335,6 +339,7 @@ class FoveaModel:
         cursor.execute("SELECT MAX(msgTime) FROM fovea.tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
         self.push_station_latency()
+        db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
@@ -348,7 +353,8 @@ class FoveaModel:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
         """
         self.logger.debug('Querying tracking stream list...')
-        cursor = self.db_conn.cursor()
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
         cursor.execute(
             "SELECT * FROM fovea.trk_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
@@ -383,7 +389,7 @@ class FoveaModel:
                 'trk_type': row[3],
                 'trk_subtype': row[4],
                 'trk_chan_num': row[5]
-                }
+            }
             self.spacecrafts_dict[row[0]].add_stream(stream_info)
             msg_time = row[8]
             if msg_time > self.trk_timestamp:
@@ -393,6 +399,7 @@ class FoveaModel:
         cursor.execute("SELECT MAX(msgTime) FROM fovea.trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
         self.push_station_latency()
+        db_conn.close()
 
 
     def __generate_filter_query(
@@ -536,7 +543,8 @@ class FoveaModel:
             trk_subtype = trk_subtype,
         )
         streams_dict = {}
-        cursor = self.db_conn.cursor()
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
         if not stream_type or 'telemetry' in stream_type:
             cursor.execute(tlm_query, tlm_params)
             for row in cursor.fetchall():
@@ -610,4 +618,5 @@ class FoveaModel:
                         },
                     }
                 self.__update_series_data(streams_dict[stream_id]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[8])
+        db_conn.close()
         return list(streams_dict.values())
