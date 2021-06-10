@@ -27,7 +27,6 @@ SPLUNK_TLM_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime msgType' \
     + ' minLatency avgLatency maxLatency bitRate recordCount' \
     + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime' \
-    + ' | where like(scId,"%") and like(msgSrc,"%")' \
     + ' | sort msgTime'
 SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
@@ -43,5 +42,4 @@ SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | table scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime msgType' \
     + ' minLatency avgLatency maxLatency bitRate recordCount' \
     + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime' \
-    + ' | where like(scId,"%") and like(msgSrc,"%")' \
     + ' | sort msgTime'
