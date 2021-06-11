@@ -18,6 +18,8 @@ class MigrateDB:
         self.db_conn = self.__get_db_connection()
         self.splunk_service = self.__get_splunk_service()
         self.db_name = schema.DB_NAME
+        self.tlm_row_num = 0
+        self.trk_row_num = 0
 
     def __get_db_credentials(self):
         """
@@ -140,7 +142,7 @@ class MigrateDB:
             print("\rError at start_time: %s, end_time: %s" % (start_time, end_time))
             print(e)
             return None
-        except TimeoutError:
+        except (ConnectionResetError, TimeoutError):
             self.splunk_service = self.__get_splunk_service()
             return self.splunk_service.jobs.export(search_query, **kwargs_export)
 
@@ -165,49 +167,41 @@ class MigrateDB:
         self.db_conn.commit()
         print("\r")
 
-    def __update_tlm_stream_data(self):
+    def __update_tlm_stream_data(self, start_time, end_time):
         search_query = schema.SPLUNK_TLM_STREAM_QUERY
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
-        row_num = 0
-        start_time = datetime.now() - timedelta(days=config.SPLUNK_MIGRATE_WINDOW)
-        while start_time < datetime.now():
-            start = start_time.strftime('%Y-%m-%dT%H:%M:%S')
-            end = (start_time + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S')
-            job_results = self.__do_export_search(search_query, start, end)
-            if job_results:
-                for result in results.ResultsReader(job_results):
-                    if isinstance(result, dict) and len(result) == 18:
-                        values = tuple(result.values())
-                        cursor.execute("INSERT INTO tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
-                        row_num += 1
-                        sys.stdout.write("\rCurrently at hour starting: %s. Processed %s total rows." % (start, row_num))
-                        sys.stdout.flush()
-                self.db_conn.commit()
-            start_time += timedelta(hours=1)
-        print("\r")
+        job_results = self.__do_export_search(search_query, start_time, end_time)
+        if job_results:
+            for result in results.ResultsReader(job_results):
+                if isinstance(result, dict) and len(result) == 18:
+                    values = tuple(result.values())
+                    cursor.execute("INSERT INTO tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                    self.tlm_row_num += 1
+                    sys.stdout.write(
+                        "\rCurrently at hour starting: %s. Processed %s telemetry rows, %s tracking rows" 
+                        % (start_time, self.tlm_row_num, self.trk_row_num)
+                    )
+                    sys.stdout.flush()
+            self.db_conn.commit()
 
-    def __update_trk_stream_data(self):
+    def __update_trk_stream_data(self, start_time, end_time):
         search_query = schema.SPLUNK_TRK_STREAM_QUERY
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
-        row_num = 0
-        start_time = datetime.now() - timedelta(days=config.SPLUNK_MIGRATE_WINDOW)
-        while start_time < datetime.now():
-            start = start_time.strftime('%Y-%m-%dT%H:%M:%S')
-            end = (start_time + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S')
-            job_results = self.__do_export_search(search_query, start, end)
-            if job_results:
-                for result in results.ResultsReader(job_results):
-                    if isinstance(result, dict) and len(result) == 15:
-                        values = tuple(result.values())
-                        cursor.execute("INSERT INTO trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
-                        row_num += 1
-                        sys.stdout.write("\rCurrently at hour starting: %s. Processed %s total rows." % (start, row_num))
-                        sys.stdout.flush()
-                self.db_conn.commit()
-            start_time += timedelta(hours=1)
-        print("\r")
+        job_results = self.__do_export_search(search_query, start_time, end_time)
+        if job_results:
+            for result in results.ResultsReader(job_results):
+                if isinstance(result, dict) and len(result) == 15:
+                    values = tuple(result.values())
+                    cursor.execute("INSERT INTO trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                    self.trk_row_num += 1
+                    sys.stdout.write(
+                        "\rCurrently at hour starting: %s. Processed %s telemetry rows, %s tracking rows" 
+                        % (start_time, self.tlm_row_num, self.trk_row_num)
+                    )
+                    sys.stdout.flush()
+            self.db_conn.commit()
 
     def setup_db(self):
         print(f"Exporting {self.db_name} sql dump")
@@ -220,10 +214,16 @@ class MigrateDB:
     def populate_db(self):
         print("Updating st_sc_list_table (stations and their connected spacecraft)")
         self.__update_sc_list()
-        print("Updating tlm_stream_data_table (accountability data for telemetry streams)")
-        self.__update_tlm_stream_data()
-        print("Updating trk_stream_data_table (accountability data for tracking streams)")
-        self.__update_trk_stream_data()
+        start_time = datetime.now() - timedelta(days=config.SPLUNK_MIGRATE_WINDOW)
+        print("""Updating tlm_stream_data_table and trk_stream_data_table
+        (accountability data for telemetry and tracking streams)""")
+        while start_time < datetime.now():
+            start = start_time.strftime('%Y-%m-%dT%H:%M:%S')
+            end = (start_time + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S')
+            self.__update_tlm_stream_data(start, end)
+            self.__update_trk_stream_data(start, end)
+            start_time += timedelta(hours=1)
+        print("\r")
 
 if __name__ == '__main__':
     migrate = MigrateDB()
