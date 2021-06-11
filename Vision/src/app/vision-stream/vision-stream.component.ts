@@ -41,7 +41,9 @@ export class VisionStreamComponent implements OnInit {
     },
     xaxis: {
       type: "datetime",
-      datetimeUTC: true
+      datetimeUTC: true,
+      tooltip: { enabled: false },
+      range: undefined
     },
     yaxis: {
       title: {
@@ -67,7 +69,9 @@ export class VisionStreamComponent implements OnInit {
       curve: "straight"
     },
     markers: {
-      size: 4
+      size: 2,
+      strokeColors: '#dcdcdc',
+      strokeWidth: 1
     },
     fill: {
       type: "gradient",
@@ -132,12 +136,34 @@ export class VisionStreamComponent implements OnInit {
       if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
         this.chartOptions.series = [...this.chartOptions.series];
+
+        if ( !this.chartOptions.xaxis.range )
+          this.checkRange(i);
+
         if (datum.telem_type === "max_latency")
           this.checkLatency(datum.data);
+
+        break
       }
     }
   }
 
+  /* checks if the range needs to be adjusted and handles appropriately */
+  private checkRange (seriesIndex: number) {
+    let firstIndex  = 0;
+    let lastIndex   = this.chartOptions.series[seriesIndex].data.length - 1;
+    let first = this.chartOptions.series[seriesIndex].data[firstIndex].x;
+    let last  = this.chartOptions.series[seriesIndex].data[lastIndex].x
+    if (last - first > 3600000) {
+      this.chartOptions.xaxis = {
+        type: "datetime",
+        datetimeUTC: true,
+        tooltip: { enabled: false },
+        range: 3600000
+      }
+    }
+  }
+  
   /* checks if the new data point is latent or near-latent and handles appropriately */
   private checkLatency (value: number) {
     let route = this.stream.getDataRoute(this.streamId);
@@ -222,7 +248,7 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
-  /* gets 45 minutes of history for active streams then loads it */
+  /* gets all historical data for the stream then loads it */
   private getHistory(channel: string) {    
     if (this.dsn.store.get(channel)) {
       let streamData = this.dsn.store.get(channel);
