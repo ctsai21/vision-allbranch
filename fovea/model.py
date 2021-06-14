@@ -2,7 +2,6 @@ import os
 import re
 import sys
 import json
-import config
 import logging
 import mariadb
 import copy
@@ -16,6 +15,8 @@ from typing import Dict, List, Callable, Optional, Awaitable
 import splunklib.client as client
 from splunklib.binding import AuthenticationError
 
+import config
+import schema
 from spacecraft import Spacecraft
 from station import Station
 
@@ -238,12 +239,13 @@ class FoveaModel:
 
     def update_sc_list(self):
         """
-        Fetch data from sqlite st_sc_data_table and post-process it.
+        Fetch data from MariaDB st_sc_data_table and post-process it.
         """
         self.logger.debug('Querying spacecraft list...')
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
-        cursor.execute("SELECT * FROM fovea.st_sc_list_table")
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute("SELECT * FROM st_sc_list_table")
         for row in cursor.fetchall():
             msgsrc = row[0]
             scids = row[1].split(',')
@@ -282,7 +284,7 @@ class FoveaModel:
 
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
-        Fetch data from mariadb fovea.tlm_stream_data_table and post-process it.
+        Fetch data from MariaDB tlm_stream_data_table and post-process it.
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
@@ -294,8 +296,9 @@ class FoveaModel:
         self.logger.debug('Querying tlm stream list...')
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
         cursor.execute(
-            "SELECT * FROM fovea.tlm_stream_data_table \
+            "SELECT * FROM tlm_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
             (inactive_window, ),
@@ -336,14 +339,14 @@ class FoveaModel:
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
                 self.update_station_latency(stid, row[-3], row[9], msg_time)
                 self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
-        cursor.execute("SELECT MAX(msgTime) FROM fovea.tlm_stream_data_table")
+        cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
         self.push_station_latency()
         db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
-        Fetch data from sqlite trk_stream_data_table and post-process it.
+        Fetch data from MariaDB trk_stream_data_table and post-process it.
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
@@ -355,8 +358,9 @@ class FoveaModel:
         self.logger.debug('Querying tracking stream list...')
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
         cursor.execute(
-            "SELECT * FROM fovea.trk_stream_data_table \
+            "SELECT * FROM trk_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
             (inactive_window, ),
@@ -396,7 +400,7 @@ class FoveaModel:
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
                 self.update_station_latency(stid, row[-3], row[6], msg_time)
                 self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
-        cursor.execute("SELECT MAX(msgTime) FROM fovea.trk_stream_data_table")
+        cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
         self.push_station_latency()
         db_conn.close()
@@ -419,9 +423,9 @@ class FoveaModel:
         trk_type: Optional[str] = None,
         trk_subtype: Optional[str] = None,
     ):
-        tlm_query = "SELECT * FROM fovea.tlm_stream_data_table \
+        tlm_query = "SELECT * FROM tlm_stream_data_table \
             WHERE msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
-        trk_query = "SELECT * FROM fovea.trk_stream_data_table \
+        trk_query = "SELECT * FROM trk_stream_data_table \
             WHERE msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
         start_date = start_date.split('T')[0] + 'T00:00:00'
         end_date = end_date.split('T')[0] + 'T23:59:59'
@@ -510,7 +514,7 @@ class FoveaModel:
         trk_subtype: Optional[str] = None,
     ):
         """
-        Fetch filtered stream data from tlm_stream_data_table and trk_stream_data_table
+        Fetch filtered stream data from MariaDB tlm_stream_data_table and trk_stream_data_table
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
@@ -545,6 +549,7 @@ class FoveaModel:
         streams_dict = {}
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
         if not stream_type or 'telemetry' in stream_type:
             cursor.execute(tlm_query, tlm_params)
             for row in cursor.fetchall():
