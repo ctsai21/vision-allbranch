@@ -288,10 +288,10 @@ class FoveaModel:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
-        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tlm stream list...')
         db_conn = self.__get_db_connection()
@@ -311,7 +311,7 @@ class FoveaModel:
             stream_id = '.'.join((
                 'tlm', row[0], row[1], row[2], row[3], row[4],
                 row[5], row[6], row[7], row[8], row[9],
-                row[10].rsplit('.', 1)[0], row[12]
+                row[10].rsplit('.', 1)[0], row[12], row[13]
             )).lower()
             stream_info = {
                 'stream_id': stream_id,
@@ -322,6 +322,7 @@ class FoveaModel:
                 'sc_id': row[0],
                 'msg_src': row[1],
                 'dss_id': row[2],
+                'session_id': row[13],
                 'start_time': row[10],
                 'equip_id': row[3],
                 'vs_id': row[4],
@@ -350,10 +351,10 @@ class FoveaModel:
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk streamId:
-        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tracking stream list...')
         db_conn = self.__get_db_connection()
@@ -372,7 +373,7 @@ class FoveaModel:
             stid = re.sub(r'.*\@', '', row[1]).lower()
             stream_id = '.'.join((
                 'trk', row[0], row[1], row[2], row[3], row[4],
-                row[5], row[6], row[7].rsplit('.', 1)[0], row[9]
+                row[5], row[6], row[7].rsplit('.', 1)[0], row[9], row[10]
             )).lower()
             stream_info = {
                 'stream_id': stream_id,
@@ -383,6 +384,7 @@ class FoveaModel:
                 'sc_id': row[0],
                 'msg_src': row[1],
                 'dss_id': row[2],
+                'session_id': row[10],
                 'start_time': row[7],
                 'equip_id': None,
                 'vs_id': None,
@@ -518,17 +520,17 @@ class FoveaModel:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
-        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
 
         trk streamId:
-        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         tlm_query, trk_query, tlm_params, trk_params = self.__generate_filter_query(
             start_date,
@@ -556,7 +558,7 @@ class FoveaModel:
                 stream_id = '.'.join((
                     'tlm', row[0], row[1], row[2], row[3], row[4],
                     row[5], row[6], row[7], row[8], row[9],
-                    row[10].rsplit('.', 1)[0], row[12]
+                    row[10].rsplit('.', 1)[0], row[12], row[13]
                 )).lower()
                 if not stream_id in streams_dict:
                     streams_dict[stream_id] = {
@@ -568,6 +570,7 @@ class FoveaModel:
                         'sc_id': row[0],
                         'msg_src': row[1],
                         'dss_id': row[2],
+                        'session_id': row[13],
                         'start_time': row[10],
                         'equip_id': row[3],
                         'vs_id': row[4],
@@ -592,7 +595,7 @@ class FoveaModel:
             for row in cursor.fetchall():
                 stream_id = '.'.join((
                     'trk', row[0], row[1], row[2], row[3], row[4],
-                    row[5], row[6], row[7].rsplit('.', 1)[0], row[9]
+                    row[5], row[6], row[7].rsplit('.', 1)[0], row[9], row[10]
                 )).lower()
                 if not stream_id in streams_dict:
                     streams_dict[stream_id] = {
@@ -604,6 +607,7 @@ class FoveaModel:
                         'sc_id': row[0],
                         'msg_src': row[1],
                         'dss_id': row[2],
+                        'session_id': row[10],
                         'start_time': row[7],
                         'equip_id': None,
                         'vs_id': None,

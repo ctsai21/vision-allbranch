@@ -69,10 +69,7 @@ class SplunkThread(Thread):
                     scId = ','.join(result['scId'])
                 else:
                     scId = result['scId']
-                cursor.execute(
-                    "INSERT INTO st_sc_list_table VALUES (%s,%s) ON DUPLICATE KEY UPDATE scId=%s",
-                    (result['msgSrc'], scId, scId)
-                )
+                cursor.execute(schema.DB_ST_SC_INSERT, (result['msgSrc'], scId, scId))
         self.db_conn.commit()
 
     def __update_tlm_stream_data(self):
@@ -80,9 +77,9 @@ class SplunkThread(Thread):
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
-            if isinstance(result, dict) and len(result) == 18 and result['msgTime'] > self.tlm_timestamp:
+            if isinstance(result, dict) and len(result) == schema.DB_TLM_STREAM_COLS and result['msgTime'] > self.tlm_timestamp:
                 values = tuple(result.values())
-                cursor.execute("INSERT INTO tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                cursor.execute(schema.DB_TLM_STREAM_INSERT, values)
         self.db_conn.commit()
         cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
@@ -92,9 +89,9 @@ class SplunkThread(Thread):
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
-            if isinstance(result, dict) and len(result) == 15 and result['msgTime'] > self.trk_timestamp:
+            if isinstance(result, dict) and len(result) == schema.DB_TRK_STREAM_COLS and result['msgTime'] > self.trk_timestamp:
                 values = tuple(result.values())
-                cursor.execute("INSERT INTO trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                cursor.execute(schema.DB_TRK_STREAM_INSERT, values)
         self.db_conn.commit()
         cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
