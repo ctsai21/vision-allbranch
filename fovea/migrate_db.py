@@ -3,6 +3,7 @@ import sys
 import time
 import tarfile
 import mariadb
+import subprocess
 import splunklib.client as client
 import splunklib.results as results
 from splunklib.binding import AuthenticationError, HTTPError
@@ -98,7 +99,8 @@ class MigrateDB:
 
         if os.path.isfile(export_sql):
             os.remove(export_sql)
-        os.system("mysqldump -u %s -p%s --databases %s > %s" % (cred['user'], cred['pass'], self.db_name, export_sql))
+        with open (export_sql, 'w') as f:
+            subprocess.run(['mysqldump', '-u', cred['user'], '-p'+cred['pass'], self.db_name], stdout=f)
         tar = tarfile.open(export_file, 'w:gz')
         tar.add(export_sql)
         tar.close()
