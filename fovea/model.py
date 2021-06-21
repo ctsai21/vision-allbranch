@@ -282,16 +282,72 @@ class FoveaModel:
                     self.station_latency_dict[stid][data_route]['latency'] = 0
                     self.station_latency_dict[stid][data_route]['timestamp'] = 0
 
+    def __parse_stream_info(self, data_row, stream_type):
+        if stream_type == 'tlm':
+            stream_id = '.'.join((
+                'tlm', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
+                data_row[6], data_row[7], data_row[8], data_row[9], data_row[10],
+                data_row[11].rsplit('.', 1)[0], data_row[13], data_row[14]
+            )).lower()
+            info = {
+                'stream_id': stream_id,
+                'stream_type': 'telemetry',
+                'msg_type': data_row[13],
+                'cap_or_dlv': 'capture' if 'cap' in data_row[13].lower() else 'delivery',
+                'data_route': data_row[10],
+                'sc_id': data_row[1],
+                'msg_src': data_row[2],
+                'dss_id': data_row[3],
+                'session_id': data_row[14],
+                'start_time': data_row[11],
+                'equip_id': data_row[4],
+                'vs_id': data_row[5],
+                'vc_id': data_row[6],
+                'pc_id': data_row[7],
+                'dl_band': data_row[8],
+                'data_type': data_row[9],
+                'trk_type': None,
+                'trk_subtype': None,
+                'trk_chan_num': None,
+            }
+        else:
+            stream_id = '.'.join((
+                'trk', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
+                data_row[6], data_row[7], data_row[8].rsplit('.', 1)[0], data_row[10], data_row[11]
+            )).lower()
+            info = {
+                'stream_id': stream_id,
+                'stream_type': 'tracking',
+                'msg_type': data_row[10],
+                'cap_or_dlv': 'capture' if 'cap' in data_row[10].lower() else 'delivery',
+                'data_route': data_row[7],
+                'sc_id': data_row[1],
+                'msg_src': data_row[2],
+                'dss_id': data_row[3],
+                'session_id': data_row[11],
+                'start_time': data_row[8],
+                'equip_id': None,
+                'vs_id': None,
+                'vc_id': None,
+                'pc_id': None,
+                'dl_band': None,
+                'data_type': None,
+                'trk_type': data_row[4],
+                'trk_subtype': data_row[5],
+                'trk_chan_num': data_row[6],
+            }
+        return info
+
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
         Fetch data from MariaDB tlm_stream_data_table and post-process it.
 
         tlm_stream_data_table columns:
-        ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
-        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tlm stream list...')
         db_conn = self.__get_db_connection()
@@ -303,41 +359,17 @@ class FoveaModel:
             ORDER BY msgTime",
             (inactive_window, ),
         )
-        self.tlm_stream_ids_dict = {}
         for row in cursor.fetchall():
+            msg_time = row[12]
             if not self.tlm_timestamp:
-                self.tlm_timestamp = row[-3]
-            stid = re.sub(r'.*\@', '', row[1]).lower()
-            stream_id = '.'.join((
-                'tlm', row[0], row[1], row[2], row[3], row[4],
-                row[5], row[6], row[7], row[8], row[9],
-                row[10].rsplit('.', 1)[0], row[12]
-            )).lower()
-            stream_info = {
-                'stream_id': stream_id,
-                'stream_type': 'telemetry',
-                'msg_type': row[12],
-                'cap_or_dlv': 'capture' if 'cap' in row[12].lower() else 'delivery',
-                'data_route': row[9],
-                'sc_id': row[0],
-                'msg_src': row[1],
-                'dss_id': row[2],
-                'start_time': row[10],
-                'equip_id': row[3],
-                'vs_id': row[4],
-                'vc_id': row[5],
-                'pc_id': row[6],
-                'dl_band': row[7],
-                'data_type': row[8],
-                'trk_type': None,
-                'trk_subtype': None,
-                'trk_chan_num': None
-            }
-            self.spacecrafts_dict[row[0]].add_stream(stream_info)
-            msg_time = row[11]
+                self.tlm_timestamp = msg_time
+            stid = re.sub(r'.*\@', '', row[2]).lower()
+            stream_info = self.__parse_stream_info(row, 'tlm')
+            self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.tlm_timestamp:
+                stream_id = stream_info['stream_id']
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.update_station_latency(stid, row[-3], row[9], msg_time)
+                self.update_station_latency(stid, row[-3], row[10], msg_time)
                 self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
         cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
@@ -349,11 +381,11 @@ class FoveaModel:
         Fetch data from MariaDB trk_stream_data_table and post-process it.
 
         trk_stream_data_table columns:
-        ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk streamId:
-        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tracking stream list...')
         db_conn = self.__get_db_connection()
@@ -365,40 +397,17 @@ class FoveaModel:
             ORDER BY msgTime",
             (inactive_window, ),
         )
-        self.trk_stream_ids_dict = {}
         for row in cursor.fetchall():
+            msg_time = row[9]
             if not self.trk_timestamp:
-                self.trk_timestamp = row[-3]
-            stid = re.sub(r'.*\@', '', row[1]).lower()
-            stream_id = '.'.join((
-                'trk', row[0], row[1], row[2], row[3], row[4],
-                row[5], row[6], row[7].rsplit('.', 1)[0], row[9]
-            )).lower()
-            stream_info = {
-                'stream_id': stream_id,
-                'stream_type': 'tracking',
-                'msg_type': row[9],
-                'cap_or_dlv': 'capture' if 'cap' in row[9].lower() else 'delivery',
-                'data_route': row[6],
-                'sc_id': row[0],
-                'msg_src': row[1],
-                'dss_id': row[2],
-                'start_time': row[7],
-                'equip_id': None,
-                'vs_id': None,
-                'vc_id': None,
-                'pc_id': None,
-                'dl_band': None,
-                'data_type': None,
-                'trk_type': row[3],
-                'trk_subtype': row[4],
-                'trk_chan_num': row[5]
-            }
-            self.spacecrafts_dict[row[0]].add_stream(stream_info)
-            msg_time = row[8]
+                self.trk_timestamp = msg_time
+            stid = re.sub(r'.*\@', '', row[2]).lower()
+            stream_info = self.__parse_stream_info(row, 'trk')
+            self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.trk_timestamp:
+                stream_id = stream_info['stream_id']
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.update_station_latency(stid, row[-3], row[6], msg_time)
+                self.update_station_latency(stid, row[-3], row[7], msg_time)
                 self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
         cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
@@ -517,18 +526,18 @@ class FoveaModel:
         Fetch filtered stream data from MariaDB tlm_stream_data_table and trk_stream_data_table
 
         tlm_stream_data_table columns:
-        ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk_stream_data_table columns:
-        ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         tlm streamId:
-        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>'
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
 
         trk streamId:
-        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         tlm_query, trk_query, tlm_params, trk_params = self.__generate_filter_query(
             start_date,
@@ -553,75 +562,30 @@ class FoveaModel:
         if not stream_type or 'telemetry' in stream_type:
             cursor.execute(tlm_query, tlm_params)
             for row in cursor.fetchall():
-                stream_id = '.'.join((
-                    'tlm', row[0], row[1], row[2], row[3], row[4],
-                    row[5], row[6], row[7], row[8], row[9],
-                    row[10].rsplit('.', 1)[0], row[12]
-                )).lower()
-                if not stream_id in streams_dict:
-                    streams_dict[stream_id] = {
-                        'stream_id': stream_id,
-                        'stream_type': 'telemetry',
-                        'msg_type': row[12],
-                        'cap_or_dlv': 'capture' if 'cap' in row[12].lower() else 'delivery',
-                        'data_route': row[9],
-                        'sc_id': row[0],
-                        'msg_src': row[1],
-                        'dss_id': row[2],
-                        'start_time': row[10],
-                        'equip_id': row[3],
-                        'vs_id': row[4],
-                        'vc_id': row[5],
-                        'pc_id': row[6],
-                        'dl_band': row[7],
-                        'data_type': row[8],
-                        'trk_type': None,
-                        'trk_subtype': None,
-                        'trk_chan_num': None,
-                        'data': {
-                            'min_latency': [],
-                            'avg_latency': [],
-                            'max_latency': [],
-                            'bit_rate': [],
-                            'record_count': [],
-                        },
+                stream_info = self.__parse_stream_info(row, 'tlm')
+                if not stream_info['stream_id'] in streams_dict:
+                    stream_info['data'] = {
+                        'min_latency': [],
+                        'avg_latency': [],
+                        'max_latency': [],
+                        'bit_rate': [],
+                        'record_count': [],
                     }
-                self.__update_series_data(streams_dict[stream_id]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[11])
+                    streams_dict[stream_info['stream_id']] = stream_info
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[12])
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
-                stream_id = '.'.join((
-                    'trk', row[0], row[1], row[2], row[3], row[4],
-                    row[5], row[6], row[7].rsplit('.', 1)[0], row[9]
-                )).lower()
-                if not stream_id in streams_dict:
-                    streams_dict[stream_id] = {
-                        'stream_id': stream_id,
-                        'stream_type': 'tracking',
-                        'msg_type': row[9],
-                        'cap_or_dlv': 'capture' if 'cap' in row[9].lower() else 'delivery',
-                        'data_route': row[6],
-                        'sc_id': row[0],
-                        'msg_src': row[1],
-                        'dss_id': row[2],
-                        'start_time': row[7],
-                        'equip_id': None,
-                        'vs_id': None,
-                        'vc_id': None,
-                        'pc_id': None,
-                        'dl_band': None,
-                        'data_type': None,
-                        'trk_type': row[3],
-                        'trk_subtype': row[4],
-                        'trk_chan_num': row[5],
-                        'data': {
-                            'min_latency': [],
-                            'avg_latency': [],
-                            'max_latency': [],
-                            'bit_rate': [],
-                            'record_count': [],
-                        },
+                stream_info = self.__parse_stream_info(row, 'trk')
+                if not stream_info['stream_id'] in streams_dict:
+                    stream_info['data'] = {
+                        'min_latency': [],
+                        'avg_latency': [],
+                        'max_latency': [],
+                        'bit_rate': [],
+                        'record_count': [],
                     }
-                self.__update_series_data(streams_dict[stream_id]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[8])
+                    streams_dict[stream_info['stream_id']] = stream_info
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[9])
         db_conn.close()
         return list(streams_dict.values())

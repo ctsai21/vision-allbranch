@@ -9,6 +9,7 @@ export class Stream {
   sc_id: string;
   msg_src: string;
   dss_id: string;
+  session_id: string;
   start_time: string;
   equip_id?: string;
   vs_id?: string;

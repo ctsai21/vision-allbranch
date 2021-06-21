@@ -3,6 +3,7 @@ import sys
 import time
 import tarfile
 import mariadb
+import subprocess
 import splunklib.client as client
 import splunklib.results as results
 from splunklib.binding import AuthenticationError, HTTPError
@@ -98,7 +99,8 @@ class MigrateDB:
 
         if os.path.isfile(export_sql):
             os.remove(export_sql)
-        os.system("mysqldump -u %s -p%s --databases %s > %s" % (cred['user'], cred['pass'], self.db_name, export_sql))
+        with open (export_sql, 'w') as f:
+            subprocess.run(['mysqldump', '-u', cred['user'], '-p'+cred['pass'], self.db_name], stdout=f)
         tar = tarfile.open(export_file, 'w:gz')
         tar.add(export_sql)
         tar.close()
@@ -117,11 +119,11 @@ class MigrateDB:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         """
         cursor = self.db_conn.cursor()
         cursor.execute("CREATE DATABASE IF NOT EXISTS %s" % self.db_name)
@@ -157,10 +159,7 @@ class MigrateDB:
                     scId = ','.join(result['scId'])
                 else:
                     scId = result['scId']
-                cursor.execute(
-                    "INSERT INTO st_sc_list_table VALUES (%s,%s) ON DUPLICATE KEY UPDATE scId=%s",
-                    (result['msgSrc'], scId, scId)
-                )
+                cursor.execute(schema.DB_ST_SC_INSERT, (result['msgSrc'], scId, scId))
                 row_num += 1
                 sys.stdout.write("\rProcessed %s rows" % row_num)
                 sys.stdout.flush()
@@ -174,9 +173,9 @@ class MigrateDB:
         job_results = self.__do_export_search(search_query, start_time, end_time)
         if job_results:
             for result in results.ResultsReader(job_results):
-                if isinstance(result, dict) and len(result) == 18:
+                if isinstance(result, dict) and len(result) == schema.DB_TLM_STREAM_COLS:
                     values = tuple(result.values())
-                    cursor.execute("INSERT INTO tlm_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                    cursor.execute(schema.DB_TLM_STREAM_INSERT, values)
                     self.tlm_row_num += 1
                     sys.stdout.write(
                         "\rCurrently at hour starting: %s. Processed %s telemetry rows, %s tracking rows" 
@@ -192,9 +191,9 @@ class MigrateDB:
         job_results = self.__do_export_search(search_query, start_time, end_time)
         if job_results:
             for result in results.ResultsReader(job_results):
-                if isinstance(result, dict) and len(result) == 15:
+                if isinstance(result, dict) and len(result) == schema.DB_TRK_STREAM_COLS:
                     values = tuple(result.values())
-                    cursor.execute("INSERT INTO trk_stream_data_table VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values)
+                    cursor.execute(schema.DB_TRK_STREAM_INSERT, values)
                     self.trk_row_num += 1
                     sys.stdout.write(
                         "\rCurrently at hour starting: %s. Processed %s telemetry rows, %s tracking rows" 
@@ -212,8 +211,6 @@ class MigrateDB:
         self.__initialize_db()
 
     def populate_db(self):
-        print("Updating st_sc_list_table (stations and their connected spacecraft)")
-        self.__update_sc_list()
         start_time = datetime.now() - timedelta(days=config.SPLUNK_MIGRATE_WINDOW)
         print("""Updating tlm_stream_data_table and trk_stream_data_table
         (accountability data for telemetry and tracking streams)""")
@@ -224,6 +221,8 @@ class MigrateDB:
             self.__update_trk_stream_data(start, end)
             start_time += timedelta(hours=1)
         print("\r")
+        print("Updating st_sc_list_table (stations and their connected spacecraft)")
+        self.__update_sc_list()
 
 if __name__ == '__main__':
     migrate = MigrateDB()
