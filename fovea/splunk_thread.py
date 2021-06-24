@@ -63,7 +63,9 @@ class SplunkThread(Thread):
         search_query = schema.SPLUNK_SC_QUERY
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        for result in results.ResultsReader(self.__do_export_search(search_query, '-45m')):
+        result_reader = results.ResultsReader(self.__do_export_search(search_query, '-45m'))
+        cursor.execute("TRUNCATE TABLE st_sc_list_table")
+        for result in result_reader:
             if isinstance(result, dict) and len(result) == 2:
                 if type(result['scId']) == list:
                     scId = ','.join(result['scId'])

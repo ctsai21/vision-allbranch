@@ -1,4 +1,6 @@
 DB_NAME = 'fovea'
+DB_TLM_STREAM_COLS = 19
+DB_TRK_STREAM_COLS = 16
 DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, \
@@ -23,8 +25,6 @@ DB_TRK_STREAM_INSERT = "INSERT INTO trk_stream_data_table (\
     minLatency, avgLatency, maxLatency, bitRate, recordCount\
   ) \
   VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
-DB_TLM_STREAM_COLS = 19
-DB_TRK_STREAM_COLS = 16
 
 
 

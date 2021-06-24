@@ -169,7 +169,7 @@ class FoveaModel:
         for channel in self.channels:
             self.channel_data[scid + '.' + channel['id']] = []
 
-    def update_station(self, stid, key, datum):
+    def __update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
             self.stations_dict[stid] = Station(id=stid)
         if key == 'scid':
@@ -235,7 +235,7 @@ class FoveaModel:
     def push_station_latency(self):
         self.merge_station_latency()
         for stid, stid_dict in self.station_latency_only_dict.items():
-            self.update_station(stid, 'latency', stid_dict)
+            self.__update_station(stid, 'latency', stid_dict)
 
     def update_sc_list(self):
         """
@@ -246,11 +246,13 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         cursor.execute("SELECT * FROM st_sc_list_table")
+        for scid, sc in self.spacecrafts_dict.items():
+            sc.remove_all_stations()
         for row in cursor.fetchall():
             msgsrc = row[0]
             scids = row[1].split(',')
             stid = re.sub(r'.*\@', '', msgsrc).lower()
-            self.update_station(stid, 'scid', scids)
+            self.__update_station(stid, 'scid', scids)
             for scid in scids:
                 if scid not in self.spacecrafts_dict:
                     self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
@@ -264,7 +266,6 @@ class FoveaModel:
         """
         for scid, sc in self.spacecrafts_dict.items():
             sc.remove_all_streams()
-            self.spacecrafts_dict[scid] = sc
 
     def clear_latency(self):
         """

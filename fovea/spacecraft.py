@@ -49,6 +49,12 @@ class Spacecraft(object):
         if stid in self.station:
             self.station.remove(stid)
 
+    def remove_all_stations(self):
+        """
+        Disassociate all stations from spacecraft
+        """
+        self.station = []
+
     @classmethod
     def from_json(cls, data):
         """
