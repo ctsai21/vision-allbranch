@@ -153,17 +153,19 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
         row_num = 0
-        for result in results.ResultsReader(self.__do_export_search(search_query, '-45m', 'now')):
-            if isinstance(result, dict) and len(result) == 2:
-                if type(result['scId']) == list:
-                    scId = ','.join(result['scId'])
-                else:
-                    scId = result['scId']
-                cursor.execute(schema.DB_ST_SC_INSERT, (result['msgSrc'], scId, scId))
-                row_num += 1
-                sys.stdout.write("\rProcessed %s rows" % row_num)
-                sys.stdout.flush()
-        self.db_conn.commit()
+        job_results = self.__do_export_search(search_query, '-45m', 'now')
+        if job_results:
+            for result in results.ResultsReader(job_results):
+                if isinstance(result, dict) and len(result) == 2:
+                    if type(result['scId']) == list:
+                        scId = ','.join(result['scId'])
+                    else:
+                        scId = result['scId']
+                    cursor.execute(schema.DB_ST_SC_INSERT, (result['msgSrc'], scId, scId))
+                    row_num += 1
+                    sys.stdout.write("\rProcessed %s rows" % row_num)
+                    sys.stdout.flush()
+            self.db_conn.commit()
         print("\r")
 
     def __update_tlm_stream_data(self, start_time, end_time):
