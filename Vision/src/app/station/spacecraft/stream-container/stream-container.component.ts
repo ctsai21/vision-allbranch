@@ -40,6 +40,7 @@ export class StreamContainerComponent implements OnInit {
         'VC ' + this.streamInfo.vc_id,
         'PC ' + this.streamInfo.pc_id,
         this.streamInfo.dl_band.toUpperCase() + ' Band',
+        'Session ' + this.streamInfo.session_id,
       ]
     } else {
       info = [
@@ -49,6 +50,7 @@ export class StreamContainerComponent implements OnInit {
         'Type ' + this.streamInfo.trk_type,
         'Subtype ' + this.streamInfo.trk_subtype,
         'Channel ' + this.streamInfo.trk_chan_num,
+        'Session ' + this.streamInfo.session_id,
       ]
     }
     if (this.showMoreInfo) {
