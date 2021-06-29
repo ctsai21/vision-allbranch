@@ -13,9 +13,12 @@ const LS_THEME_SELECTION = 'theme.selection';
   styleUrls: ['./vision-stream.component.scss']
 })
 export class VisionStreamComponent implements OnInit {
+  private ONE_HOUR = 3600000
   private subscriptions = new Map<string, Subscription>();
   private max_latency = 0;
   private min_max_latency;
+  private chartLastX = 0;
+  private isRangeLimited = false;
   public data = {};
 
   /*
@@ -34,12 +37,24 @@ export class VisionStreamComponent implements OnInit {
     chart: {
       foreColor: "#373d3f",
       height: 400,
-      type: "line"
+      type: "line",
+      events: {
+        beforeResetZoom: () => {
+          return {
+            xaxis: {
+              min: this.isRangeLimited ? this.chartLastX - this.ONE_HOUR : undefined,
+              max: this.isRangeLimited ? this.chartLastX : undefined
+            }
+          }
+        }
+      }
     },
     grid: {
       borderColor: '#90A4AE'
     },
     xaxis: {
+      min: undefined,
+      max: undefined,
       type: "datetime",
       datetimeUTC: true,
       tooltip: { enabled: false },
@@ -137,8 +152,7 @@ export class VisionStreamComponent implements OnInit {
         this.chartOptions.series[i].data.push(newDataPoint);
         this.chartOptions.series = [...this.chartOptions.series];
 
-        if ( !this.chartOptions.xaxis.range )
-          this.checkRange(i);
+        this.checkRange(i);
 
         if (datum.telem_type === "max_latency")
           this.checkLatency(datum.data);
@@ -150,16 +164,23 @@ export class VisionStreamComponent implements OnInit {
 
   /* checks if the range needs to be adjusted and handles appropriately */
   private checkRange (seriesIndex: number) {
-    let firstIndex  = 0;
-    let lastIndex   = this.chartOptions.series[seriesIndex].data.length - 1;
-    let first = this.chartOptions.series[seriesIndex].data[firstIndex].x;
-    let last  = this.chartOptions.series[seriesIndex].data[lastIndex].x
-    if (last - first > 3600000) {
-      this.chartOptions.xaxis = {
-        type: "datetime",
-        datetimeUTC: true,
-        tooltip: { enabled: false },
-        range: 3600000
+    let firstIndex    = 0
+    let seriesFirstX  = this.chartOptions.series[seriesIndex].data[firstIndex].x
+    let lastIndex     = this.chartOptions.series[seriesIndex].data.length - 1
+    let seriesLastX   = this.chartOptions.series[seriesIndex].data[lastIndex].x
+
+    if ( seriesLastX > this.chartLastX ) {
+      this.chartLastX  = seriesLastX      
+      if ( this.isRangeLimited || (seriesLastX - seriesFirstX > this.ONE_HOUR) ) {
+        this.isRangeLimited = true
+        this.chartOptions.xaxis = {
+          min: this.chartLastX - this.ONE_HOUR,
+          max: this.chartLastX,
+          type: "datetime",
+          datetimeUTC: true,
+          tooltip: { enabled: false },
+          range: undefined
+        }
       }
     }
   }
