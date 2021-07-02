@@ -13,9 +13,12 @@ const LS_THEME_SELECTION = 'theme.selection';
   styleUrls: ['./vision-stream.component.scss']
 })
 export class VisionStreamComponent implements OnInit {
+  private ONE_HOUR = 3600000
   private subscriptions = new Map<string, Subscription>();
   private max_latency = 0;
   private min_max_latency;
+  private chartLastX = 0;
+  private isRangeLimited = false;
   public data = {};
 
   /*
@@ -34,14 +37,28 @@ export class VisionStreamComponent implements OnInit {
     chart: {
       foreColor: "#373d3f",
       height: 400,
-      type: "line"
+      type: "line",
+      events: {
+        beforeResetZoom: () => {
+          return {
+            xaxis: {
+              min: this.isRangeLimited ? this.chartLastX - this.ONE_HOUR : undefined,
+              max: this.isRangeLimited ? this.chartLastX : undefined
+            }
+          }
+        }
+      }
     },
     grid: {
       borderColor: '#90A4AE'
     },
     xaxis: {
+      min: undefined,
+      max: undefined,
       type: "datetime",
-      datetimeUTC: true
+      datetimeUTC: true,
+      tooltip: { enabled: false },
+      range: undefined
     },
     yaxis: {
       title: {
@@ -67,7 +84,9 @@ export class VisionStreamComponent implements OnInit {
       curve: "straight"
     },
     markers: {
-      size: 4
+      size: 2,
+      strokeColors: '#dcdcdc',
+      strokeWidth: 1
     },
     fill: {
       type: "gradient",
@@ -132,12 +151,40 @@ export class VisionStreamComponent implements OnInit {
       if (datum.telem_type === this.chartOptions.series[i].name) {
         this.chartOptions.series[i].data.push(newDataPoint);
         this.chartOptions.series = [...this.chartOptions.series];
+
+        this.checkRange(i);
+
         if (datum.telem_type === "max_latency")
           this.checkLatency(datum.data);
+
+        break
       }
     }
   }
 
+  /* checks if the range needs to be adjusted and handles appropriately */
+  private checkRange (seriesIndex: number) {
+    let firstIndex    = 0
+    let seriesFirstX  = this.chartOptions.series[seriesIndex].data[firstIndex].x
+    let lastIndex     = this.chartOptions.series[seriesIndex].data.length - 1
+    let seriesLastX   = this.chartOptions.series[seriesIndex].data[lastIndex].x
+
+    if ( seriesLastX > this.chartLastX ) {
+      this.chartLastX  = seriesLastX      
+      if ( this.isRangeLimited || (seriesLastX - seriesFirstX > this.ONE_HOUR) ) {
+        this.isRangeLimited = true
+        this.chartOptions.xaxis = {
+          min: this.chartLastX - this.ONE_HOUR,
+          max: this.chartLastX,
+          type: "datetime",
+          datetimeUTC: true,
+          tooltip: { enabled: false },
+          range: undefined
+        }
+      }
+    }
+  }
+  
   /* checks if the new data point is latent or near-latent and handles appropriately */
   private checkLatency (value: number) {
     let route = this.stream.getDataRoute(this.streamId);
@@ -222,7 +269,7 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
-  /* gets 45 minutes of history for active streams then loads it */
+  /* gets all historical data for the stream then loads it */
   private getHistory(channel: string) {    
     if (this.dsn.store.get(channel)) {
       let streamData = this.dsn.store.get(channel);
