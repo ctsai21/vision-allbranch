@@ -10,7 +10,12 @@ import { mergeMap } from 'rxjs/operators';
   styleUrls: ['./home.component.scss']
 })
 export class HomeComponent implements OnInit {
-  stations: any[];
+  public stations: any[];
+  public selectedStreamType: string = 'telemetry';
+  public streamTypes = [
+    { display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: false },
+    { display_name: 'Tracking', tooltip: '', icon: 'my_location', value: 'tracking', selected: false },
+  ];
 
   constructor(private dsn: DsnService) { }
 
@@ -22,6 +27,10 @@ export class HomeComponent implements OnInit {
 
   getDataRouteIndex(index: number, station: any) {
     return station.id;
+  }
+
+  selectStreamType(type: string) {
+    this.selectedStreamType = type;
   }
 
   debug(obj: any) {

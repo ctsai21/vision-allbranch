@@ -39,8 +39,6 @@ class FoveaController:
                     "channel": channel,
                     "data": data
                 })
-        else:
-            self.logger.debug(f'No subscribers for {channel}')
 
     async def broadcast_streams(self, stream_list):
         for stream_id in stream_list:

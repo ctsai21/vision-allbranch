@@ -15,7 +15,10 @@ class Station(object):
         self.name = id.upper() if name is None else name
         self.country = 'us' if country is None else country
         self.scid = []
-        self.latency = {'hsf': 0, 'hrll':0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0}
+        self.latency = {
+            'telemetry': {'hsf': 0, 'hrll':0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0},
+            'tracking': {'hsf': 0, 'hrll':0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0},
+        }
 
     def add_scid(self, scid: str):
         """
