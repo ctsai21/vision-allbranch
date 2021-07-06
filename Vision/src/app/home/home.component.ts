@@ -12,6 +12,7 @@ import { mergeMap } from 'rxjs/operators';
 export class HomeComponent implements OnInit {
   public stations: any[];
   public selectedStreamType: string = 'telemetry';
+  public displayName: string = 'Telemetry';
   public streamTypes = [
     { display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: false },
     { display_name: 'Tracking', tooltip: '', icon: 'my_location', value: 'tracking', selected: false },
@@ -29,8 +30,9 @@ export class HomeComponent implements OnInit {
     return station.id;
   }
 
-  selectStreamType(type: string) {
+  selectStreamType(type: string, name: string) {
     this.selectedStreamType = type;
+    this.displayName = name;
   }
 
   debug(obj: any) {
