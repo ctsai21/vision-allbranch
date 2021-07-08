@@ -10,8 +10,8 @@
       <mat-icon>{{streamType.icon}}</mat-icon>
     </mat-button-toggle>
   </mat-button-toggle-group>
-  <span> {{displayName}} Stream Latencies</span>
 </div>
+<h2>{{displayName}} Stream Latencies</h2>
 <section *ngFor="let station of stations; index as i; trackBy: getDataRouteIndex">
   <h1></h1>
   <mat-card>
@@ -22,7 +22,6 @@
     <mat-card>
       <section id="table">
         <div class="container">
-          <h1 style="text-align:center;">Data Routes</h1>
           <table class="table">
             <thead>
               <tr>
