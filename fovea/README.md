@@ -91,7 +91,7 @@ In order to build the MariaDB tables and populate historical data from Splunk,
 the following should be run at least once before starting the fovea server:
 
 ```
-python migrate_db.py
+python3 migrate_db.py
 ```
 
 Starting the server
