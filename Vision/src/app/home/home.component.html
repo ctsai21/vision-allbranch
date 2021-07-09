@@ -1,12 +1,27 @@
+<div class="toggle-container">
+  <mat-button-toggle-group value="telemetry">
+    <mat-button-toggle
+      #bt="matButtonToggle"
+      *ngFor="let streamType of streamTypes"
+      [value]="streamType.value"
+      [matTooltip]="streamType.display_name"
+      (change)="selectStreamType($event.value, streamType.display_name)"
+    >
+      <mat-icon>{{streamType.icon}}</mat-icon>
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+<h2>{{displayName}} Stream Latencies</h2>
 <section *ngFor="let station of stations; index as i; trackBy: getDataRouteIndex">
   <h1></h1>
-  <mat-card>
-    <mat-card-title><img [src]="'/assets/' + station.country + '_flag.png'" width="35" height="25"> {{station.name}}
+  <mat-card *ngIf="station.latency[selectedStreamType]">
+    <mat-card-title>
+      <img [src]="'/assets/' + station.country + '_flag.png'" width="35" height="25">
+      {{station.name}}
     </mat-card-title>
     <mat-card>
       <section id="table">
         <div class="container">
-          <h1 style="text-align:center;">Latencies</h1>
           <table class="table">
             <thead>
               <tr>
@@ -20,12 +35,30 @@
             </thead>
             <tbody>
               <tr>
-                <td *ngIf="station.latency.hsf > 0; else elseBlock" [ngClass]="station.latency.hsf | latencyClass: 'hsf'">{{station.latency.hsf}}</td>
-                <td *ngIf="station.latency.hrll > 0; else elseBlock" [ngClass]="station.latency.hrll | latencyClass: 'hrll'">{{station.latency.hrll}}</td>
-                <td *ngIf="station.latency.expedited > 0; else elseBlock" [ngClass]="station.latency.expedited | latencyClass: 'expedited'">{{station.latency.expedited}}</td>
-                <td *ngIf="station.latency.cfdp > 0; else elseBlock" [ngClass]="station.latency.cfdp | latencyClass: 'cfdp'">{{station.latency.cfdp}}</td>
-                <td *ngIf="station.latency.complete > 0; else elseBlock" [ngClass]="station.latency.complete | latencyClass: 'complete'">{{station.latency.complete}}</td>
-                <td *ngIf="station.latency.offline > 0; else elseBlock" [ngClass]="station.latency.offline | latencyClass: 'offline'">{{station.latency.offline}}</td>
+                <td
+                  *ngIf="station.latency[selectedStreamType].hsf > 0; else elseBlock"
+                  [ngClass]="station.latency[selectedStreamType].hsf | latencyClass: 'hsf'"
+                >{{station.latency[selectedStreamType].hsf}}</td>
+                <td
+                  *ngIf="station.latency[selectedStreamType].hrll > 0; else elseBlock"
+                  [ngClass]="station.latency[selectedStreamType].hrll | latencyClass: 'hrll'"
+                >{{station.latency[selectedStreamType].hrll}}</td>
+                <td
+                  *ngIf="station.latency[selectedStreamType].expedited > 0; else elseBlock"
+                  [ngClass]="station.latency[selectedStreamType].expedited | latencyClass: 'expedited'"
+                >{{station.latency[selectedStreamType].expedited}}</td>
+                <td
+                  *ngIf="station.latency[selectedStreamType].cfdp > 0; else elseBlock"
+                  [ngClass]="station.latency[selectedStreamType].cfdp | latencyClass: 'cfdp'"
+                >{{station.latency[selectedStreamType].cfdp}}</td>
+                <td
+                  *ngIf="station.latency[selectedStreamType].complete > 0; else elseBlock"
+                  [ngClass]="station.latency[selectedStreamType].complete | latencyClass: 'complete'"
+                >{{station.latency[selectedStreamType].complete}}</td>
+                <td
+                  *ngIf="station.latency[selectedStreamType].offline > 0; else elseBlock"
+                  [ngClass]="station.latency[selectedStreamType].offline | latencyClass: 'offline'"
+                >{{station.latency[selectedStreamType].offline}}</td>
                 <ng-template #elseBlock>
                   <td class="inactive">Inactive</td>
                 </ng-template>

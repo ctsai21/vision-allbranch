@@ -24,12 +24,15 @@ from threading import Event
 from splunk_thread import SplunkThread
 
 telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
-def_latency = {'hsf': {'latency': 0, 'timestamp': 0},
-               'hrll': {'latency': 0, 'timestamp': 0},
-               'expedited': {'latency': 0, 'timestamp': 0},
-               'cfdp': {'latency': 0, 'timestamp': 0},
-               'complete': {'latency': 0, 'timestamp': 0},
-               'offline': {'latency': 0, 'timestamp': 0}}
+def_latency = {
+    'hsf': {'latency': 0, 'timestamp': 0},
+    'hrll': {'latency': 0, 'timestamp': 0},
+    'expedited': {'latency': 0, 'timestamp': 0},
+    'cfdp': {'latency': 0, 'timestamp': 0},
+    'complete': {'latency': 0, 'timestamp': 0},
+    'offline': {'latency': 0, 'timestamp': 0},
+}
+
 # 45 min stream inactivity window
 inactive_window = '0:45:0'
 
@@ -46,7 +49,6 @@ class FoveaModel:
         self.streams_dict = {}
         self.station_latency_dict = {}
         self.temp_station_latency_dict = {}
-        self.station_latency_only_dict = {}
         self.shutting_down = False
         self.logger = logging.getLogger('fovea.model')
         self.__initialize_model()
@@ -192,9 +194,9 @@ class FoveaModel:
             if cb is not None:
                 await cb(stream_id, datum)
 
-    def update_station_latency(self, stid, latency, data_route, timestamp):
+    def __update_temp_station_latency(self, stid, latency, data_route, timestamp):
         if stid in self.temp_station_latency_dict:
-            station_latency = self.temp_station_latency_dict[stid]
+            station_latency = copy.deepcopy(self.temp_station_latency_dict[stid])
         else:
             station_latency = copy.deepcopy(def_latency)
         if float(latency) > station_latency[data_route]['latency']:
@@ -202,7 +204,7 @@ class FoveaModel:
             station_latency[data_route]['timestamp'] = timestamp
             self.temp_station_latency_dict[stid] = copy.deepcopy(station_latency)
 
-    def merge_station_latency(self):
+    def __merge_station_latency(self, stream_type):
         """
         Merge temporary station latency dictionary with the master station latency dictionary.
 
@@ -212,30 +214,32 @@ class FoveaModel:
         """
         for stid, stid_dict in self.temp_station_latency_dict.items():
             if stid not in self.station_latency_dict:
-                self.station_latency_dict[stid] = copy.deepcopy(stid_dict)
+                self.station_latency_dict[stid] = {}
+            if stream_type not in self.station_latency_dict[stid]:
+                self.station_latency_dict[stid][stream_type] = copy.deepcopy(stid_dict)
                 continue
             for data_route, route_dict in stid_dict.items():
                 if route_dict['latency'] == 0:
                     continue
-                if self.station_latency_dict[stid][data_route]['timestamp'] == 0:
-                    self.station_latency_dict[stid][data_route] = copy.deepcopy(route_dict)
+                if self.station_latency_dict[stid][stream_type][data_route]['timestamp'] == 0:
+                    self.station_latency_dict[stid][stream_type][data_route] = copy.deepcopy(route_dict)
                     continue
-                if route_dict['latency'] > self.station_latency_dict[stid][data_route]['latency']:
-                    self.station_latency_dict[stid][data_route] = copy.deepcopy(route_dict)
-                elif datetime.strptime(self.station_latency_dict[stid][data_route]['timestamp'], '%Y-%m-%dT%H:%M:%S') < datetime.utcnow() - timedelta(minutes=2):
-                    self.station_latency_dict[stid][data_route] = copy.deepcopy(route_dict)
-
+                if route_dict['latency'] > self.station_latency_dict[stid][stream_type][data_route]['latency']:
+                    self.station_latency_dict[stid][stream_type][data_route] = copy.deepcopy(route_dict)
+                elif datetime.strptime(self.station_latency_dict[stid][stream_type][data_route]['timestamp'], '%Y-%m-%dT%H:%M:%S') < datetime.utcnow() - timedelta(minutes=2):
+                    self.station_latency_dict[stid][stream_type][data_route] = copy.deepcopy(route_dict)
         self.temp_station_latency_dict = {}
-        # Copy latencies to smaller dictionary to match station format
-        for stid, stid_dict in self.station_latency_dict.items():
-            self.station_latency_only_dict[stid] = {}
-            for data_route, route_dict in stid_dict.items():
-                self.station_latency_only_dict[stid][data_route] = route_dict['latency']
 
-    def push_station_latency(self):
-        self.merge_station_latency()
-        for stid, stid_dict in self.station_latency_only_dict.items():
-            self.__update_station(stid, 'latency', stid_dict)
+    def __push_station_latency(self, stream_type):
+        self.__merge_station_latency(stream_type)
+        for stid, stid_dict in self.station_latency_dict.items():
+            latency_only_dict = {}
+            for s_type in stid_dict.keys():
+                if s_type not in latency_only_dict:
+                    latency_only_dict[s_type] = {}
+                for data_route, route_dict in stid_dict[s_type].items():
+                    latency_only_dict[s_type][data_route] = route_dict['latency']
+            self.__update_station(stid, 'latency', latency_only_dict)
 
     def update_sc_list(self):
         """
@@ -257,7 +261,6 @@ class FoveaModel:
                 if scid not in self.spacecrafts_dict:
                     self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
                 self.spacecrafts_dict[scid].add_station(stid)
-            self.logger.info(f'Updated spacecraft list for station {stid}.')
         db_conn.close()
 
     def clear_sc_streams(self):
@@ -269,22 +272,20 @@ class FoveaModel:
 
     def clear_latency(self):
         """
-        Clear latency dictionaries. First, clear the temp dictionary. Then, clear out the old dictionary entries (5 min)
+        Clear out the old telemetry and tracking latency dictionary entries for (5 min)
         """
-        for key in self.temp_station_latency_dict.keys():
-            self.temp_station_latency_dict[key] = copy.deepcopy(def_latency)
-
         for stid in self.station_latency_dict.keys():
-            for data_route, route_dict in self.station_latency_dict[stid].items():
-                if route_dict['timestamp'] == 0:
-                    route_dict['latency'] = 0
-                    continue
-                if datetime.strptime(route_dict['timestamp'], '%Y-%m-%dT%H:%M:%S')  < datetime.utcnow() - timedelta(minutes=5):
-                    self.station_latency_dict[stid][data_route]['latency'] = 0
-                    self.station_latency_dict[stid][data_route]['timestamp'] = 0
+            for s_type in self.station_latency_dict[stid].keys():
+                for data_route, route_dict in self.station_latency_dict[stid][s_type].items():
+                    if route_dict['timestamp'] == 0:
+                        route_dict['latency'] = 0
+                        continue
+                    if datetime.strptime(route_dict['timestamp'], '%Y-%m-%dT%H:%M:%S')  < datetime.utcnow() - timedelta(minutes=5):
+                        self.station_latency_dict[stid][s_type][data_route]['latency'] = 0
+                        self.station_latency_dict[stid][s_type][data_route]['timestamp'] = 0
 
     def __parse_stream_info(self, data_row, stream_type):
-        if stream_type == 'tlm':
+        if stream_type == 'telemetry':
             stream_id = '.'.join((
                 'tlm', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
                 data_row[6], data_row[7], data_row[8], data_row[9], data_row[10],
@@ -292,7 +293,7 @@ class FoveaModel:
             )).lower()
             info = {
                 'stream_id': stream_id,
-                'stream_type': 'telemetry',
+                'stream_type': stream_type,
                 'msg_type': data_row[13],
                 'cap_or_dlv': 'capture' if 'cap' in data_row[13].lower() else 'delivery',
                 'data_route': data_row[10],
@@ -318,7 +319,7 @@ class FoveaModel:
             )).lower()
             info = {
                 'stream_id': stream_id,
-                'stream_type': 'tracking',
+                'stream_type': stream_type,
                 'msg_type': data_row[10],
                 'cap_or_dlv': 'capture' if 'cap' in data_row[10].lower() else 'delivery',
                 'data_route': data_row[7],
@@ -365,16 +366,15 @@ class FoveaModel:
             if not self.tlm_timestamp:
                 self.tlm_timestamp = msg_time
             stid = re.sub(r'.*\@', '', row[2]).lower()
-            stream_info = self.__parse_stream_info(row, 'tlm')
+            stream_info = self.__parse_stream_info(row, 'telemetry')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.tlm_timestamp:
                 stream_id = stream_info['stream_id']
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.update_station_latency(stid, row[-3], row[10], msg_time)
-                self.logger.info(f'Updated data for telemetry stream ID {stream_id}.')
+                self.__update_temp_station_latency(stid, row[-3], row[10], msg_time)
         cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
         self.tlm_timestamp = cursor.fetchone()[0]
-        self.push_station_latency()
+        self.__push_station_latency('telemetry')
         db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
@@ -403,16 +403,15 @@ class FoveaModel:
             if not self.trk_timestamp:
                 self.trk_timestamp = msg_time
             stid = re.sub(r'.*\@', '', row[2]).lower()
-            stream_info = self.__parse_stream_info(row, 'trk')
+            stream_info = self.__parse_stream_info(row, 'tracking')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.trk_timestamp:
                 stream_id = stream_info['stream_id']
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.update_station_latency(stid, row[-3], row[7], msg_time)
-                self.logger.info(f'Updated data for tracking stream ID {stream_id}.')
+                self.__update_temp_station_latency(stid, row[-3], row[7], msg_time)
         cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
         self.trk_timestamp = cursor.fetchone()[0]
-        self.push_station_latency()
+        self.__push_station_latency('tracking')
         db_conn.close()
 
 
@@ -563,7 +562,7 @@ class FoveaModel:
         if not stream_type or 'telemetry' in stream_type:
             cursor.execute(tlm_query, tlm_params)
             for row in cursor.fetchall():
-                stream_info = self.__parse_stream_info(row, 'tlm')
+                stream_info = self.__parse_stream_info(row, 'telemetry')
                 if not stream_info['stream_id'] in streams_dict:
                     stream_info['data'] = {
                         'min_latency': [],
@@ -577,7 +576,7 @@ class FoveaModel:
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
-                stream_info = self.__parse_stream_info(row, 'trk')
+                stream_info = self.__parse_stream_info(row, 'tracking')
                 if not stream_info['stream_id'] in streams_dict:
                     stream_info['data'] = {
                         'min_latency': [],

@@ -7,22 +7,14 @@
   background-size: cover;
 }
 
-.header {
-  margin: 10px;
-  width: 100%;
-  object-fit: cover;
+h2 {
+  margin-left: 10px;
 }
 
 .table {
   font-size: 1.25rem;
   text-align: left;
   width: 100%;
-
-  caption {
-    font-size: 1.5rem;
-    text-align: left;
-    padding-bottom: 5px;
-  }
 
   >thead,
   >tbody,
@@ -51,4 +43,8 @@
       }
     }
   }
+}
+
+.toggle-container {
+  margin: 10px;
 }
