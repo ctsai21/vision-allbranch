@@ -28,7 +28,7 @@ DB_TRK_STREAM_INSERT = "INSERT INTO trk_stream_data_table (\
 
 
 
-SPLUNK_SC_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
+SPLUNK_SC_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log AND seriesSfduCount > 0' \
     + ' | stats values(scId) as scId by msgSrc'
 SPLUNK_TLM_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
