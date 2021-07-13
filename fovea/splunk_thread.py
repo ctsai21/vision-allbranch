@@ -79,7 +79,11 @@ class SplunkThread(Thread):
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
-            if isinstance(result, dict) and len(result) == schema.DB_TLM_STREAM_COLS and result['msgTime'] > self.tlm_timestamp:
+            if isinstance(result, dict) and result['msgTime'] > self.tlm_timestamp:
+                if result['recordCount'] == '0':
+                    result["minLatency"] = '0'
+                    result["avgLatency"] = '0'
+                    result["maxLatency"] = '0'
                 values = tuple(result.values())
                 cursor.execute(schema.DB_TLM_STREAM_INSERT, values)
         self.db_conn.commit()
@@ -91,7 +95,11 @@ class SplunkThread(Thread):
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
-            if isinstance(result, dict) and len(result) == schema.DB_TRK_STREAM_COLS and result['msgTime'] > self.trk_timestamp:
+            if isinstance(result, dict) and result['msgTime'] > self.trk_timestamp:
+                if result['recordCount'] == '0':
+                    result['minLatency'] = '0'
+                    result['avgLatency'] = '0'
+                    result['maxLatency'] = '0'
                 values = tuple(result.values())
                 cursor.execute(schema.DB_TRK_STREAM_INSERT, values)
         self.db_conn.commit()
