@@ -48,6 +48,7 @@ class FoveaModel:
         self.stations_dict: Dict[str, Station] = {}
         self.spacecrafts_dict: Dict[str, Spacecraft] = {}
         self.streams_dict = {}
+        self.station_bitrate_dict = {}
         self.station_latency_dict = {}
         self.temp_station_latency_dict = {}
         self.shutting_down = False
@@ -216,6 +217,12 @@ class FoveaModel:
                 self.streams_dict[stream_id][telem_type].append(datum)
             if cb is not None:
                 await cb(stream_id, datum)
+    
+    def __update_station_bitrate(self, stid, bitrate, cap_or_dlv, timestamp):
+        if stid not in self.station_bitrate_dict:
+            self.station_bitrate_dict[stid] = {'capture': 0, 'delivery': 0}
+        if datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S') > datetime.utcnow() - timedelta(minutes=2):
+            self.station_bitrate_dict[stid][cap_or_dlv] += float(bitrate)
 
     def __update_temp_station_latency(self, stid, latency, data_route, timestamp):
         if stid in self.temp_station_latency_dict:
@@ -301,6 +308,13 @@ class FoveaModel:
         """
         for scid, sc in self.spacecrafts_dict.items():
             sc.remove_all_streams()
+
+    def clear_bitrate(self):
+        """
+        Clear out the old capture and delivery bitrate dictionary entries
+        """
+        for stid in self.station_bitrate_dict.keys():
+            self.station_bitrate_dict[stid] = {'capture': 0, 'delivery': 0}
 
     def clear_latency(self):
         """
@@ -401,9 +415,9 @@ class FoveaModel:
             stream_info = self.__parse_stream_info(row, 'telemetry')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.tlm_timestamp:
-                stream_id = stream_info['stream_id']
-                await self.__update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], row[10], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+                self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
         self.__update_timestamps(db_conn, stream_type='telemetry')
         self.__push_station_latency('telemetry')
         db_conn.close()
@@ -437,9 +451,9 @@ class FoveaModel:
             stream_info = self.__parse_stream_info(row, 'tracking')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.trk_timestamp:
-                stream_id = stream_info['stream_id']
-                await self.__update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], row[7], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+                self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
         self.__update_timestamps(db_conn, stream_type='tracking')
         self.__push_station_latency('tracking')
         db_conn.close()

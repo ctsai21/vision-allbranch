@@ -83,5 +83,6 @@ class FoveaController:
         self.model.update_sc_list()
         self.model.clear_sc_streams()
         self.model.clear_latency()
+        self.model.clear_bitrate()
         await self.model.update_tlm_stream_data(self.broadcast)
         await self.model.update_trk_stream_data(self.broadcast)
