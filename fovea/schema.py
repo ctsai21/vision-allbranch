@@ -33,10 +33,7 @@ SPLUNK_SC_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log AND series
 SPLUNK_TLM_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
     + ' | where !like(msgType,"%End") and like(msgType,"tlm%Series")' \
-    + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-    + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-    + ' | eval seriesInterval=EndTime-StartTime' \
-    + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
+    + ' | eval bitRate=round(seriesBytes*8/60)' \
     + ' | rename seriesMinLatency as minLatency' \
     + ' | rename seriesAvgLatency as avgLatency' \
     + ' | rename seriesMaxLatency as maxLatency' \
@@ -50,10 +47,7 @@ SPLUNK_TLM_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
 SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
     + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
-    + ' | eval EndTime = strptime(trim(replace(seriesEndTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-    + ' | eval StartTime = strptime(trim(replace(seriesStartTime, "T", " ")), "%Y-%m-%d %H:%M:%S.%N")' \
-    + ' | eval seriesInterval=EndTime-StartTime' \
-    + ' | eval bitRate=(seriesBytes*8)/seriesInterval' \
+    + ' | eval bitRate=round(seriesBytes*8/60)' \
     + ' | rename seriesMinLatency as minLatency' \
     + ' | rename seriesAvgLatency as avgLatency' \
     + ' | rename seriesMaxLatency as maxLatency' \
