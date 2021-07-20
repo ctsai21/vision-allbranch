@@ -129,6 +129,7 @@ class MigrateDB:
         cursor.execute("CREATE DATABASE IF NOT EXISTS %s" % self.db_name)
         cursor.execute("USE %s" % self.db_name)
         cursor.execute(schema.DB_ST_SC_TABLE)
+        cursor.execute(schema.DB_SESSION_ID_TABLE)
         cursor.execute(schema.DB_TLM_STREAM_TABLE)
         cursor.execute(schema.DB_TRK_STREAM_TABLE)
 
@@ -168,35 +169,32 @@ class MigrateDB:
             self.db_conn.commit()
         print("\r")
 
-    def __update_tlm_stream_data(self, start_time, end_time):
-        search_query = schema.SPLUNK_TLM_STREAM_QUERY
+    def __update_stream_data(self, stream_type, start_time, end_time):
+        search_query = schema.SPLUNK_TLM_STREAM_QUERY if stream_type == 'telemetry' else schema.SPLUNK_TRK_STREAM_QUERY
+        insert_cmd = schema.DB_TLM_STREAM_INSERT if stream_type == 'telemetry' else schema.DB_TRK_STREAM_INSERT
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
         job_results = self.__do_export_search(search_query, start_time, end_time)
         if job_results:
             for result in results.ResultsReader(job_results):
-                if isinstance(result, dict) and len(result) == schema.DB_TLM_STREAM_COLS:
+                if isinstance(result, dict):
+                    if result['recordCount'] == '0':
+                        result['minLatency'] = '0'
+                        result['avgLatency'] = '0'
+                        result['maxLatency'] = '0'
+                    if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc']:
+                        if result['dataRoute'] == 'complete':
+                            cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgTime'], result['msgTime']))
+                        else:
+                            cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s", (result['sessionId'], ))
+                            if cursor.rowcount > 0:
+                                result['dataRoute'] = 'complete'
                     values = tuple(result.values())
-                    cursor.execute(schema.DB_TLM_STREAM_INSERT, values)
-                    self.tlm_row_num += 1
-                    sys.stdout.write(
-                        "\rCurrently at hour starting: %s. Processed %s telemetry rows, %s tracking rows" 
-                        % (start_time, self.tlm_row_num, self.trk_row_num)
-                    )
-                    sys.stdout.flush()
-            self.db_conn.commit()
-
-    def __update_trk_stream_data(self, start_time, end_time):
-        search_query = schema.SPLUNK_TRK_STREAM_QUERY
-        cursor = self.db_conn.cursor()
-        cursor.execute("USE %s" % self.db_name)
-        job_results = self.__do_export_search(search_query, start_time, end_time)
-        if job_results:
-            for result in results.ResultsReader(job_results):
-                if isinstance(result, dict) and len(result) == schema.DB_TRK_STREAM_COLS:
-                    values = tuple(result.values())
-                    cursor.execute(schema.DB_TRK_STREAM_INSERT, values)
-                    self.trk_row_num += 1
+                    cursor.execute(insert_cmd, values)
+                    if stream_type == 'telemetry':
+                        self.tlm_row_num += 1
+                    else:
+                        self.trk_row_num += 1
                     sys.stdout.write(
                         "\rCurrently at hour starting: %s. Processed %s telemetry rows, %s tracking rows" 
                         % (start_time, self.tlm_row_num, self.trk_row_num)
@@ -219,8 +217,8 @@ class MigrateDB:
         while start_time < datetime.now():
             start = start_time.strftime('%Y-%m-%dT%H:%M:%S')
             end = (start_time + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S')
-            self.__update_tlm_stream_data(start, end)
-            self.__update_trk_stream_data(start, end)
+            self.__update_stream_data('telemetry', start, end)
+            self.__update_stream_data('tracking', start, end)
             start_time += timedelta(hours=1)
         print("\r")
         print("Updating st_sc_list_table (stations and their connected spacecraft)")
