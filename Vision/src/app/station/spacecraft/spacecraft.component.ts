@@ -21,7 +21,9 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   public sid: string;
   public filteredStreamList: any[] = [];
 
-  private selectedFilters: any[] = [];
+  private selectedFilters: any[] = [
+    { type: 'stream_type', display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: true }
+  ];
 
   constructor(private dsn: DsnService, private route: ActivatedRoute) {}
 
