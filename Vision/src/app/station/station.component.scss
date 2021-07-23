@@ -13,39 +13,39 @@ mat-icon.mat-card-avatar {
   flex-wrap: wrap;
   flex-direction: row;
   margin-right: -1rem;
-}
 
-.spacecraft-image {
-  object-fit: cover;
-  object-position: center;
-  cursor: pointer;
-  height: 200px;
-}
-
-mat-card.spacecraft {
-  width: calc((100% - 4rem)/3 - 2*#{$horizontal-gutter});
-  margin-right: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-mat-card-subtitle.institution {
-  text-transform: uppercase;
-}
-
-.station-id {
-  text-transform: uppercase;
-
-  &:not(:first-of-type):before {
-    content: ", ";
+  .spacecraft-image {
+    object-fit: cover;
+    object-position: center;
+    cursor: pointer;
+    height: 200px;
   }
-}
 
-.mat-card-actions {
-  text-align: right;
-}
+  mat-card.spacecraft {
+    width: calc((100% - 4rem)/3 - 2*#{$horizontal-gutter});
+    margin-right: 1rem;
+    margin-bottom: 1.5rem;
 
-mat-card.spacecraft:nth-of-type(3n) {
-  margin-right: 0;
+    mat-card-subtitle.institution {
+      text-transform: uppercase;
+    }
+
+    .station-id {
+      text-transform: uppercase;
+
+      &:not(:first-of-type):before {
+        content: ", ";
+      }
+    }
+
+    .mat-card-actions {
+      text-align: right;
+    }
+  }
+
+  mat-card.spacecraft:nth-of-type(3n) {
+    margin-right: 0;
+  }
 }
 
 @media screen and (max-width: $screen-md-max) {
@@ -62,13 +62,13 @@ mat-card.spacecraft:nth-of-type(3n) {
       width: 100%;
     }
   }
-}
 
-.spacecraft-text {
-  font-size: 120%
-}
+  .spacecraft-text {
+    font-size: 120%
+  }
 
-.station-id {
-  font-size: 80%;
-  word-wrap: break-word;
+  .station-id {
+    font-size: 80%;
+    word-wrap: break-word;
+  }
 }
