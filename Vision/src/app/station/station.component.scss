@@ -15,8 +15,10 @@ mat-icon.mat-card-avatar {
   margin-right: -1rem;
 
   .spacecraft-image {
+    object-fit: cover;
+    object-position: center;
     cursor: pointer;
-    height: auto;
+    height: 200px;
   }
 
   mat-card.spacecraft {
