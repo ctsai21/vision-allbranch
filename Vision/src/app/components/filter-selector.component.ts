@@ -15,7 +15,7 @@ export class FilterSelectorComponent {
       display_type: 'Stream Type',
       color: 'primary',
       filters: [
-        { type: 'stream_type', display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: false },
+        { type: 'stream_type', display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: true },
         { type: 'stream_type', display_name: 'Tracking', tooltip: '', icon: 'my_location', value: 'tracking', selected: false },
       ]
     },
