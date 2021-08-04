@@ -20,6 +20,7 @@ export class Stream {
   trk_type?: string;
   trk_subtype?: string;
   trk_chan_num?: string;
+  priority?: number;
   data?: {
       min_latency: VisionDatum[],
       avg_latency: VisionDatum[],

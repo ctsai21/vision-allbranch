@@ -21,8 +21,23 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
   public sid: string;
   public filteredStreamList: any[] = [];
 
+  private priorityList: any = {
+    hsf: 1,
+    hrll: 2,
+    expedited: 3,
+    cfdp: 4,
+    complete: 5,
+    offline: 6,
+  };
   private selectedFilters: any[] = [
-    { type: 'stream_type', display_name: 'Telemetry', tooltip: '', icon: 'trending_up', value: 'telemetry', selected: true }
+    {
+      type: 'stream_type',
+      display_name: 'Telemetry',
+      tooltip: '',
+      icon: 'trending_up',
+      value: 'telemetry',
+      selected: true,
+    }
   ];
 
   constructor(private dsn: DsnService, private route: ActivatedRoute) {}
@@ -67,9 +82,15 @@ export class SpacecraftComponent implements OnInit, OnDestroy {
       this.scid = params.get('scid');
       this.dsn.getSpacecraft(this.scid).subscribe((data: Spacecraft) => {
         this.spacecraft = data;
-        this.spacecraft.streams = this.spacecraft.streams.filter((stream: Stream) => {
-          return stream.msg_src.split('@')[1].toLowerCase() === this.sid;
-        });
+        this.spacecraft.streams = this.spacecraft.streams
+          .filter((stream: Stream) => {
+            return stream.msg_src.split('@')[1].toLowerCase() === this.sid;
+          })
+          .map((stream: Stream) => {
+            stream.priority = this.priorityList[stream.data_route];
+            return stream;
+          })
+          .sort((a, b) => a.priority - b.priority);
         this.filterStreams();
         console.debug('spacecraft %s:', this.scid, data);
       });
