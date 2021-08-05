@@ -93,7 +93,7 @@ class SplunkThread(Thread):
             search_query = schema.SPLUNK_TRK_STREAM_QUERY
             insert_cmd = schema.DB_TRK_STREAM_INSERT
             data_timestamp = self.trk_timestamp
-        cursor = self.db_conn.cursor()
+        cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % schema.DB_NAME)
         for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
             if isinstance(result, dict) and result['msgTime'] > data_timestamp:
@@ -101,7 +101,7 @@ class SplunkThread(Thread):
                     result["minLatency"] = '0'
                     result["avgLatency"] = '0'
                     result["maxLatency"] = '0'
-                if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc']:
+                if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower():
                     if result['dataRoute'] == 'complete':
                         cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgTime'], result['msgTime']))
                     else:

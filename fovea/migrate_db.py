@@ -172,7 +172,7 @@ class MigrateDB:
     def __update_stream_data(self, stream_type, start_time, end_time):
         search_query = schema.SPLUNK_TLM_STREAM_QUERY if stream_type == 'telemetry' else schema.SPLUNK_TRK_STREAM_QUERY
         insert_cmd = schema.DB_TLM_STREAM_INSERT if stream_type == 'telemetry' else schema.DB_TRK_STREAM_INSERT
-        cursor = self.db_conn.cursor()
+        cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % self.db_name)
         job_results = self.__do_export_search(search_query, start_time, end_time)
         if job_results:
@@ -182,7 +182,7 @@ class MigrateDB:
                         result['minLatency'] = '0'
                         result['avgLatency'] = '0'
                         result['maxLatency'] = '0'
-                    if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc']:
+                    if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower():
                         if result['dataRoute'] == 'complete':
                             cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgTime'], result['msgTime']))
                         else:
