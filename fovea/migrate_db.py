@@ -182,15 +182,19 @@ class MigrateDB:
                         result['minLatency'] = '0'
                         result['avgLatency'] = '0'
                         result['maxLatency'] = '0'
-                    if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower():
-                        if result['dataRoute'] == 'complete':
-                            cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgTime'], result['msgTime']))
+                    if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
+                        if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
+                            cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
                         else:
-                            cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s", (result['sessionId'], ))
+                            cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessionId'], result['msgSrc']))
                             if cursor.rowcount > 0:
                                 result['dataRoute'] = 'complete'
                     values = tuple(result.values())
-                    cursor.execute(insert_cmd, values)
+                    try:
+                        cursor.execute(insert_cmd, values)
+                    except Exception as e:
+                        print('ROW CAUSING EXCEPTION DURING DB INSERT')
+                        print(result)
                     if stream_type == 'telemetry':
                         self.tlm_row_num += 1
                     else:

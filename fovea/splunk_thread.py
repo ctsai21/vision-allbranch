@@ -66,6 +66,8 @@ class SplunkThread(Thread):
         delete_cmd = "DELETE FROM session_id_table WHERE msgTime < SUBTIME(UTC_TIMESTAMP(), %s)"
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        self.logger.info(delete_cmd)
+        self.logger.info(inactive_window)
         cursor.execute(delete_cmd, (inactive_window, ))
         self.db_conn.commit()
 
@@ -101,11 +103,11 @@ class SplunkThread(Thread):
                     result["minLatency"] = '0'
                     result["avgLatency"] = '0'
                     result["maxLatency"] = '0'
-                if 'dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower():
-                    if result['dataRoute'] == 'complete':
-                        cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgTime'], result['msgTime']))
+                if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
+                    if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
+                        cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
                     else:
-                        cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s", (result['sessionId'], ))
+                        cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessionId'], result['msgSrc']))
                         if cursor.rowcount > 0:
                             result['dataRoute'] = 'complete'
                 values = tuple(result.values())

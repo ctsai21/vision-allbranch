@@ -4,7 +4,7 @@ SPLUNK_USER = 'dsn_dcd-application'
 SPLUNK_CREDENTIALS_FILE = 'splunk_credentials.txt'
 SPLUNK_APP = 'jpl_dsn_dcd'
 SPLUNK_INTERVAL = 60 # interval in seconds between queries to check for new splunk data
-SPLUNK_MIGRATE_WINDOW = 90 # number of days worth of historical data to migrate
+SPLUNK_MIGRATE_WINDOW = 1 # number of days worth of historical data to migrate
 
 DB_HOST = 'localhost'
 DB_PORT = 3306
