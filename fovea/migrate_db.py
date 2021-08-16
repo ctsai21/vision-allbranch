@@ -172,16 +172,19 @@ class MigrateDB:
     def __update_stream_data(self, stream_type, start_time, end_time):
         search_query = schema.SPLUNK_TLM_STREAM_QUERY if stream_type == 'telemetry' else schema.SPLUNK_TRK_STREAM_QUERY
         insert_cmd = schema.DB_TLM_STREAM_INSERT if stream_type == 'telemetry' else schema.DB_TRK_STREAM_INSERT
+        cols = schema.DB_TLM_STREAM_COLS if stream_type == 'telemetry' else schema.DB_TRK_STREAM_COLS
         cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % self.db_name)
         job_results = self.__do_export_search(search_query, start_time, end_time)
         if job_results:
             for result in results.ResultsReader(job_results):
                 if isinstance(result, dict):
-                    if result['recordCount'] == '0':
+                    if len(result.items()) != cols:
                         result['minLatency'] = '0'
                         result['avgLatency'] = '0'
                         result['maxLatency'] = '0'
+                        result['bitRate'] = '0'
+                        result['recordCount'] = '0'
                     if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
                         if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
                             cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
@@ -190,11 +193,7 @@ class MigrateDB:
                             if cursor.rowcount > 0:
                                 result['dataRoute'] = 'complete'
                     values = tuple(result.values())
-                    try:
-                        cursor.execute(insert_cmd, values)
-                    except Exception as e:
-                        print('ROW CAUSING EXCEPTION DURING DB INSERT')
-                        print(result)
+                    cursor.execute(insert_cmd, values)
                     if stream_type == 'telemetry':
                         self.tlm_row_num += 1
                     else:

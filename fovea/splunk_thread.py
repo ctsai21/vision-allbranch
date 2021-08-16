@@ -91,18 +91,22 @@ class SplunkThread(Thread):
             search_query = schema.SPLUNK_TLM_STREAM_QUERY
             insert_cmd = schema.DB_TLM_STREAM_INSERT
             data_timestamp = self.tlm_timestamp
+            cols = schema.DB_TLM_STREAM_COLS
         else:
             search_query = schema.SPLUNK_TRK_STREAM_QUERY
             insert_cmd = schema.DB_TRK_STREAM_INSERT
             data_timestamp = self.trk_timestamp
+            cols = schema.DB_TRK_STREAM_COLS
         cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % schema.DB_NAME)
         for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
             if isinstance(result, dict) and result['msgTime'] > data_timestamp:
-                if result['recordCount'] == '0':
-                    result["minLatency"] = '0'
-                    result["avgLatency"] = '0'
-                    result["maxLatency"] = '0'
+                if len(result.items()) != cols:
+                    result['minLatency'] = '0'
+                    result['avgLatency'] = '0'
+                    result['maxLatency'] = '0'
+                    result['bitRate'] = '0'
+                    result['recordCount'] = '0'
                 if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
                     if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
                         cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
