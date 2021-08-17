@@ -6,6 +6,7 @@ import { VisionUpdate, VisionDatum } from '../vision-socket.model';
 import { StreamService } from '../stream.service';
 
 const LS_THEME_SELECTION = 'theme.selection';
+const ONE_HOUR = 3600000;
 
 @Component({
   selector: 'vision-stream',
@@ -13,7 +14,6 @@ const LS_THEME_SELECTION = 'theme.selection';
   styleUrls: ['./vision-stream.component.scss']
 })
 export class VisionStreamComponent implements OnInit {
-  private ONE_HOUR = 3600000
   private subscriptions = new Map<string, Subscription>();
   private max_latency = 0;
   private min_max_latency;
@@ -42,7 +42,7 @@ export class VisionStreamComponent implements OnInit {
         beforeResetZoom: () => {
           return {
             xaxis: {
-              min: this.isRangeLimited ? this.chartLastX - this.ONE_HOUR : undefined,
+              min: this.isRangeLimited ? this.chartLastX - ONE_HOUR : undefined,
               max: this.isRangeLimited ? this.chartLastX : undefined
             }
           }
@@ -171,10 +171,10 @@ export class VisionStreamComponent implements OnInit {
 
     if ( seriesLastX > this.chartLastX ) {
       this.chartLastX  = seriesLastX      
-      if ( this.isRangeLimited || (seriesLastX - seriesFirstX > this.ONE_HOUR) ) {
+      if ( this.isRangeLimited || (seriesLastX - seriesFirstX > ONE_HOUR) ) {
         this.isRangeLimited = true
         this.chartOptions.xaxis = {
-          min: this.chartLastX - this.ONE_HOUR,
+          min: this.chartLastX - ONE_HOUR,
           max: this.chartLastX,
           type: "datetime",
           datetimeUTC: true,
@@ -187,19 +187,18 @@ export class VisionStreamComponent implements OnInit {
   
   /* checks if the new data point is latent or near-latent and handles appropriately */
   private checkLatency (value: number) {
-    let route = this.stream.getDataRoute(this.streamId);
     if (!this.min_max_latency || value < this.min_max_latency) this.min_max_latency = value;
-    if (this.stream.isLatent(route, value)) {
+    if (this.stream.isLatent(this.route, value)) {
       if (value > this.max_latency) {
         this.max_latency = value;
-        let offset = this.stream.getLatentOffset(route, this.min_max_latency, this.max_latency)
+        let offset = this.stream.getLatentOffset(this.route, this.min_max_latency, this.max_latency)
         this.setGradient(offset, "#d50000"); //red
       }
     }
-    else if (this.stream.isNearLatent(route, value)) { 
+    else if (this.stream.isNearLatent(this.route, value)) { 
       if (value > this.max_latency) {
         this.max_latency = value;
-        let offset = this.stream.getLatentOffset(route, this.min_max_latency, this.max_latency)
+        let offset = this.stream.getLatentOffset(this.route, this.min_max_latency, this.max_latency)
         this.setGradient(offset, "#FFAA00"); //orange
       }
     }
@@ -208,14 +207,14 @@ export class VisionStreamComponent implements OnInit {
   /* sets the gradient color based on latency */
   private setGradient(newOffset: number, newColor: string) {
     if (this.storage.get(LS_THEME_SELECTION) === 'dark') {
-      var color1 = "#87cefa";
-      var color2 = "#D9D9D9";
-      var color3 = "#006db0";
+      var colorMaxLatency = "#87cefa";
+      var colorAvgLatency = "#D9D9D9";
+      var colorMinLatency = "#006db0";
     }
     else {
-      var color1 = "#006db0";
-      var color2 = "#676767";
-      var color3 = "#87cefa";
+      var colorMaxLatency = "#006db0";
+      var colorAvgLatency = "#676767";
+      var colorMinLatency = "#87cefa";
     }
 
     this.chartOptions.fill = {
@@ -232,31 +231,31 @@ export class VisionStreamComponent implements OnInit {
             },
             {
               offset: newOffset + 10,
-              color: color1,
+              color: colorMaxLatency,
               opacity: 1
             }
           ],
           [
             {
               offset: 100,
-              color: color2,
+              color: colorAvgLatency,
               opacity: 1
             },
             {
               offset: 100,
-              color: color2,
+              color: colorAvgLatency,
               opacity: 1
             }
           ],
           [
             {
               offset: 100,
-              color: color3,
+              color: colorMinLatency,
               opacity: 1
             },
             {
               offset: 100,
-              color: color3,
+              color: colorMinLatency,
               opacity: 1
             }
           ]
@@ -313,8 +312,11 @@ export class VisionStreamComponent implements OnInit {
         this.chartOptions.fill.gradient.colorStops = [];
         switch (this.chartOptions.series[i].name) {
           case "bit_rate":
-            this.chartOptions.title.text = "Bit Rate";
             this.chartOptions.yaxis.title.text = "bits per second";
+            if (this.capOrDlv === "capture")
+              this.chartOptions.title.text = "Capture Rate";
+            else
+              this.chartOptions.title.text = "Delivery Rate";
             break;
           case "record_count":
             this.chartOptions.title.text = "Record Count";
@@ -503,6 +505,8 @@ export class VisionStreamComponent implements OnInit {
   }
 
   @Input() streamId: string;
+  @Input() capOrDlv: string;
+  @Input() route: string;
   @Input() telemTypes: string[];
   @Input() inputData: any[];
 }
