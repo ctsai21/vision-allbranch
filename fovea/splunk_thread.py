@@ -1,8 +1,11 @@
 import sys
 import logging
 import mariadb
+import splunklib.client as client
 import splunklib.results as results
+from time import sleep
 from threading import Thread
+from splunklib.binding import HTTPError
 
 import config
 import schema
@@ -45,6 +48,33 @@ class SplunkThread(Thread):
             sys.exit(1)
         return db_conn
 
+    def __get_splunk_credentials(self):
+        """
+        Get Splunk application credentials.
+
+        Future implementation may use something like keyring to securely store
+        the credentials. For now, the user has to enter the password.
+        """
+        cred = {}
+        with open(config.SPLUNK_CREDENTIALS_FILE, 'r') as f:
+            cred['user'], cred['pass'] = f.read().splitlines()
+            print(f'Splunk user is "{cred["user"]}".')
+        return cred
+
+    def __get_splunk_service(self):
+        """
+        Get connection to Splunk Service
+        """
+        cred = self.__get_splunk_credentials()
+        service = client.connect(
+            host=config.SPLUNK_HOST,
+            port=config.SPLUNK_PORT,
+            username=cred['user'],
+            password=cred['pass'],
+            app=config.SPLUNK_APP
+        )
+        return service
+
     def __init_timestamps(self):
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
@@ -59,8 +89,15 @@ class SplunkThread(Thread):
             'latest_time': 'now',
             'search_mode': 'normal'
         }
-        search_results = self.service.jobs.export(search_query, **kwargs_export)
-        return search_results
+        try:
+            return self.service.jobs.export(search_query, **kwargs_export)
+        except HTTPError as e:
+            self.logger.debug(e)
+            sleep(60)
+            return None
+        except (ConnectionResetError, TimeoutError):
+            self.service = self.__get_splunk_service()
+            return self.service.jobs.export(search_query, **kwargs_export)
 
     def __clear_session_ids(self):
         delete_cmd = "DELETE FROM session_id_table WHERE msgTime < SUBTIME(UTC_TIMESTAMP(), %s)"
@@ -73,16 +110,18 @@ class SplunkThread(Thread):
         search_query = schema.SPLUNK_SC_QUERY
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        result_reader = results.ResultsReader(self.__do_export_search(search_query, '-45m'))
-        cursor.execute("TRUNCATE TABLE st_sc_list_table")
-        for result in result_reader:
-            if isinstance(result, dict) and len(result) == 2:
-                if type(result['scId']) == list:
-                    scId = ','.join(result['scId'])
-                else:
-                    scId = result['scId']
-                cursor.execute(schema.DB_ST_SC_INSERT, (result['msgSrc'], scId, scId))
-        self.db_conn.commit()
+        job_results = self.__do_export_search(search_query, '-45m')
+        if job_results:
+            result_reader = results.ResultsReader(job_results)
+            cursor.execute("TRUNCATE TABLE st_sc_list_table")
+            for result in result_reader:
+                if isinstance(result, dict) and len(result) == 2:
+                    if type(result['scId']) == list:
+                        scId = ','.join(result['scId'])
+                    else:
+                        scId = result['scId']
+                    cursor.execute(schema.DB_ST_SC_INSERT, (result['msgSrc'], scId, scId))
+            self.db_conn.commit()
 
     def __update_stream_data(self, stream_type):
         if stream_type == 'telemetry':
@@ -97,24 +136,26 @@ class SplunkThread(Thread):
             cols = schema.DB_TRK_STREAM_COLS
         cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % schema.DB_NAME)
-        for result in results.ResultsReader(self.__do_export_search(search_query, '-5m')):
-            if isinstance(result, dict) and result['msgTime'] > data_timestamp:
-                if len(result.items()) != cols:
-                    result['minLatency'] = '0'
-                    result['avgLatency'] = '0'
-                    result['maxLatency'] = '0'
-                    result['bitRate'] = '0'
-                    result['recordCount'] = '0'
-                if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
-                    if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
-                        cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
-                    else:
-                        cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessionId'], result['msgSrc']))
-                        if cursor.rowcount > 0:
-                            result['dataRoute'] = 'complete'
-                values = tuple(result.values())
-                cursor.execute(insert_cmd, values)
-        self.db_conn.commit()
+        job_results = self.__do_export_search(search_query, '-5m')
+        if job_results:
+            for result in results.ResultsReader(job_results):
+                if isinstance(result, dict) and result['msgTime'] > data_timestamp:
+                    if len(result.items()) != cols:
+                        result['minLatency'] = '0'
+                        result['avgLatency'] = '0'
+                        result['maxLatency'] = '0'
+                        result['bitRate'] = '0'
+                        result['recordCount'] = '0'
+                    if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
+                        if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
+                            cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
+                        else:
+                            cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessionId'], result['msgSrc']))
+                            if cursor.rowcount > 0:
+                                result['dataRoute'] = 'complete'
+                    values = tuple(result.values())
+                    cursor.execute(insert_cmd, values)
+            self.db_conn.commit()
         if stream_type == 'telemetry':
             cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
             self.tlm_timestamp = cursor.fetchone()[0]

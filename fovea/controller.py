@@ -18,6 +18,19 @@ class FoveaController:
         self.model.start_worker()
         atexit.register(self.shutdown)
 
+    def __clean_channels(self):
+        temp_subscriptions = {}
+        for channel in self.subscriptions.keys():
+            if self.subscriptions[channel]:
+                temp_subscriptions[channel] = self.subscriptions[channel]
+        self.subscriptions = temp_subscriptions
+
+    def __count_subscriptions(self):
+        subs = 0
+        for channel in self.subscriptions.keys():
+            subs += len(self.subscriptions[channel])
+        return subs
+
     def shutdown(self):
         """
         Set shutdown flag.
@@ -55,6 +68,7 @@ class FoveaController:
                 self.subscriptions[channel].append(web_socket)
         self.logger.info("New subscriber added to %s (%d)." % (
             channel, len(self.subscriptions[channel])))
+        self.logger.info("NUMBER OF SUBSCRIPTIONS AFTER add_subscription: %d" % self.__count_subscriptions())
 
     def remove_subscription(self, web_socket, channel):
         """
@@ -63,12 +77,14 @@ class FoveaController:
         if channel in self.subscriptions:
             if web_socket in self.subscriptions[channel]:
                 self.subscriptions[channel].remove(web_socket)
-                print("Removed from %s (%d)." % (
+                self.logger.info("Removed from %s (%d)." % (
                     channel, len(self.subscriptions[channel])))
+                self.logger.info("NUMBER OF SUBSCRIPTIONS AFTER remove_subscription: %d" % self.__count_subscriptions())
 
     def remove_socket(self, web_socket):
         for channel in self.subscriptions.keys():
             self.remove_subscription(web_socket, channel)
+        self.__clean_channels()
 
     async def update_all_data(self):
         self.model.update_sc_list()
