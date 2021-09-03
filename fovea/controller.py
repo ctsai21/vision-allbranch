@@ -68,7 +68,6 @@ class FoveaController:
                 self.subscriptions[channel].append(web_socket)
         self.logger.info("New subscriber added to %s (%d)." % (
             channel, len(self.subscriptions[channel])))
-        self.logger.info("NUMBER OF SUBSCRIPTIONS AFTER add_subscription: %d" % self.__count_subscriptions())
 
     def remove_subscription(self, web_socket, channel):
         """
@@ -79,7 +78,6 @@ class FoveaController:
                 self.subscriptions[channel].remove(web_socket)
                 self.logger.info("Removed from %s (%d)." % (
                     channel, len(self.subscriptions[channel])))
-                self.logger.info("NUMBER OF SUBSCRIPTIONS AFTER remove_subscription: %d" % self.__count_subscriptions())
 
     def remove_socket(self, web_socket):
         for channel in self.subscriptions.keys():
