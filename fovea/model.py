@@ -200,6 +200,8 @@ class FoveaModel:
             self.stations_dict[stid] = Station(id=stid)
         if key == 'scid':
             self.stations_dict[stid].update_scid_list(datum)
+        elif key == 'bitrate':
+            self.stations_dict[stid].update_bitrate(datum)
         elif key == 'latency':
             self.stations_dict[stid].update_latency(datum)
 
@@ -223,6 +225,10 @@ class FoveaModel:
             self.station_bitrate_dict[stid] = {'capture': 0, 'delivery': 0}
         if datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S') > datetime.utcnow() - timedelta(minutes=2):
             self.station_bitrate_dict[stid][cap_or_dlv] += float(bitrate)
+
+    def __push_station_bitrate(self):
+        for stid, bitrate in self.station_bitrate_dict.items():
+            self.__update_station(stid, 'bitrate', bitrate)
 
     def __update_temp_station_latency(self, stid, latency, data_route, timestamp):
         if stid in self.temp_station_latency_dict:
@@ -416,10 +422,11 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.tlm_timestamp:
                 await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
                 self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
-        self.__update_timestamps(db_conn, stream_type='telemetry')
+                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+        self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
+        self.__update_timestamps(db_conn, stream_type='telemetry')
         db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
@@ -452,12 +459,12 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.trk_timestamp:
                 await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
                 self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
-        self.__update_timestamps(db_conn, stream_type='tracking')
+                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+        self.__push_station_bitrate()
         self.__push_station_latency('tracking')
+        self.__update_timestamps(db_conn, stream_type='tracking')
         db_conn.close()
-
 
     def __generate_filter_query(
         self,
