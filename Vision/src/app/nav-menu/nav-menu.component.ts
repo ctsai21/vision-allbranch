@@ -1,24 +1,23 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { NestedTreeControl } from '@angular/cdk/tree';
-import { MatTreeNestedDataSource } from '@angular/material/tree';
+import { MatTreeNestedDataSource, MatTree } from '@angular/material/tree';
 
 import { forkJoin, of, timer } from 'rxjs';
 import { map, tap, mergeMap } from 'rxjs/operators';
 
 import { DsnService } from '../dsn.service';
 
-/**
- * Food data with nested structure.
- * Each node has a name and an optiona list of children.
- */
 interface NavNode {
   name: string;
   data: {
     routerLink: string,
     icon?: string,
-    flag?: string
-  }
-  children?: NavNode[];
+    flag?: string,
+    childCount: number
+  },
+  index: string,
+  children?: NavNode[],
+  childCount?: number
 }
 
 const TREE_DATA: NavNode[] = [];
@@ -29,7 +28,7 @@ const TREE_DATA: NavNode[] = [];
   styleUrls: ['./nav-menu.component.scss']
 })
 export class NavMenuComponent implements OnInit {
-
+  @ViewChild('matTree') tree: MatTree<any>;
   treeControl = new NestedTreeControl<NavNode>(node => node.children);
   dataSource = new MatTreeNestedDataSource<NavNode>();
 
@@ -54,13 +53,17 @@ export class NavMenuComponent implements OnInit {
           type: 'station',
           routerLink: 'station/' + key,
           flag: data[key].country,
+          childCount: data[key].spacecrafts.length
         },
+        childCount: data[key].spacecrafts.length,
         children: [],
+        index: key
       };
       if (data[key].spacecrafts) {
         data[key].spacecrafts.forEach(sc => {
           station.children.push({
             name: sc.name,
+            index: key + '.' + sc.id,
             data: {
               type: 'spacecraft',
               routerLink: 'station/' + key + '/' + sc.id
@@ -70,6 +73,9 @@ export class NavMenuComponent implements OnInit {
       }
       tree_data.push(station);
     }
+    tree_data.forEach((node:NavNode) => {
+      console.log('%s has %i spacecraft', node.index, node.data.childCount)
+    })
     return tree_data;
   }
 
@@ -108,11 +114,15 @@ export class NavMenuComponent implements OnInit {
         map(this.injectSpacecraftObjects.bind(this)),
         map(this.convertToTree.bind(this))
       )
-      .subscribe((data: NavNode[]) => { this.dataSource.data = data });
+      .subscribe((data: NavNode[]) => {
+        this.dataSource.data = data;
+        this.tree.renderNodeChanges(this.dataSource.data);
+      });
   }
 
   getStationIndex(i, station) {
-    return i;
+    const index = station.index;
+    return index;
   }
 
 }

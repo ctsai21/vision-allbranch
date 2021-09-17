@@ -1,21 +1,28 @@
 <mat-nav-list id="nav-main">
-  <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" [trackBy]="getStationIndex" class="nav-tree">
+  <mat-tree #matTree [dataSource]="dataSource" [treeControl]="treeControl" [trackBy]="getStationIndex" class="nav-tree">
     <!-- This is the tree node template for leaf nodes -->
     <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle>
       <li class="mat-tree-node">
         <!-- use a disabled button to provide padding for tree leaf -->
-        <a mat-list-item [routerLink]="node.data.routerLink ? node.data.routerLink : node.path"
+        <a mat-list-item *ngIf="node.data.type !== 'station'; else emptyStationPadding" [routerLink]="node.data.routerLink ? node.data.routerLink : node.path"
           [routerLinkActive]="['is-active']">
-          <mat-icon *ngIf="node.data.type !== 'station'; else emptyStationPadding"
-            fontSet="fa" fontIcon="fa-satellite" class="spacecraft"></mat-icon>
+          <mat-icon fontSet="fa" fontIcon="fa-satellite" class="spacecraft"></mat-icon>
           {{node.name}}
-          <ng-template #emptyStationPadding>
-            <button mat-icon-button disabled matTreeNodeToggle [attr.aria-label]="'toggle ' + node.name">
-              <mat-icon class="mat-icon-rtl-mirror">chevron_right</mat-icon>
-            </button>
-          </ng-template>
           <span *ngIf="node.data.flag" class="flag-icon flag-icon-squared flag-icon-{{node.data.flag}}"></span>
         </a>
+        <ng-template #emptyStationPadding>
+          <mat-list-item>
+            <button mat-icon-button matTreeNodeToggle [attr.aria-label]="'toggle ' + node.name">
+              <mat-icon class="mat-icon-rtl-mirror">
+                {{treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right'}}
+              </mat-icon>
+            </button>
+            <a [routerLink]="node.data.routerLink ? node.data.routerLink : node.path" [routerLinkActive]="['is-active']">
+              {{node.name}}
+              <span *ngIf="node.data.flag" class="flag-icon flag-icon-squared flag-icon-{{node.data.flag}}"></span>
+            </a>
+          </mat-list-item>
+        </ng-template>
       </li>
     </mat-tree-node>
     <!-- This is the tree node template for expandable nodes -->

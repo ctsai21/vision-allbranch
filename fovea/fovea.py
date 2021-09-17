@@ -5,10 +5,11 @@ Vision test server
 """
 
 import sys
-import json
 import signal
 import logging
 import os
+import uvicorn
+import json
 
 from time import sleep
 from fastapi import FastAPI, WebSocket
@@ -17,6 +18,7 @@ from fastapi_utils.tasks import repeat_every
 from starlette.websockets import WebSocketDisconnect
 from typing import Optional
 from controller import FoveaController
+from model import FoveaModel
 
 app = FastAPI()
 
@@ -73,9 +75,24 @@ async def data_socket(web_socket: WebSocket):
             logger.debug('Web socket(s) unexpectedly disconnected.')
             break
 
+NO_SCIDS = True
+real_scids = dict()
+
 @app.get('/stations')
 async def get_stations():
     """Stations list REST endpoint"""
+    global NO_SCIDS, real_scids
+    for stid, station in fovea.model.stations_dict.items():
+        if stid not in real_scids:
+            real_scids[stid] = station.scid.copy()
+        if NO_SCIDS:
+            station.scid = []
+        elif stid in real_scids:
+            station.scid = real_scids[stid]
+        scids = ', '.join(station.scid)
+        print(f'{station.id}:\t{scids}')
+    NO_SCIDS = not NO_SCIDS
+    print(f'NO_SCIDS: {NO_SCIDS}')
     return fovea.model.stations_dict
 
 @app.get('/station/{stid}')
@@ -151,5 +168,4 @@ async def update_all_data() -> None:
     await fovea.update_all_data()
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host='0.0.0.0', port=9090)
+    uvicorn.run(app, host='localhost', port=9090)
