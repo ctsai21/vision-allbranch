@@ -73,9 +73,6 @@ export class NavMenuComponent implements OnInit {
       }
       tree_data.push(station);
     }
-    tree_data.forEach((node:NavNode) => {
-      console.log('%s has %i spacecraft', node.index, node.childCount)
-    })
     return tree_data;
   }
 
@@ -119,7 +116,6 @@ export class NavMenuComponent implements OnInit {
         this.dataSource.data = [];
         this.dataSource.data = data;
         this.applyExpansionStates(data);
-        console.log(data);
         this.tree.renderNodeChanges(this.dataSource.data);
       });
   }

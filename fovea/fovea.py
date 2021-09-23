@@ -75,24 +75,9 @@ async def data_socket(web_socket: WebSocket):
             logger.debug('Web socket(s) unexpectedly disconnected.')
             break
 
-NO_SCIDS = True
-real_scids = dict()
-
 @app.get('/stations')
 async def get_stations():
     """Stations list REST endpoint"""
-    global NO_SCIDS, real_scids
-    for stid, station in fovea.model.stations_dict.items():
-        if stid not in real_scids:
-            real_scids[stid] = station.scid.copy()
-        if NO_SCIDS:
-            station.scid = []
-        elif stid in real_scids:
-            station.scid = real_scids[stid]
-        scids = ', '.join(station.scid)
-        print(f'{station.id}:\t{scids}')
-    NO_SCIDS = not NO_SCIDS
-    print(f'NO_SCIDS: {NO_SCIDS}')
     return fovea.model.stations_dict
 
 @app.get('/station/{stid}')
