@@ -12,12 +12,12 @@ interface NavNode {
   data: {
     routerLink: string,
     icon?: string,
-    flag?: string,
-    childCount: number
+    flag?: string
   },
   index: string,
   children?: NavNode[],
-  childCount?: number
+  childCount?: number,
+  expanded?: boolean
 }
 
 const TREE_DATA: NavNode[] = [];
@@ -31,12 +31,13 @@ export class NavMenuComponent implements OnInit {
   @ViewChild('matTree') tree: MatTree<any>;
   treeControl = new NestedTreeControl<NavNode>(node => node.children);
   dataSource = new MatTreeNestedDataSource<NavNode>();
+  expansionStates = new Map<string, boolean>();
 
   constructor(private dsn: DsnService) {
     this.dataSource.data = TREE_DATA;
   }
 
-  hasChild = (_: number, node: NavNode) => !!node.children && node.children.length > 0;
+  hasChild = (_: number, node: NavNode) => !!node.children;
 
   /**
    * Generates Observable<NavNode[]> from /stations REST endpoint data.
@@ -52,8 +53,7 @@ export class NavMenuComponent implements OnInit {
         data: {
           type: 'station',
           routerLink: 'station/' + key,
-          flag: data[key].country,
-          childCount: data[key].spacecrafts.length
+          flag: data[key].country
         },
         childCount: data[key].spacecrafts.length,
         children: [],
@@ -74,7 +74,7 @@ export class NavMenuComponent implements OnInit {
       tree_data.push(station);
     }
     tree_data.forEach((node:NavNode) => {
-      console.log('%s has %i spacecraft', node.index, node.data.childCount)
+      console.log('%s has %i spacecraft', node.index, node.childCount)
     })
     return tree_data;
   }
@@ -115,9 +115,28 @@ export class NavMenuComponent implements OnInit {
         map(this.convertToTree.bind(this))
       )
       .subscribe((data: NavNode[]) => {
+        this.saveExpansionStates(this.dataSource.data);
+        this.dataSource.data = [];
         this.dataSource.data = data;
+        this.applyExpansionStates(data);
+        console.log(data);
         this.tree.renderNodeChanges(this.dataSource.data);
       });
+  }
+
+  saveExpansionStates(data: NavNode[]) {
+    data.forEach(node => {
+      this.expansionStates.set(node.index, this.treeControl.isExpanded(node));
+    });
+  }
+
+  applyExpansionStates(data: NavNode[]) {
+    data.forEach(node => {
+      node.expanded = this.expansionStates.get(node.index);
+      if (node.expanded) {
+        this.treeControl.expand(node);
+      }
+    });
   }
 
   getStationIndex(i, station) {
