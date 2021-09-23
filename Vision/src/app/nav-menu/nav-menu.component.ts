@@ -16,7 +16,6 @@ interface NavNode {
   },
   index: string,
   children?: NavNode[],
-  childCount?: number,
   expanded?: boolean
 }
 
@@ -55,7 +54,6 @@ export class NavMenuComponent implements OnInit {
           routerLink: 'station/' + key,
           flag: data[key].country
         },
-        childCount: data[key].spacecrafts.length,
         children: [],
         index: key
       };
