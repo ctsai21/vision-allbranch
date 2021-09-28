@@ -53,6 +53,7 @@ class FoveaModel:
         self.station_latency_dict = {}
         self.temp_station_latency_dict = {}
         self.bitrate_timer = Timer(300, self.__push_station_bitrate, [True])
+        self.bitrate_timer.setDaemon(True)
         self.bitrate_timer.start()
         self.shutting_down = False
         self.logger = logging.getLogger('fovea.model')
@@ -240,6 +241,7 @@ class FoveaModel:
                 self.__update_station(stid, 'bitrate', bitrate)
                 self.bitrate_timer.cancel()
                 self.bitrate_timer = Timer(300, self.__push_station_bitrate, [True])
+                self.bitrate_timer.setDaemon(True)
                 self.bitrate_timer.start()
 
     def __update_temp_station_latency(self, stid, latency, data_route, timestamp):
