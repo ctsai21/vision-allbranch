@@ -9,7 +9,8 @@ import copy
 from time import sleep
 from getpass import getpass
 from calendar import timegm
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
+from threading import Timer
 from typing import Dict, List, Callable, Optional, Awaitable
 
 import splunklib.client as client
@@ -51,6 +52,8 @@ class FoveaModel:
         self.station_bitrate_dict = {}
         self.station_latency_dict = {}
         self.temp_station_latency_dict = {}
+        self.bitrate_timer = Timer(300, self.__push_station_bitrate, [True])
+        self.bitrate_timer.start()
         self.shutting_down = False
         self.logger = logging.getLogger('fovea.model')
         self.__initialize_model()
@@ -140,6 +143,8 @@ class FoveaModel:
         Stop any jobs in progress.
         """
         self.logger.debug('Shutting down model...')
+        self.bitrate_timer.cancel()
+        self.bitrate_timer = None
         self.flag.set()
         self.shutting_down = True
 
@@ -223,12 +228,19 @@ class FoveaModel:
     def __update_station_bitrate(self, stid, bitrate, cap_or_dlv, timestamp):
         if stid not in self.station_bitrate_dict:
             self.station_bitrate_dict[stid] = {'capture': 0, 'delivery': 0}
-        if datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S') > datetime.utcnow() - timedelta(minutes=2):
+        ts_datetime = datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S')
+        utc_datetime = datetime.utcnow()
+        if (ts_datetime >= utc_datetime - timedelta(minutes=2) and
+            ts_datetime <= utc_datetime - timedelta(minutes=1)):
             self.station_bitrate_dict[stid][cap_or_dlv] += float(bitrate)
 
-    def __push_station_bitrate(self):
+    def __push_station_bitrate(self, timeout=False):
         for stid, bitrate in self.station_bitrate_dict.items():
-            self.__update_station(stid, 'bitrate', bitrate)
+            if (bitrate['capture'] > 0 and bitrate['delivery'] > 0) or timeout:
+                self.__update_station(stid, 'bitrate', bitrate)
+                self.bitrate_timer.cancel()
+                self.bitrate_timer = Timer(300, self.__push_station_bitrate, [True])
+                self.bitrate_timer.start()
 
     def __update_temp_station_latency(self, stid, latency, data_route, timestamp):
         if stid in self.temp_station_latency_dict:
@@ -262,7 +274,8 @@ class FoveaModel:
                     continue
                 if route_dict['latency'] > self.station_latency_dict[stid][stream_type][data_route]['latency']:
                     self.station_latency_dict[stid][stream_type][data_route] = copy.deepcopy(route_dict)
-                elif datetime.strptime(self.station_latency_dict[stid][stream_type][data_route]['timestamp'], '%Y-%m-%dT%H:%M:%S') < datetime.utcnow() - timedelta(minutes=2):
+                elif (datetime.strptime(self.station_latency_dict[stid][stream_type][data_route]['timestamp'], '%Y-%m-%dT%H:%M:%S') <
+                    datetime.utcnow() - timedelta(minutes=2)):
                     self.station_latency_dict[stid][stream_type][data_route] = copy.deepcopy(route_dict)
         self.temp_station_latency_dict = {}
 
