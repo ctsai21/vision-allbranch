@@ -231,8 +231,8 @@ class FoveaModel:
             self.station_bitrate_dict[stid] = {'capture': 0, 'delivery': 0}
         ts_datetime = datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S')
         utc_datetime = datetime.utcnow()
-        if (ts_datetime >= utc_datetime - timedelta(minutes=2) and
-            ts_datetime <= utc_datetime - timedelta(minutes=1)):
+        if (ts_datetime >= utc_datetime - timedelta(seconds=90) and
+            ts_datetime <= utc_datetime - timedelta(seconds=60)):
             self.station_bitrate_dict[stid][cap_or_dlv] += float(bitrate)
 
     def __push_station_bitrate(self, timeout=False):
