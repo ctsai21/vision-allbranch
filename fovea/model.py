@@ -153,7 +153,7 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         self.__update_timestamps(db_conn)
         migrate = MigrateDB()
-        window = timedelta(hours=1)
+        window = timedelta(hours=config.DB_BACKFILL_WINDOW)
         if window > datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S'):
             window = datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S')
         backfill_start = datetime.now() - window

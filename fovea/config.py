@@ -10,6 +10,7 @@ DB_HOST = 'localhost'
 DB_PORT = 3306
 DB_PATH = '/var/lib/db'
 DB_CREDENTIALS_FILE = 'db_credentials.txt'
+DB_BACKFILL_WINDOW = 1 # number of hours worth of data from the current time to backfill DB
 
 STATIONS_JSON_PATH = 'stations.json'
 SPACECRAFT_JSON_PATH = 'spacecraft.json'
