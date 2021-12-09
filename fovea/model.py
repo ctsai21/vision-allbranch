@@ -231,7 +231,7 @@ class FoveaModel:
             self.station_bitrate_dict[stid] = {'capture': 0, 'delivery': 0}
         ts_datetime = datetime.strptime(timestamp, '%Y-%m-%dT%H:%M:%S')
         utc_datetime = datetime.utcnow()
-        if (ts_datetime >= utc_datetime - timedelta(seconds=90) and
+        if (ts_datetime >= utc_datetime - timedelta(seconds=119) and
             ts_datetime <= utc_datetime - timedelta(seconds=60)):
             self.station_bitrate_dict[stid][cap_or_dlv] += float(bitrate)
 
@@ -435,9 +435,9 @@ class FoveaModel:
             stid = re.sub(r'.*\@', '', row[2]).lower()
             stream_info = self.__parse_stream_info(row, 'telemetry')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
+            self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.tlm_timestamp:
                 await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
                 self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
@@ -472,9 +472,9 @@ class FoveaModel:
             stid = re.sub(r'.*\@', '', row[2]).lower()
             stream_info = self.__parse_stream_info(row, 'tracking')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
+            self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.trk_timestamp:
                 await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
                 self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('tracking')
