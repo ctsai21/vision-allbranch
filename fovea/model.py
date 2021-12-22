@@ -65,7 +65,7 @@ class FoveaModel:
         for spacecraft in self.__load_spacecrafts():
             self.spacecrafts_dict[spacecraft.id] = spacecraft
             self.__initialize_channel_data(spacecraft.id)
-            for station_id in spacecraft.station:
+            for station_id in spacecraft.stations:
                 self.stations_dict[station_id].add_scid(spacecraft['id'])
             self.spacecrafts_dict[spacecraft.id] = spacecraft
 
@@ -202,7 +202,7 @@ class FoveaModel:
         elif key == 'latency':
             self.stations_dict[stid].update_latency(datum)
 
-    async def update_stream(self, stream_id, lat_rate_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
+    async def __update_stream(self, stream_id, lat_rate_data, msg_time, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         # convert timestamp from seconds to milliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
         if stream_id not in self.streams_dict:
@@ -266,7 +266,8 @@ class FoveaModel:
 
     def update_sc_list(self):
         """
-        Fetch data from MariaDB st_sc_data_table and post-process it.
+        Fetch data from MariaDB st_sc_data_table and post-process it to associate spacecraft with stations.
+        Refresh stream data for spacecraft that are still associated with any stations.
         """
         self.logger.debug('Querying spacecraft list...')
         db_conn = self.__get_db_connection()
@@ -284,6 +285,17 @@ class FoveaModel:
                 if scid not in self.spacecrafts_dict:
                     self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
                 self.spacecrafts_dict[scid].add_station(stid)
+        temp_streams_dict = {}
+        temp_spacecrafts_dict = {}
+        for scid, sc in self.spacecrafts_dict.items():
+            if sc.get_all_stations():
+                temp_spacecrafts_dict[scid] = sc
+                for stream in sc.get_all_streams():
+                    stream_id = stream['stream_id']
+                    if stream_id in self.streams_dict:
+                        temp_streams_dict[stream_id] = self.streams_dict[stream_id]
+        self.spacecrafts_dict = temp_spacecrafts_dict
+        self.streams_dict = temp_streams_dict
         db_conn.close()
 
     def clear_sc_streams(self):
@@ -393,7 +405,7 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.tlm_timestamp:
                 stream_id = stream_info['stream_id']
-                await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                await self.__update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
                 self.__update_temp_station_latency(stid, row[-3], row[10], msg_time)
         self.__update_timestamps(db_conn, stream_type='telemetry')
         self.__push_station_latency('telemetry')
@@ -429,7 +441,7 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             if msg_time > self.trk_timestamp:
                 stream_id = stream_info['stream_id']
-                await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                await self.__update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
                 self.__update_temp_station_latency(stid, row[-3], row[7], msg_time)
         self.__update_timestamps(db_conn, stream_type='tracking')
         self.__push_station_latency('tracking')
