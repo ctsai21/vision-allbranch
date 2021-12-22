@@ -15,6 +15,7 @@ class FoveaController:
         self.logger = logging.getLogger('fovea.controller')
         self.model = FoveaModel()
         self.connected = self.model.connect_service()
+        self.model.backfill_db()
         self.model.start_worker()
         atexit.register(self.shutdown)
 
@@ -24,12 +25,6 @@ class FoveaController:
             if self.subscriptions[channel]:
                 temp_subscriptions[channel] = self.subscriptions[channel]
         self.subscriptions = temp_subscriptions
-
-    def __count_subscriptions(self):
-        subs = 0
-        for channel in self.subscriptions.keys():
-            subs += len(self.subscriptions[channel])
-        return subs
 
     def shutdown(self):
         """

@@ -9,7 +9,7 @@ import copy
 from time import sleep
 from getpass import getpass
 from calendar import timegm
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Dict, List, Callable, Optional, Awaitable
 
 import splunklib.client as client
@@ -19,6 +19,7 @@ import config
 import schema
 from spacecraft import Spacecraft
 from station import Station
+from migrate_db import MigrateDB
 
 from threading import Event
 from splunk_thread import SplunkThread
@@ -148,6 +149,18 @@ class FoveaModel:
         self.worker.start()
         sleep(1)
 
+    def backfill_db(self):
+        db_conn = self.__get_db_connection()
+        self.__update_timestamps(db_conn)
+        migrate = MigrateDB()
+        window = timedelta(hours=config.DB_BACKFILL_WINDOW)
+        if window > datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S'):
+            window = datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S')
+        backfill_start = datetime.now() - window
+        migrate.populate_db(st_time=backfill_start)
+        self.__update_timestamps(db_conn)
+        db_conn.close()
+
     @staticmethod
     def __load_stations() -> List[Station]:
         """
@@ -170,6 +183,16 @@ class FoveaModel:
         """
         for channel in self.channels:
             self.channel_data[scid + '.' + channel['id']] = []
+
+    def __update_timestamps(self, db_conn, stream_type=None):
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        if stream_type == 'telemetry' or not stream_type:
+            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
+            self.tlm_timestamp = cursor.fetchone()[0]
+        if stream_type == 'tracking' or not stream_type:
+            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
+            self.trk_timestamp = cursor.fetchone()[0]
 
     def __update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
@@ -372,8 +395,7 @@ class FoveaModel:
                 stream_id = stream_info['stream_id']
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
                 self.__update_temp_station_latency(stid, row[-3], row[10], msg_time)
-        cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-        self.tlm_timestamp = cursor.fetchone()[0]
+        self.__update_timestamps(db_conn, stream_type='telemetry')
         self.__push_station_latency('telemetry')
         db_conn.close()
 
@@ -409,8 +431,7 @@ class FoveaModel:
                 stream_id = stream_info['stream_id']
                 await self.update_stream(stream_id, [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
                 self.__update_temp_station_latency(stid, row[-3], row[7], msg_time)
-        cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-        self.trk_timestamp = cursor.fetchone()[0]
+        self.__update_timestamps(db_conn, stream_type='tracking')
         self.__push_station_latency('tracking')
         db_conn.close()
 

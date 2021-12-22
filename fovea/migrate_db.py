@@ -213,8 +213,11 @@ class MigrateDB:
         print(f"Initializing new {self.db_name} db")
         self.__initialize_db()
 
-    def populate_db(self):
-        start_time = datetime.now() - timedelta(days=config.SPLUNK_MIGRATE_WINDOW)
+    def populate_db(self, st_time=None):
+        if st_time:
+            start_time = st_time
+        else:
+            start_time = datetime.now() - timedelta(days=config.SPLUNK_MIGRATE_WINDOW)
         print("""Updating tlm_stream_data_table and trk_stream_data_table
         (accountability data for telemetry and tracking streams)""")
         while start_time < datetime.now():

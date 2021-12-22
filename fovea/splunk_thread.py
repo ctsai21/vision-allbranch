@@ -75,13 +75,15 @@ class SplunkThread(Thread):
         )
         return service
 
-    def __init_timestamps(self):
+    def __update_timestamps(self, stream_type=None):
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-        self.tlm_timestamp = cursor.fetchone()[0]
-        cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-        self.trk_timestamp = cursor.fetchone()[0]
+        if stream_type == 'telemetry' or not stream_type:
+            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
+            self.tlm_timestamp = cursor.fetchone()[0]
+        if stream_type == 'tracking' or not stream_type:
+            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
+            self.trk_timestamp = cursor.fetchone()[0]
 
     def __do_export_search(self, search_query, time_window):
         kwargs_export = {
@@ -156,16 +158,11 @@ class SplunkThread(Thread):
                     values = tuple(result.values())
                     cursor.execute(insert_cmd, values)
             self.db_conn.commit()
-        if stream_type == 'telemetry':
-            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-            self.tlm_timestamp = cursor.fetchone()[0]
-        else:
-            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-            self.trk_timestamp = cursor.fetchone()[0]
+        self.__update_timestamps(stream_type=stream_type)
 
     def run(self):
         self.db_conn = self.__get_db_conn()
-        self.__init_timestamps()
+        self.__update_timestamps()
         while not self.flag.wait(config.SPLUNK_INTERVAL):
             self.__update_sc_list()
             self.__update_stream_data('telemetry')
