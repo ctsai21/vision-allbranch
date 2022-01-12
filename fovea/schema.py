@@ -5,14 +5,16 @@ DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20)
 DB_SESSION_ID_TABLE = "CREATE TABLE IF NOT EXISTS session_id_table(sessionId VARCHAR(20), msgSrc VARCHAR(20), msgTime VARCHAR(30), \
     PRIMARY KEY (sessionId, msgSrc))"
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, \
     scId VARCHAR(4), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \
     dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), sessionId VARCHAR(20), \
-    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), PRIMARY KEY(dssId, equipId, vsId, vcId, pcId, sessionId, msgTime, dataStartTime)\
+    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10)\
 )"
 DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, \
     scId VARCHAR(4), msgSrc VARCHAR(20), dssId VARCHAR(3), trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum VARCHAR(3), \
     dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), sessionId VARCHAR(20), \
-    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), PRIMARY KEY(dssId, trkType, trkSubType, trkChanNum, sessionId, msgTime, dataStartTime)\
+    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10)\
 )"
 DB_ST_SC_INSERT = "INSERT INTO st_sc_list_table VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"
 DB_SESSION_ID_INSERT = "INSERT INTO session_id_table VALUES(%s,%s,%s) ON DUPLICATE KEY UPDATE msgTime=%s"

@@ -137,28 +137,28 @@ class MigrateDB:
         cursor.execute(schema.DB_TLM_STREAM_TABLE)
         cursor.execute(schema.DB_TRK_STREAM_TABLE)
 
-    def __do_export_search(self, search_query, start_time, end_time):
+    def __do_search(self, search_query, start_time, end_time):
         kwargs_export = {
             'earliest_time': start_time,
             'latest_time': end_time,
-            'search_mode': 'normal',
+            'count': 0,
         }
         try:
-            return self.splunk_service.jobs.export(search_query, **kwargs_export)
+            return self.splunk_service.jobs.oneshot(search_query, **kwargs_export)
         except HTTPError as e:
             print("\rError at start_time: %s, end_time: %s" % (start_time, end_time))
             print(e)
             return None
         except (ConnectionResetError, TimeoutError):
             self.splunk_service = self.__get_splunk_service()
-            return self.splunk_service.jobs.export(search_query, **kwargs_export)
+            return self.__do_search(search_query, start_time, end_time)
 
     def __update_sc_list(self):
         search_query = schema.SPLUNK_SC_QUERY
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
         row_num = 0
-        job_results = self.__do_export_search(search_query, '-45m', 'now')
+        job_results = self.__do_search(search_query, '-45m', 'now')
         if job_results:
             for result in results.ResultsReader(job_results):
                 if isinstance(result, dict) and len(result) == 2:
@@ -180,11 +180,10 @@ class MigrateDB:
         data_timestamp = self.tlm_timestamp if stream_type == 'telemetry' else self.trk_timestamp
         cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % self.db_name)
-        job_results = self.__do_export_search(search_query, start_time, end_time)
+        job_results = self.__do_search(search_query, start_time, end_time)
         if job_results:
             for result in results.ResultsReader(job_results):
                 if isinstance(result, dict) and result['msgTime'] > data_timestamp:
-                    try:
                         if len(result.items()) != cols:
                             result['minLatency'] = '0'
                             result['avgLatency'] = '0'
@@ -209,8 +208,6 @@ class MigrateDB:
                             % (start_time, self.tlm_row_num, self.trk_row_num)
                         )
                         sys.stdout.flush()
-                    except IntegrityError:
-                        pass
             self.db_conn.commit()
             if stream_type == 'telemetry':
                 cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
