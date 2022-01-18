@@ -10,6 +10,7 @@ import logging
 import os
 import uvicorn
 import json
+import config
 
 from time import sleep
 from fastapi import FastAPI, WebSocket
@@ -151,6 +152,12 @@ def hello():
 @repeat_every(seconds=30)
 async def update_all_data() -> None:
     await fovea.update_all_data()
+
+@app.on_event('startup')
+@repeat_every(seconds=60)
+async def notif_all_data() -> None:
+    if(config.EMAIL_NOTIF == 1):
+        await fovea.notif_all_data()
 
 if __name__ == "__main__":
     uvicorn.run(app, host='localhost', port=9090)

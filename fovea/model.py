@@ -5,6 +5,8 @@ import json
 import logging
 import mariadb
 import copy
+import smtplib
+import ssl
 
 from time import sleep
 from getpass import getpass
@@ -24,6 +26,12 @@ from migrate_db import MigrateDB
 
 from threading import Event
 from splunk_thread import SplunkThread
+
+from tabulate import tabulate
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
+#emails = []
 
 telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
 def_latency = {
@@ -63,6 +71,14 @@ class FoveaModel:
         self.tlm_timestamp = None
         self.trk_timestamp = None
         self.db_cred = self.__get_db_credentials()
+
+        try:
+            with open(config.EMAIL_NOTIF_FILE) as emailsFile:
+                config.EMAIL_NOTIF = 1
+                global emails
+                emails = emailsFile.readlines()
+        except:
+            self.logger.warning('Email notifications file not found.')
 
     def __initialize_model(self):
         for station in self.__load_stations():
@@ -437,8 +453,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.tlm_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
         self.__update_timestamps(db_conn, stream_type='telemetry')
@@ -474,12 +490,184 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.trk_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('tracking')
         self.__update_timestamps(db_conn, stream_type='tracking')
         db_conn.close()
+
+    async def notif_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
+        self.notif_tlm_stream_data()
+        self.notif_trk_stream_data()
+
+    def notif_trk_stream_data(self):
+        """
+        Fetch data from sqlite trk_stream_data_table and post-process it.
+        trk_stream_data_table columns:
+        ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
+        trk streamId:
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
+        """
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute(
+            "SELECT * FROM trk_stream_data_table \
+            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+            ORDER BY msgTime",
+            (inactive_window, ),
+        )
+
+        headers = ["scId", "seriesMaxLatency", "threshold", "dssId", "msgType", "trkType", "trkSubType", "trkChanNum", "dataStartTime"]
+
+        tableRouteDict = {}
+        streamsByScid = {}
+        routeMsgDict = {}
+        allStreams = []
+        for row in cursor.fetchall():
+            if row[7] == "complete":
+                threshold = 600.0
+            elif row[7] == "expedited":
+                threshold = 8.0
+            elif row[7] == "cfdp":
+                threshold = 180.0
+            elif row[7] == "hrll" or row[7] == "hsf":
+                threshold = 2.0
+
+            maxLatency = row[14]
+            scid = row[1]
+            notif = row[17]
+            route = row[7]
+
+            if(float(maxLatency) >= threshold and int(notif) == 0):
+                self.update_trk_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17])
+                stream = [scid, maxLatency, str(threshold), row[3], row[10], row[4], row[5], row[6], row[8]]
+
+                if(scid not in streamsByScid):
+                    streamsByScid[scid] = [stream]
+                else:
+                    curStream = streamsByScid[scid]
+                    if(stream not in curStream):
+                        curStream.append(stream)
+                    streamsByScid.update({scid: curStream})
+
+
+        db_conn.commit()
+        for sc in streamsByScid:
+           self.send_notif(headers, streamsByScid[sc])
+
+        db_conn.close()
+
+    def notif_tlm_stream_data(self):
+        """
+        Fetch data from MariaDB tlm_stream_data_table and post-process it.
+        tlm_stream_data_table columns:
+        ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
+        tlm streamId:
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
+        """
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute(
+            "SELECT * FROM tlm_stream_data_table \
+            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+            ORDER BY msgTime",
+            (inactive_window, ),
+        )
+
+        headers = ["scId", "seriesMaxLatency", "threshold", "equipId", "vsId", "vcId", "pcId", "dlBand", "msgType", "dataType", "dataStartTime"]
+
+        tableRouteDict = {}
+        streamsByScid = {}
+        routeMsgDict = {}
+        allStreams = []
+        for row in cursor.fetchall():
+            if row[10] == "complete":
+                threshold = 600.0
+            elif row[10] == "expedited":
+                threshold = 8.0
+            elif row[10] == "cfdp":
+                threshold = 180.0
+            elif row[10] == "hrll" or row[10] == "hsf":
+                threshold = 2.0
+
+            maxLatency = row[17]
+            scid = row[1]
+            notif = row[20]
+            route = row[10]
+
+            if(float(maxLatency) >= threshold and int(notif) == 0):
+                self.update_tlm_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18], row[19], row[20])
+                stream = [scid, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], row[13], row[9], row[11]]
+
+                if(scid not in streamsByScid):
+                    streamsByScid[scid] = [stream]
+                else:
+                    curStream = streamsByScid[scid]
+                    if(stream not in curStream):
+                        curStream.append(stream)
+                    streamsByScid.update({scid: curStream})
+
+        db_conn.commit()
+        for sc in streamsByScid:
+           self.send_notif(headers, streamsByScid[sc])
+
+        db_conn.close()
+
+    def update_trk_stream_notif(self, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif):
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute("UPDATE trk_stream_data_table SET notif = %s \
+            WHERE id = %s AND scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s AND dataRoute = %s AND dataStartTime = %s \
+            AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
+            (1, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
+        db_conn.commit()
+        db_conn.close()
+
+    def update_tlm_stream_notif(self, id, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif):
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute("UPDATE tlm_stream_data_table SET notif = %s \
+            WHERE id = %s AND scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
+            AND dataRoute = %s AND dataStartTime = %s AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
+            (1, id, scId, msgSrc, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
+        db_conn.commit()
+        db_conn.close()
+
+    def send_notif(self, headers, streams):
+        text = """
+        The following streams have exceeded the latency threshold:
+        {table}"""
+
+        html = """
+        <html><body><p>The following streams have exceeded the latency threshold:</p>
+        {table}
+        </body></html>"""
+
+        text = text.format(table=tabulate(streams, headers, tablefmt="pretty"))
+        html = html.format(table=tabulate(streams, headers, tablefmt="html"))
+
+        smtpObj = smtplib.SMTP('smtp.jpl.nasa.gov', 25)
+
+        message = MIMEMultipart("alternative", None, [MIMEText(text), MIMEText(html,'html')])
+
+        message['Subject'] = "Latency Alert"
+        message['From'] = 'donotreply@vision.jpl.nasa.gov'
+        message['To'] = ", ".join(emails)
+
+        sender = 'donotreply@vision.jpl.nasa.gov'
+        recipients = emails
+
+        try:
+            smtpObj.sendmail(sender, recipients, message.as_string())         
+        except:
+            self.logger.warning("Error: unable to send email")
 
     def __generate_filter_query(
         self,
@@ -638,7 +826,7 @@ class FoveaModel:
                         'record_count': [],
                     }
                     streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[12])
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
@@ -652,6 +840,6 @@ class FoveaModel:
                         'record_count': [],
                     }
                     streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[9])
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
         db_conn.close()
         return list(streams_dict.values())

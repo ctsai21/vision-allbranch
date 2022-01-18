@@ -86,3 +86,6 @@ class FoveaController:
         self.model.clear_latency()
         await self.model.update_tlm_stream_data(self.broadcast)
         await self.model.update_trk_stream_data(self.broadcast)
+
+    async def notif_all_data(self):
+        await self.model.notif_stream_data(self.broadcast)

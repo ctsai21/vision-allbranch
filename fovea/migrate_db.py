@@ -123,11 +123,11 @@ class MigrateDB:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
         """
         cursor = self.db_conn.cursor()
         cursor.execute("CREATE DATABASE IF NOT EXISTS %s" % self.db_name)
@@ -184,6 +184,7 @@ class MigrateDB:
         if job_results:
             for result in results.ResultsReader(job_results):
                 if isinstance(result, dict) and result['msgTime'] > data_timestamp:
+                        result['notif'] = '1'
                         if len(result.items()) != cols:
                             result['minLatency'] = '0'
                             result['avgLatency'] = '0'
