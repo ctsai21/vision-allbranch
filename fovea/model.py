@@ -286,15 +286,12 @@ class FoveaModel:
                     self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
                 self.spacecrafts_dict[scid].add_station(stid)
         temp_streams_dict = {}
-        temp_spacecrafts_dict = {}
         for scid, sc in self.spacecrafts_dict.items():
             if sc.get_all_stations():
-                temp_spacecrafts_dict[scid] = sc
                 for stream in sc.get_all_streams():
                     stream_id = stream['stream_id']
                     if stream_id in self.streams_dict:
                         temp_streams_dict[stream_id] = self.streams_dict[stream_id]
-        self.spacecrafts_dict = temp_spacecrafts_dict
         self.streams_dict = temp_streams_dict
         db_conn.close()
 
