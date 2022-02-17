@@ -85,21 +85,21 @@ class SplunkThread(Thread):
             cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
             self.trk_timestamp = cursor.fetchone()[0]
 
-    def __do_export_search(self, search_query, time_window):
+    def __do_search(self, search_query, time_window):
         kwargs_export = {
             'earliest_time': time_window,
             'latest_time': 'now',
-            'search_mode': 'normal'
+            'count': 0,
         }
         try:
-            return self.service.jobs.export(search_query, **kwargs_export)
+            return self.service.jobs.oneshot(search_query, **kwargs_export)
         except HTTPError as e:
             self.logger.debug(e)
             sleep(60)
             return None
         except (ConnectionResetError, TimeoutError):
             self.service = self.__get_splunk_service()
-            return self.service.jobs.export(search_query, **kwargs_export)
+            return self.__do_search(search_query, time_window)
 
     def __clear_session_ids(self):
         delete_cmd = "DELETE FROM session_id_table WHERE msgTime < SUBTIME(UTC_TIMESTAMP(), %s)"
@@ -112,7 +112,7 @@ class SplunkThread(Thread):
         search_query = schema.SPLUNK_SC_QUERY
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        job_results = self.__do_export_search(search_query, '-45m')
+        job_results = self.__do_search(search_query, '-45m')
         if job_results:
             result_reader = results.ResultsReader(job_results)
             cursor.execute("TRUNCATE TABLE st_sc_list_table")
@@ -138,7 +138,7 @@ class SplunkThread(Thread):
             cols = schema.DB_TRK_STREAM_COLS
         cursor = self.db_conn.cursor(buffered=True)
         cursor.execute("USE %s" % schema.DB_NAME)
-        job_results = self.__do_export_search(search_query, '-5m')
+        job_results = self.__do_search(search_query, '-5m')
         if job_results:
             for result in results.ResultsReader(job_results):
                 if isinstance(result, dict) and result['msgTime'] > data_timestamp:

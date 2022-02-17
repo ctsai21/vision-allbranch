@@ -15,6 +15,7 @@ class Station(object):
         self.name = id.upper() if name is None else name
         self.country = 'us' if country is None else country
         self.scid = []
+        self.bitrate = {'capture': 0, 'delivery': 0}
         self.latency = {
             'telemetry': {'hsf': 0, 'hrll':0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0},
             'tracking': {'hsf': 0, 'hrll':0, 'expedited': 0, 'cfdp': 0, 'complete': 0, 'offline': 0},
@@ -39,6 +40,12 @@ class Station(object):
         Update connected spacecraft ID list for station
         """
         self.scid = scid_list
+
+    def update_bitrate(self, bitrate: Dict[str, float]):
+        """
+        Update aggregate capture/delivery bitrates for station
+        """
+        self.bitrate = bitrate
 
     def update_latency(self, latency: Dict[str, float]):
         """

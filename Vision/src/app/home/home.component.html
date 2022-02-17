@@ -19,6 +19,7 @@
       <img [src]="'/assets/' + station.country + '_flag.png'" width="35" height="25">
       {{station.name}}
     </mat-card-title>
+    <h3>Capture Rate: {{station.bitrate.capture}} bps | Delivery Rate: {{station.bitrate.delivery}} bps</h3>
     <mat-card>
       <section id="table">
         <div class="container">

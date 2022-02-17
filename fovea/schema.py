@@ -42,11 +42,13 @@ SPLUNK_TLM_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rename seriesMaxLatency as maxLatency' \
     + ' | rename seriesSfduCount as recordCount' \
     + ' | rename sessId as sessionId' \
+    + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType' \
+    + ' dataRoute dataStartTime msgTime msgType sessionId' \
+    + ' minLatency avgLatency maxLatency bitRate recordCount' \
     + ' | table scId msgSrc dssId equipId vsId vcId pcId dlBand dataType' \
     + ' dataRoute dataStartTime msgTime msgType sessionId' \
     + ' minLatency avgLatency maxLatency bitRate recordCount' \
-    + ' | dedup scId msgSrc dssId equipId vsId vcId pcId dlBand dataType dataRoute dataStartTime msgTime sessionId' \
-    + ' | sort msgTime'
+    + ' | sort 0 msgTime'
 SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rex field=_raw "<dasMsg>\\n\\W*<(?<msgType>\\w+)>"' \
     + ' | where !like(msgType,"%End") and like(msgType,"trk%Series")' \
@@ -56,8 +58,10 @@ SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' | rename seriesMaxLatency as maxLatency' \
     + ' | rename seriesSfduCount as recordCount' \
     + ' | rename sessId as sessionId' \
+    + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum' \
+    + ' dataRoute dataStartTime msgTime msgType sessionId' \
+    + ' minLatency avgLatency maxLatency bitRate recordCount' \
     + ' | table scId msgSrc dssId trkType trkSubType trkChanNum' \
     + ' dataRoute dataStartTime msgTime msgType sessionId' \
     + ' minLatency avgLatency maxLatency bitRate recordCount' \
-    + ' | dedup scId msgSrc dssId trkType trkSubType trkChanNum dataRoute dataStartTime msgTime sessionId' \
-    + ' | sort msgTime'
+    + ' | sort 0 msgTime'
