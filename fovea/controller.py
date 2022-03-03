@@ -79,8 +79,11 @@ class FoveaController:
             self.remove_subscription(web_socket, channel)
         self.__clean_channels()
 
+    async def init_db_pool(self):
+        await self.model.init_db_pool()
+
     async def update_all_data(self):
-        self.model.update_sc_list()
+        await self.model.update_sc_list()
         self.model.clear_sc_streams()
         self.model.clear_bitrate()
         self.model.clear_latency()

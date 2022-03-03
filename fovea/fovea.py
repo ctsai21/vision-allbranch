@@ -9,7 +9,6 @@ import signal
 import logging
 import os
 import uvicorn
-import json
 import config
 
 from time import sleep
@@ -19,7 +18,6 @@ from fastapi_utils.tasks import repeat_every
 from starlette.websockets import WebSocketDisconnect
 from typing import Optional
 from controller import FoveaController
-from model import FoveaModel
 
 app = FastAPI()
 
@@ -149,7 +147,7 @@ def hello():
     return 'Hello, World!'
 
 @app.on_event('startup')
-@repeat_every(seconds=30)
+@repeat_every(seconds=10)
 async def update_all_data() -> None:
     await fovea.update_all_data()
 

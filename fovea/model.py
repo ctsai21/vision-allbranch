@@ -1,9 +1,9 @@
-import os
 import re
 import sys
 import json
 import logging
 import mariadb
+import aiomysql
 import copy
 import smtplib
 import ssl
@@ -71,6 +71,7 @@ class FoveaModel:
         self.tlm_timestamp = None
         self.trk_timestamp = None
         self.db_cred = self.__get_db_credentials()
+        self.db_pool = None
 
         try:
             with open(config.EMAIL_NOTIF_FILE) as emailsFile:
@@ -128,12 +129,31 @@ class FoveaModel:
 
     def __get_db_connection(self):
         db_conn = mariadb.connect(
-            user=self.db_cred['user'],
-            password=self.db_cred['pass'],
             host=config.DB_HOST,
             port=config.DB_PORT,
+            user=self.db_cred['user'],
+            password=self.db_cred['pass'],
+            database=schema.DB_NAME,
         )
         return db_conn
+
+    async def __async_get_db_connection(self):
+        db_conn = await aiomysql.connect(
+            host=config.DB_HOST,
+            port=config.DB_PORT,
+            user=self.db_cred['user'],
+            password=self.db_cred['pass'],
+            db=schema.DB_NAME,
+        )
+        return db_conn
+
+    async def init_db_pool(self):
+        self.db_pool = await aiomysql.create_pool(
+            host=config.DB_HOST,
+            port=config.DB_PORT,
+            user=self.db_cred['user'],
+            password=self.db_cred['pass'],
+            db=schema.DB_NAME),
 
     def connect_service(self) -> bool:
         """
@@ -173,16 +193,14 @@ class FoveaModel:
         sleep(1)
 
     def backfill_db(self):
-        db_conn = self.__get_db_connection()
-        self.__update_timestamps(db_conn)
+        self.__update_timestamps()
         migrate = MigrateDB()
         window = timedelta(hours=config.DB_BACKFILL_WINDOW)
         if window > datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S'):
             window = datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S')
         backfill_start = datetime.now() - window
         migrate.populate_db(st_time=backfill_start)
-        self.__update_timestamps(db_conn)
-        db_conn.close()
+        self.__update_timestamps()
 
     @staticmethod
     def __load_stations() -> List[Station]:
@@ -207,15 +225,27 @@ class FoveaModel:
         for channel in self.channels:
             self.channel_data[scid + '.' + channel['id']] = []
 
-    def __update_timestamps(self, db_conn, stream_type=None):
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
-            self.tlm_timestamp = cursor.fetchone()[0]
-        if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
-            self.trk_timestamp = cursor.fetchone()[0]
+    def __update_timestamps(self):
+        db_conn = self.__get_db_connection()
+        cur = db_conn.cursor()
+        cur.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
+        self.tlm_timestamp = cur.fetchone()[0]
+        cur.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
+        self.trk_timestamp = cur.fetchone()[0]
+        db_conn.close()
+
+    async def __async_update_timestamps(self, stream_type=None):
+        db_conn = await self.__async_get_db_connection()
+        async with db_conn.cursor() as cur:
+            if stream_type == 'telemetry' or not stream_type:
+                await cur.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
+                result = await cur.fetchone()
+                self.tlm_timestamp = result[0]
+            if stream_type == 'tracking' or not stream_type:
+                await cur.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
+                result = await cur.fetchone()
+                self.trk_timestamp = result[0]
+        db_conn.close()
 
     def __update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
@@ -308,35 +338,34 @@ class FoveaModel:
                     latency_only_dict[s_type][data_route] = route_dict['latency']
             self.__update_station(stid, 'latency', latency_only_dict)
 
-    def update_sc_list(self):
+    async def update_sc_list(self):
         """
         Fetch data from MariaDB st_sc_data_table and post-process it to associate spacecraft with stations.
         Refresh stream data for spacecraft that are still associated with any stations.
         """
         self.logger.debug('Querying spacecraft list...')
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("SELECT * FROM st_sc_list_table")
-        for scid, sc in self.spacecrafts_dict.items():
-            sc.remove_all_stations()
-        for row in cursor.fetchall():
-            msgsrc = row[0]
-            scids = row[1].split(',')
-            stid = re.sub(r'.*\@', '', msgsrc).lower()
-            self.__update_station(stid, 'scid', scids)
-            for scid in scids:
-                if scid not in self.spacecrafts_dict:
-                    self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
-                self.spacecrafts_dict[scid].add_station(stid)
-        temp_streams_dict = {}
-        for scid, sc in self.spacecrafts_dict.items():
-            if sc.get_all_stations():
-                for stream in sc.get_all_streams():
-                    stream_id = stream['stream_id']
-                    if stream_id in self.streams_dict:
-                        temp_streams_dict[stream_id] = self.streams_dict[stream_id]
-        self.streams_dict = temp_streams_dict
+        db_conn = await self.__async_get_db_connection()
+        async with db_conn.cursor() as cur:
+            await cur.execute("SELECT * FROM st_sc_list_table")
+            for scid, sc in self.spacecrafts_dict.items():
+                sc.remove_all_stations()
+            for row in await cur.fetchall():
+                msgsrc = row[0]
+                scids = row[1].split(',')
+                stid = re.sub(r'.*\@', '', msgsrc).lower()
+                self.__update_station(stid, 'scid', scids)
+                for scid in scids:
+                    if scid not in self.spacecrafts_dict:
+                        self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
+                    self.spacecrafts_dict[scid].add_station(stid)
+            temp_streams_dict = {}
+            for scid, sc in self.spacecrafts_dict.items():
+                if sc.get_all_stations():
+                    for stream in sc.get_all_streams():
+                        stream_id = stream['stream_id']
+                        if stream_id in self.streams_dict:
+                            temp_streams_dict[stream_id] = self.streams_dict[stream_id]
+            self.streams_dict = temp_streams_dict
         db_conn.close()
 
     def clear_sc_streams(self):
@@ -435,29 +464,28 @@ class FoveaModel:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tlm stream list...')
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute(
-            "SELECT * FROM tlm_stream_data_table \
-            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-            ORDER BY msgTime",
-            (inactive_window, ),
-        )
-        for row in cursor.fetchall():
-            msg_time = row[12]
-            if not self.tlm_timestamp:
-                self.tlm_timestamp = msg_time
-            stid = re.sub(r'.*\@', '', row[2]).lower()
-            stream_info = self.__parse_stream_info(row, 'telemetry')
-            self.spacecrafts_dict[row[1]].add_stream(stream_info)
-            self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
-            if msg_time > self.tlm_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
-        self.__push_station_bitrate()
-        self.__push_station_latency('telemetry')
-        self.__update_timestamps(db_conn, stream_type='telemetry')
+        db_conn = await self.__async_get_db_connection()
+        async with db_conn.cursor() as cur:
+            await cur.execute(
+                "SELECT * FROM tlm_stream_data_table \
+                WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+                ORDER BY msgTime",
+                (inactive_window, ),
+            )
+            for row in await cur.fetchall():
+                msg_time = row[12]
+                if not self.tlm_timestamp:
+                    self.tlm_timestamp = msg_time
+                stid = re.sub(r'.*\@', '', row[2]).lower()
+                stream_info = self.__parse_stream_info(row, 'telemetry')
+                self.spacecrafts_dict[stream_info['sc_id']].add_stream(stream_info)
+                self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
+                if msg_time > self.tlm_timestamp:
+                    await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                    self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
+            self.__push_station_bitrate()
+            self.__push_station_latency('telemetry')
+            await self.__async_update_timestamps(stream_type='telemetry')
         db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
@@ -472,29 +500,28 @@ class FoveaModel:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tracking stream list...')
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute(
-            "SELECT * FROM trk_stream_data_table \
-            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-            ORDER BY msgTime",
-            (inactive_window, ),
-        )
-        for row in cursor.fetchall():
-            msg_time = row[9]
-            if not self.trk_timestamp:
-                self.trk_timestamp = msg_time
-            stid = re.sub(r'.*\@', '', row[2]).lower()
-            stream_info = self.__parse_stream_info(row, 'tracking')
-            self.spacecrafts_dict[row[1]].add_stream(stream_info)
-            self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
-            if msg_time > self.trk_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
-        self.__push_station_bitrate()
-        self.__push_station_latency('tracking')
-        self.__update_timestamps(db_conn, stream_type='tracking')
+        db_conn = await self.__async_get_db_connection()
+        async with db_conn.cursor() as cur:
+            await cur.execute(
+                "SELECT * FROM trk_stream_data_table \
+                WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+                ORDER BY msgTime",
+                (inactive_window, ),
+            )
+            for row in await cur.fetchall():
+                msg_time = row[9]
+                if not self.trk_timestamp:
+                    self.trk_timestamp = msg_time
+                stid = re.sub(r'.*\@', '', row[2]).lower()
+                stream_info = self.__parse_stream_info(row, 'tracking')
+                self.spacecrafts_dict[stream_info['sc_id']].add_stream(stream_info)
+                self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
+                if msg_time > self.trk_timestamp:
+                    await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                    self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
+            self.__push_station_bitrate()
+            self.__push_station_latency('tracking')
+            await self.__async_update_timestamps(stream_type='tracking')
         db_conn.close()
 
     async def notif_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
@@ -758,7 +785,7 @@ class FoveaModel:
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
             series_data[telem_type].append(datum)
 
-    def get_filtered_streams(
+    async def get_filtered_streams(
         self,
         start_date,
         end_date,
@@ -810,36 +837,35 @@ class FoveaModel:
             trk_subtype = trk_subtype,
         )
         streams_dict = {}
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        if not stream_type or 'telemetry' in stream_type:
-            cursor.execute(tlm_query, tlm_params)
-            for row in cursor.fetchall():
-                stream_info = self.__parse_stream_info(row, 'telemetry')
-                if not stream_info['stream_id'] in streams_dict:
-                    stream_info['data'] = {
-                        'min_latency': [],
-                        'avg_latency': [],
-                        'max_latency': [],
-                        'bit_rate': [],
-                        'record_count': [],
-                    }
-                    streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
-        if not stream_type or 'tracking' in stream_type:
-            cursor.execute(trk_query, trk_params)
-            for row in cursor.fetchall():
-                stream_info = self.__parse_stream_info(row, 'tracking')
-                if not stream_info['stream_id'] in streams_dict:
-                    stream_info['data'] = {
-                        'min_latency': [],
-                        'avg_latency': [],
-                        'max_latency': [],
-                        'bit_rate': [],
-                        'record_count': [],
-                    }
-                    streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
+        db_conn = await self.__async_get_db_connection()
+        async with db_conn.cursor() as cur:
+            if not stream_type or 'telemetry' in stream_type:
+                cur.execute(tlm_query, tlm_params)
+                for row in cur.fetchall():
+                    stream_info = self.__parse_stream_info(row, 'telemetry')
+                    if not stream_info['stream_id'] in streams_dict:
+                        stream_info['data'] = {
+                            'min_latency': [],
+                            'avg_latency': [],
+                            'max_latency': [],
+                            'bit_rate': [],
+                            'record_count': [],
+                        }
+                        streams_dict[stream_info['stream_id']] = stream_info
+                    self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
+            if not stream_type or 'tracking' in stream_type:
+                cur.execute(trk_query, trk_params)
+                for row in cur.fetchall():
+                    stream_info = self.__parse_stream_info(row, 'tracking')
+                    if not stream_info['stream_id'] in streams_dict:
+                        stream_info['data'] = {
+                            'min_latency': [],
+                            'avg_latency': [],
+                            'max_latency': [],
+                            'bit_rate': [],
+                            'record_count': [],
+                        }
+                        streams_dict[stream_info['stream_id']] = stream_info
+                    self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
         db_conn.close()
         return list(streams_dict.values())

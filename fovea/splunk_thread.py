@@ -38,10 +38,11 @@ class SplunkThread(Thread):
                 user, password = f.read().splitlines()
                 print(f'DB user is "{user}".')
                 db_conn = mariadb.connect(
-                    user=user,
-                    password=password,
                     host=config.DB_HOST,
                     port=config.DB_PORT,
+                    user=user,
+                    password=password,
+                    database=schema.DB_NAME,
                 )
         except IOError:
             print(f"DB credentials not found. Provide {config.DB_CREDENTIALS_FILE}.")
@@ -77,7 +78,6 @@ class SplunkThread(Thread):
 
     def __update_timestamps(self, stream_type=None):
         cursor = self.db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
             cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
             self.tlm_timestamp = cursor.fetchone()[0]
@@ -104,14 +104,12 @@ class SplunkThread(Thread):
     def __clear_session_ids(self):
         delete_cmd = "DELETE FROM session_id_table WHERE msgTime < SUBTIME(UTC_TIMESTAMP(), %s)"
         cursor = self.db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
         cursor.execute(delete_cmd, (inactive_window, ))
         self.db_conn.commit()
 
     def __update_sc_list(self):
         search_query = schema.SPLUNK_SC_QUERY
         cursor = self.db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
         job_results = self.__do_search(search_query, '-45m')
         if job_results:
             result_reader = results.ResultsReader(job_results)
@@ -137,7 +135,6 @@ class SplunkThread(Thread):
             data_timestamp = self.trk_timestamp
             cols = schema.DB_TRK_STREAM_COLS
         cursor = self.db_conn.cursor(buffered=True)
-        cursor.execute("USE %s" % schema.DB_NAME)
         job_results = self.__do_search(search_query, '-5m')
         if job_results:
             for result in results.ResultsReader(job_results):
