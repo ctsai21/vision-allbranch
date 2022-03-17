@@ -5,13 +5,12 @@
  * install`)
  * Adapted from: https://medium.com/@amcdnl/version-stamping-your-app-with-the-angular-cli-d563284bb94d
  */
-import { gitDescribeSync } from 'git-describe';
+import { gitDescribeSync, GitInfo } from 'git-describe';
 import * as _package from './package.json';
 import { resolve, relative } from 'path';
 import { writeFileSync } from 'fs-extra';
 
-const gitInfo = gitDescribeSync({
-    dirtyMark: false,
+const gitInfo : GitInfo & {version?: string} = gitDescribeSync({
     dirtySemver: false
 });
 
