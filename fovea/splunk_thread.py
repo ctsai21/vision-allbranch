@@ -142,6 +142,7 @@ class SplunkThread(Thread):
         if job_results:
             for result in results.ResultsReader(job_results):
                 if isinstance(result, dict) and result['msgTime'] > data_timestamp:
+                    result['notif'] = '0'
                     if len(result.items()) != cols:
                         result['minLatency'] = '0'
                         result['avgLatency'] = '0'
