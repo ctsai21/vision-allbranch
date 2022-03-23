@@ -785,7 +785,7 @@ class FoveaModel:
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
             series_data[telem_type].append(datum)
 
-    async def get_filtered_streams(
+    def get_filtered_streams(
         self,
         start_date,
         end_date,
@@ -837,35 +837,35 @@ class FoveaModel:
             trk_subtype = trk_subtype,
         )
         streams_dict = {}
-        db_conn = await self.__async_get_db_connection()
-        async with db_conn.cursor() as cur:
-            if not stream_type or 'telemetry' in stream_type:
-                cur.execute(tlm_query, tlm_params)
-                for row in cur.fetchall():
-                    stream_info = self.__parse_stream_info(row, 'telemetry')
-                    if not stream_info['stream_id'] in streams_dict:
-                        stream_info['data'] = {
-                            'min_latency': [],
-                            'avg_latency': [],
-                            'max_latency': [],
-                            'bit_rate': [],
-                            'record_count': [],
-                        }
-                        streams_dict[stream_info['stream_id']] = stream_info
-                    self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
-            if not stream_type or 'tracking' in stream_type:
-                cur.execute(trk_query, trk_params)
-                for row in cur.fetchall():
-                    stream_info = self.__parse_stream_info(row, 'tracking')
-                    if not stream_info['stream_id'] in streams_dict:
-                        stream_info['data'] = {
-                            'min_latency': [],
-                            'avg_latency': [],
-                            'max_latency': [],
-                            'bit_rate': [],
-                            'record_count': [],
-                        }
-                        streams_dict[stream_info['stream_id']] = stream_info
-                    self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
+        db_conn = self.__get_db_connection()
+        cur = db_conn.cursor()
+        if not stream_type or 'telemetry' in stream_type:
+            cur.execute(tlm_query, tlm_params)
+            for row in cur.fetchall():
+                stream_info = self.__parse_stream_info(row, 'telemetry')
+                if not stream_info['stream_id'] in streams_dict:
+                    stream_info['data'] = {
+                        'min_latency': [],
+                        'avg_latency': [],
+                        'max_latency': [],
+                        'bit_rate': [],
+                        'record_count': [],
+                    }
+                    streams_dict[stream_info['stream_id']] = stream_info
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
+        if not stream_type or 'tracking' in stream_type:
+            cur.execute(trk_query, trk_params)
+            for row in cur.fetchall():
+                stream_info = self.__parse_stream_info(row, 'tracking')
+                if not stream_info['stream_id'] in streams_dict:
+                    stream_info['data'] = {
+                        'min_latency': [],
+                        'avg_latency': [],
+                        'max_latency': [],
+                        'bit_rate': [],
+                        'record_count': [],
+                    }
+                    streams_dict[stream_info['stream_id']] = stream_info
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
         db_conn.close()
         return list(streams_dict.values())
