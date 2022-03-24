@@ -4,3 +4,4 @@ aiomysql
 mariadb
 fastapi-utils
 python-dotenv
+tabulate
