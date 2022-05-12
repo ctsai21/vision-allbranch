@@ -37,6 +37,7 @@ app.add_middleware(
     allow_headers=['*']
 )
 
+logging.basicConfig(filename='fovea.log')
 logger = logging.getLogger('fovea')
 app_path = os.path.abspath(__file__)
 app_dir = os.path.dirname(app_path)
