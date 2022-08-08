@@ -520,7 +520,7 @@ class FoveaModel:
             (inactive_window, ),
         )
 
-        headers = ["scId", "seriesMaxLatency", "threshold", "dssId", "msgType", "trkType", "trkSubType", "trkChanNum", "dataStartTime"]
+        headers = ["streamId", "msgSrc", "msgTime", "scId", "seriesMaxLatency", "threshold", "dssId", "msgType", "trkType", "trkSubType", "trkChanNum", "dataStartTime"]
 
         tableRouteDict = {}
         streamsByScid = {}
@@ -540,10 +540,13 @@ class FoveaModel:
             scid = row[1]
             notif = row[17]
             route = row[7]
+            msgSrc = row[2]
+            msgTime = row[9]
+            streamId = row[0]
 
             if(float(maxLatency) >= threshold and int(notif) == 0):
                 self.update_trk_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17])
-                stream = [scid, maxLatency, str(threshold), row[3], row[10], row[4], row[5], row[6], row[8]]
+                stream = [streamId, msgSrc, msgTime, scid, maxLatency, str(threshold), row[3], row[10], row[4], row[5], row[6], row[8]]
 
                 if(scid not in streamsByScid):
                     streamsByScid[scid] = [stream]
@@ -579,7 +582,7 @@ class FoveaModel:
             (inactive_window, ),
         )
 
-        headers = ["scId", "seriesMaxLatency", "threshold", "equipId", "vsId", "vcId", "pcId", "dlBand", "msgType", "dataType", "dataStartTime"]
+        headers = ["streamId", "msgSrc", "msgTime", "scId", "seriesMaxLatency", "threshold", "equipId", "vsId", "vcId", "pcId", "dlBand", "msgType", "dataType", "dataStartTime"]
 
         tableRouteDict = {}
         streamsByScid = {}
@@ -597,12 +600,15 @@ class FoveaModel:
 
             maxLatency = row[17]
             scid = row[1]
+            msgSrc = row[2]
+            msgTime = row[12]
             notif = row[20]
             route = row[10]
+            streamId = row[0]
 
             if(float(maxLatency) >= threshold and int(notif) == 0):
                 self.update_tlm_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18], row[19], row[20])
-                stream = [scid, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], row[13], row[9], row[11]]
+                stream = [streamId, msgSrc, msgTime, scid, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], row[13], row[9], row[11]]
 
                 if(scid not in streamsByScid):
                     streamsByScid[scid] = [stream]
