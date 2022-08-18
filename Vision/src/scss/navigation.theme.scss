@@ -1,8 +1,8 @@
 /**
 * Navigation theming
 */
+@use '~@angular/material' as mat;
 
-@import '~@angular/material/theming';
 @import './variables';
 
 @mixin nav-theme($theme) {
@@ -11,10 +11,10 @@
   $accent: map-get($theme, accent);
   $background: map-get($theme, background);
   $foreground: map-get($theme, foreground);
-  $text-color: mat-color($foreground, text);
-  $active-text-color: mat-color($foreground, active-text);
-  $secondary-text-color: mat-color($foreground, secondary-text);
-  $icon-color: mat-color($foreground, icon);
+  $text-color: mat.get-color-from-palette($foreground, text);
+  $active-text-color: mat.get-color-from-palette($foreground, active-text);
+  $secondary-text-color: mat.get-color-from-palette($foreground, secondary-text);
+  $icon-color: mat.get-color-from-palette($foreground, icon);
 
   #app-title {
     a:link, a:visited {
@@ -23,7 +23,7 @@
   }
 
   #nav-main {
-    background: mat-color($background, card);
+    background: mat.get-color-from-palette($background, card);
     h1.logo {
       color: $active-text-color;
     }
@@ -32,7 +32,7 @@
         background: transparent;
       }
       a {
-        color: mat-color($foreground, text);
+        color: mat.get-color-from-palette($foreground, text);
         // border-left: 3px solid transparent;
         &.is-active {
           color: $active-text-color;
@@ -59,8 +59,8 @@
 }
 
 @mixin nav-typography($config) {
-  $nav-font-size: mat-font-size($config, body-1);
-  $nav-font-weight: mat-font-weight($config, body-1);
+  $nav-font-size: mat.font-size($config, body-1);
+  $nav-font-weight: mat.font-weight($config, body-1);
 
   #nav-main {
     h1.logo {
@@ -79,7 +79,7 @@
     mat-nav-list {
       a {
         font: {
-          family: mat-font-family($config, body-1);
+          family: mat.font-family($config, body-1);
           size: $nav-font-size;
           weight: $nav-font-weight;
         }

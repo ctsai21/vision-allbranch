@@ -1,10 +1,11 @@
 /**
  * Dark theme
  */
+@use '~@angular/material' as mat;
 
-$dark-primary: mat-palette($mat-blue-grey);
-$dark-accent:  mat-palette($mat-teal, A200, A100, A400);
-$dark-theme: mat-dark-theme($dark-primary, $dark-accent);
+$dark-primary: mat.define-palette(mat.$blue-grey-palette);
+$dark-accent:  mat.define-palette(mat.$teal-palette, A200, A100, A400);
+$dark-theme: mat.define-dark-theme($dark-primary, $dark-accent);
 $dark-background-color: rgb(20, 24, 28);
 $dark-dialog-color: rgba(20, 24, 28, 0.95);
 $dark-card-color: rgb(30, 34, 38);
@@ -58,6 +59,6 @@ $dark-theme: map_merge($dark-theme, (background: $dark-bg, foreground: $dark-fg)
     background: rgba(20, 23, 26, 0.9) !important;
   }
   .mat-button-toggle-checked {
-    background: rgba(mat-color($dark-primary, A200), 0.5) !important;
+    background: rgba(mat.get-color-from-palette($dark-primary, A200), 0.5) !important;
   }
 }
