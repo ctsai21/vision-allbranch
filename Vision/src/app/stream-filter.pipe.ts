@@ -1,5 +1,4 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { stdin } from 'process';
 
 @Pipe({
   name: 'streamFilter'

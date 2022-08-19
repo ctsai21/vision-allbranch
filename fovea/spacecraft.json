@@ -43,7 +43,7 @@
     {
         "id": "170",
         "name": "jwst",
-        "display_name": "James Webb Space Telescope",
+        "display_name": "JWST",
         "image": "jwst.jpg",
         "operator": ["nasa"]
     },
