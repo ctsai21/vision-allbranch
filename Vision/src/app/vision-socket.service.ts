@@ -35,12 +35,12 @@ export class VisionSocketService {
     this.ws = webSocket(WS_URL);
     this.ws$ = this.ws.asObservable();
     this.ws$.subscribe(
-      msg => console.log('message received:', msg),
-      // Called whenever there is a message from the server    
-      err => console.log(err),
-      // Called if WebSocket API signals some kind of error    
-      () => console.log('complete')
-      // Called when connection is closed (for whatever reason)
+      // Called whenever there is a message from the server:
+      msg => console.log('WS message received:', msg),
+      // Called if WebSocket API signals some kind of error:
+      err => console.log('WS error:', err),
+      // Called when connection is closed (for whatever reason):
+      () => console.log('WS complete.')
     );
   }
 

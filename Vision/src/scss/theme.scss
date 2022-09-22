@@ -1,17 +1,17 @@
 /**
  * Angular Material Theming
  */
+@use '~@angular/material' as mat;
 
-@import '~@angular/material/theming';
 @import './themes/dark';
 @import './themes/light';
 
-@include mat-core();
+@include mat.core();
 
-$typeography-config: mat-typography-config();
+$typeography-config: mat.define-typography-config();
 
 // Light theme by default
-@include angular-material-theme($light-theme);
+@include mat.all-component-themes($light-theme);
 
 // Theme text colors
 @mixin type-theme($theme, $highlight: lighter) {
@@ -34,7 +34,7 @@ $typeography-config: mat-typography-config();
 
 // Dark theme generic override
 .dark-theme {
-  @include angular-material-theme($dark-theme);
+  @include mat.all-component-themes($dark-theme);
 }
 
 // Overrides
