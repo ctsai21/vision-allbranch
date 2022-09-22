@@ -48,6 +48,13 @@
         "operator": ["nasa"]
     },
     {
+        "id": "171",
+        "name": "glde",
+        "display_name": "GLIDE",
+        "image": "glde.jpg",
+        "operator": ["nasa"]
+    },
+    {
         "id": "172",
         "name": "exmc",
         "display_name": "Exomars SCC",
@@ -835,6 +842,24 @@
         "id": "229",
         "name": "lnd1",
         "display_name": "Lunar Node 1",
+        "operator": ["nasa"]
+    },
+    {
+        "id": "231",
+        "name": "swfo",
+        "display_name": "SWFO-L1",
+        "operator": ["noaa"]
+    },
+    {
+        "id": "232",
+        "name": "srl",
+        "display_name": "MSR Sample Retrieval Lander",
+        "operator": ["nasa"]
+    },
+    {
+        "id": "233",
+        "name": "mav",
+        "display_name": "MSR Mars Ascent Vehicle",
         "operator": ["nasa"]
     },
     {
