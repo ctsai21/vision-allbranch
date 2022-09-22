@@ -47,6 +47,18 @@ export class VisionStreamComponent implements OnInit {
             }
           }
         }
+      },
+      toolbar: {
+        export: {
+          csv: {
+            headerCategory: 'timestamp',
+            dateFormatter(timestamp) {
+              var ts = new Date(timestamp).toUTCString();
+              ts = ts.replace('GMT', 'UTC');
+              return ts.replace(',', ' ');
+            }
+          }
+        }
       }
     },
     grid: {
