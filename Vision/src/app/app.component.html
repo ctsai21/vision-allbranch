@@ -34,6 +34,10 @@
         <span class="version">Vision {{version.version}}</span>
       </section>
     </mat-toolbar>
+    <mat-toolbar class="announcement" color="secondary">
+      <mat-icon>sentiment_dissatisfied</mat-icon>
+      <span>Due to Splunk performance issues, realtime features are currently unavailable. Historical searches are still functional.</span>
+    </mat-toolbar>
     <router-outlet></router-outlet>
   </mat-sidenav-content>
 </mat-sidenav-container>
