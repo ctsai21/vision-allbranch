@@ -1,7 +1,8 @@
 import { Component, Renderer2 } from '@angular/core';
 import { VERSION } from '../environments/version';
 import { StorageService } from './local-storage.service';
-
+import { AppConfig } from './app.config';
+import { IAnnouncement } from './app-config.model';
 
 /**
  * Key to store theme selection setting under in local storage
@@ -18,7 +19,13 @@ export class AppComponent {
     console.log('version:', this.version);
     this.useDarkTheme = localStorage.getItem(LS_THEME_SELECTION) === 'true';
     this.toggleTheme();
+    // Display announcement banner if the "announcement" key in config is set.
+    // Announcement config must implement IAnnouncement
+    if (AppConfig.settings.announcement !== undefined) {
+      this.announcement = AppConfig.settings.announcement;
+    }
   }
+  announcement: null | IAnnouncement = null;
   title = 'Vision';
   version = VERSION;
   opened: boolean = true;
