@@ -15,9 +15,6 @@ from datetime import datetime, timedelta
 from threading import Timer
 from typing import Dict, List, Callable, Optional, Awaitable
 
-import splunklib.client as client
-from splunklib.binding import AuthenticationError
-
 import config
 import schema
 from spacecraft import Spacecraft
@@ -25,7 +22,7 @@ from station import Station
 from migrate_db import MigrateDB
 
 from threading import Event
-from splunk_thread import SplunkThread
+from aws_db_thread import AWSDBThread
 
 from tabulate import tabulate
 from email.mime.multipart import MIMEMultipart
@@ -90,25 +87,6 @@ class FoveaModel:
                 self.stations_dict[station_id].add_scid(spacecraft['id'])
             self.spacecrafts_dict[spacecraft.id] = spacecraft
 
-    def __get_splunk_credentials(self):
-        """
-        Get Splunk application credentials.
-
-        Future implementation may use something like keyring to securely store
-        the credentials. For now, the user has to enter the password.
-        """
-        cred = {}
-        try:
-            with open(config.SPLUNK_CREDENTIALS_FILE, 'r') as f:
-                cred['user'], cred['pass'] = f.read().splitlines()
-                print(f'Splunk user is "{cred["user"]}".')
-        except IOError:
-            self.logger.warning('Splunk credentials not found.')
-            cred['user'] = config.SPLUNK_USER
-            cred['pass'] = getpass(
-                f"Enter password for Splunk user '{config.SPLUNK_USER}':\t")
-        return cred
-
     def __get_db_credentials(self):
         """
         Get MariaDB credentials.
@@ -135,25 +113,6 @@ class FoveaModel:
         )
         return db_conn
 
-    def connect_service(self) -> bool:
-        """
-        Connect to Splunk host and update connected status.
-        """
-        cred = self.__get_splunk_credentials()
-        successful = True
-        try:
-            self.service = client.connect(
-                host=config.SPLUNK_HOST,
-                port=config.SPLUNK_PORT,
-                username=cred['user'],
-                password=cred['pass'],
-                app=config.SPLUNK_APP
-            )
-        except AuthenticationError:
-            self.logger.error(f'Splunk authentication error.')
-            successful = False
-        return successful
-
     def shutdown(self):
         """
         Set shutdown flag.
@@ -167,7 +126,7 @@ class FoveaModel:
 
     def start_worker(self):
         self.flag = Event()
-        self.worker = SplunkThread(self.flag, self.service)
+        self.worker = AWSDBThread(self.flag)
         self.worker.daemon = True
         self.worker.start()
         sleep(1)
@@ -176,11 +135,11 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         self.__update_timestamps(db_conn)
         migrate = MigrateDB()
-        window = timedelta(hours=config.DB_BACKFILL_WINDOW)
-        if window > datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S'):
-            window = datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S')
-        backfill_start = datetime.now() - window
-        migrate.populate_db(st_time=backfill_start)
+        # window = timedelta(hours=config.DB_BACKFILL_WINDOW)
+        # if window > datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S'):
+        #     window = datetime.utcnow() - datetime.strptime(self.tlm_timestamp, '%Y-%m-%dT%H:%M:%S')
+        # backfill_start = datetime.now() - window
+        migrate.populate_db(backfill_hours=config.DB_BACKFILL_WINDOW)
         self.__update_timestamps(db_conn)
         db_conn.close()
 
@@ -753,6 +712,10 @@ class FoveaModel:
     def __update_series_data(self, series_data, lat_rate_data, msg_time):
         # convert timestamp from seconds to milliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
+        print("RICKY: in __update_series_data: args: ")
+        print(series_data)
+        print(lat_rate_data)
+        print(msg_time)
         for idx, val in enumerate(lat_rate_data):
             telem_type = telem_types[idx]
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
