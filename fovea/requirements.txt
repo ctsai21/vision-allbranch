@@ -3,3 +3,4 @@ splunk-sdk
 mariadb
 fastapi-utils
 python-dotenv
+mysql-connector-python

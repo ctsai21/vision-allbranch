@@ -1,0 +1,220 @@
+import sys
+import logging
+import mariadb
+from time import sleep
+from threading import Thread
+import mysql.connector
+import xml.etree.ElementTree as etree
+from datetime import datetime, timedelta
+
+import config
+import schema
+import os
+
+# 45 min session ID inactivity window
+inactive_window = '0:45:0'
+
+class AWSDBThread(Thread):
+    """
+    Thread to fetch station, spacecraft, and stream data from AWS DB
+    """
+    def __init__(self, flag):
+        Thread.__init__(self)
+        self.flag = flag
+        self.aws_db_conn = None
+        self.db_conn = None
+        self.tlm_lastId = None
+        self.trk_lastId = None
+        self.logger = logging.getLogger('fovea.aws_db_thread')
+
+        ch = logging.StreamHandler()
+        if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
+            self.logger.setLevel(logging.DEBUG)
+            ch.setLevel(logging.DEBUG)
+
+        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+        ch.setFormatter(formatter)
+
+        self.logger.addHandler(ch)
+
+    def __get_db_conn(self):
+        """
+        Get MariaDB credentials.
+
+        Future implementation may use something like keyring to securely store
+        the credentials.
+        """
+        try:
+            with open(config.DB_CREDENTIALS_FILE, 'r') as f:
+                user, password = f.read().splitlines()
+                print(f'DB user is "{user}".')
+                db_conn = mariadb.connect(
+                    user=user,
+                    password=password,
+                    host=config.DB_HOST,
+                    port=config.DB_PORT,
+                )
+        except IOError:
+            print(f"DB credentials not found. Provide {config.DB_CREDENTIALS_FILE}.")
+            sys.exit(1)
+        return db_conn
+    
+    def __get_aws_db_conn(self):
+        """
+        Get AWS DB credentials and connect
+
+        Future implementation may use something like keyring to securely store
+        the credentials.
+        """
+        try:
+            with open(config.AWS_DB_CREDENTIALS_FILE, 'r') as f:
+                user, password = f.read().splitlines()
+                print(f'AWS DB user is "{user}".')
+                aws_db_conn = mysql.connector.connect(
+                    user=user,
+                    password=password,
+                    host=config.AWS_DB_HOST,
+                    database=config.AWS_DB_NAME,
+                )
+        except IOError:
+            print(f"DB credentials not found. Provide {config.AWS_DB_CREDENTIALS_FILE}.")
+            sys.exit(1)
+        return aws_db_conn
+
+    def __update_lastIds(self, stream_type=None):
+        cursor = self.db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        if stream_type == 'telemetry' or not stream_type:
+            cursor.execute("SELECT MAX(id) FROM tlm_stream_data_table")
+            self.tlm_last_id = cursor.fetchone()[0]
+        if stream_type == 'tracking' or not stream_type:
+            cursor.execute("SELECT MAX(id) FROM trk_stream_data_table")
+            self.trk_last_id = cursor.fetchone()[0]
+        self.logger.debug('Got Last IDs tlm:%d, trk:%d' %(self.tlm_last_id, self.trk_last_id))
+
+    def __clear_session_ids(self):
+        delete_cmd = "DELETE FROM session_id_table WHERE msgTime < SUBTIME(UTC_TIMESTAMP(), %s)"
+        cursor = self.db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute(delete_cmd, (inactive_window, ))
+        self.db_conn.commit()
+
+    def __acct_parse(self, id, raw_acct, stream_type):
+        result = {}
+        tree = etree.fromstring(raw_acct)
+        mainNode = None
+        for child in tree:
+            mainNode = child
+        result['id'] = str(id)
+        result['scId'] = mainNode.find("scId").text
+        result['msgSrc'] = mainNode.find("msgSrc").text
+        result['dssId'] = mainNode.find("dssId").text
+        if stream_type == 'telemetry':
+            result['equipId'] = mainNode.find("equipId").text
+            result['vsId'] = mainNode.find("vsId").text
+            result['vcId'] = mainNode.find("vcId").text
+            result['pcId'] = mainNode.find("pcId").text
+            result['dlBand'] = mainNode.find("dlBand").text
+            result['dataType'] = mainNode.find("dataType").text
+        else:
+            result['trkType'] = mainNode.find("trkType").text
+            result['trkSubType'] = mainNode.find("trkSubType").text
+            result['trkChanNum'] = mainNode.find("trkChanNum").text
+        result['dataRoute'] = mainNode.find("dataRoute").text
+        result['dataStartTime'] = mainNode.find("dataStartTime").text
+        result['msgTime'] = mainNode.find("msgTime").text
+        result['msgType'] = mainNode.tag
+        result['sessId'] = mainNode.find("sessId").text
+        result['seriesMinLatency'] = mainNode.find("seriesMinLatency").text
+        result['seriesAvgLatency'] = mainNode.find("seriesAvgLatency").text
+        result['seriesMaxLatency'] = mainNode.find("seriesMaxLatency").text
+        result['bitRate'] = str(int((int(mainNode.find("seriesBytes").text)*8)/60))
+        result['seriesSfduCount'] = mainNode.find("seriesSfduCount").text
+        return result
+
+    def __update_sc_list(self):
+        self.logger.debug('Updating SC List..')
+        station_query = schema.AWS_ST_QUERY
+        scft_query = schema.AWS_SC_QUERY
+        cursor = self.db_conn.cursor()
+        awscursor = self.aws_db_conn.cursor()
+        start_time = datetime.utcnow() - timedelta(minutes=config.REALTIME_WINDOW)
+
+        cursor.execute("USE %s" % schema.DB_NAME)
+        awscursor.execute(station_query, ([start_time]))
+        stations = awscursor.fetchall()
+        self.logger.debug("SC AWS ST query: %s" %(awscursor._executed))
+        self.logger.debug("SC AWS ST query returned %d rows" %(awscursor.rowcount))
+        for (station) in stations:
+            station = station[0]
+            cursor.execute("TRUNCATE TABLE st_sc_list_table")
+            awscursor.execute(scft_query, (station, start_time))
+            scft = awscursor.fetchall()
+            self.logger.debug("SC AWS SC query: %s" %(awscursor._executed))
+            self.logger.debug("SC AWS SC query returned %d rows" %(awscursor.rowcount))
+            if len(scft) == 0:
+                next
+            scId = str(scft[0][0])
+            if len(scft) > 1:
+                for sc in scft[1:]:
+                    scId += ','
+                    scId += str(sc[0])
+            cursor.execute(schema.DB_ST_SC_INSERT, (station, scId, scId))
+            self.db_conn.commit()
+        awscursor.close()
+
+    def __update_stream_data(self, stream_type):
+        self.logger.debug('Updating Stream Data for %s..' %(stream_type))
+        rows = 0
+        if stream_type == 'telemetry':
+            search_query = schema.AWS_TLM_STREAM_QUERY
+            insert_cmd = schema.DB_TLM_STREAM_INSERT
+            last_id = self.tlm_last_id
+        else:
+            search_query = schema.AWS_TRK_STREAM_QUERY
+            insert_cmd = schema.DB_TRK_STREAM_INSERT
+            last_id = self.trk_last_id
+        cursor = self.db_conn.cursor(buffered=True)
+        awscursor = self.aws_db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        awscursor.execute(search_query, ([last_id]))
+        self.logger.debug("Stream AWS query: %s" %(awscursor._executed))
+        for (id, raw_acct) in awscursor:
+            rows += 1
+            result = self.__acct_parse(id, raw_acct, stream_type)
+            result['notif'] = '0'
+            if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
+                if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
+                    cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
+                else:
+                    cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessionId'], result['msgSrc']))
+                    if cursor.rowcount > 0:
+                        result['dataRoute'] = 'complete'
+            values = tuple(result.values())
+            cursor.execute(insert_cmd, values)
+        self.logger.debug("Stream AWS query returned %d rows" %(rows))
+        if rows == 0:
+            if stream_type == 'telemetry':
+                awscursor.execute("SELECT MAX(id) FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0")
+            else:
+                awscursor.execute("SELECT MAX(id) FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0")
+            self.logger.debug("MAX id in AWS DB = %s" %(awscursor.fetchone()[0]))
+        self.db_conn.commit()
+        self.__update_lastIds(stream_type=stream_type)
+        awscursor.close()
+
+    def run(self):
+        self.logger.debug('in AWS DB Thread run function..')
+        while not self.flag.wait(config.AWS_DB_INTERVAL):
+            self.logger.debug('in while loop')
+            self.db_conn = self.__get_db_conn()
+            self.aws_db_conn = self.__get_aws_db_conn()
+            self.__update_sc_list()
+            self.__update_lastIds()
+            self.__update_stream_data('telemetry')
+            self.__update_stream_data('tracking')
+            self.__clear_session_ids()
+            self.aws_db_conn.close()
+            self.db_conn.close()
+            self.logger.debug('finished while loop')
+        self.logger.debug('Shutting down AWS DB thread...')

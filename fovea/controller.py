@@ -14,7 +14,6 @@ class FoveaController:
         self.subscriptions = {}
         self.logger = logging.getLogger('fovea.controller')
         self.model = FoveaModel()
-        self.connected = self.model.connect_service()
         self.model.backfill_db()
         self.model.start_worker()
         atexit.register(self.shutdown)

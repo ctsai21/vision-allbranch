@@ -47,9 +47,9 @@ if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
     logger.setLevel(logging.DEBUG)
 
 fovea = FoveaController()
-if not fovea.connected:
-    logger.info("Couldn't reach data source. Fovea startup aborted.")
-    sys.exit(0)
+# if not fovea.connected:
+#     logger.info("Couldn't reach data source. Fovea startup aborted.")
+#     sys.exit(0)
 
 def signal_handler(signum: int, frame):
     logger.info('Shutting down Fovea...')

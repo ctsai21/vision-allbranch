@@ -1,0 +1,14 @@
+[Unit]
+Description=Accountability collector vision backend service 
+After=network.target
+
+[Service]
+Type=simple
+User=vision
+Group=vision
+ExecStart=/usr/share/vision/acctCollector/run.sh %i
+TimeoutStartSec=0
+Restart=always
+
+[Install]
+WantedBy=default.target
