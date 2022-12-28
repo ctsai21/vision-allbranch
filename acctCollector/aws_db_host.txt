@@ -1,0 +1,1 @@
+jdbc:mysql:aws://dcd-vision-acct-db.cluster-cud5gemoxpx3.us-gov-west-1.rds.amazonaws.com
