@@ -8,7 +8,7 @@ User=vision
 Group=vision
 ExecStart=/usr/share/vision/acctCollector/run.sh %i
 TimeoutStartSec=0
-Restart=always
+Restart=on-failure
 
 [Install]
 WantedBy=default.target
