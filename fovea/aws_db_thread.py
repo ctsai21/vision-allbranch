@@ -185,9 +185,9 @@ class AWSDBThread(Thread):
             result['notif'] = '0'
             if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
                 if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
-                    cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessionId'], result['msgSrc'], result['msgTime'], result['msgTime']))
+                    cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessId'], result['msgSrc'], result['msgTime'], result['msgTime']))
                 else:
-                    cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessionId'], result['msgSrc']))
+                    cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessId'], result['msgSrc']))
                     if cursor.rowcount > 0:
                         result['dataRoute'] = 'complete'
             values = tuple(result.values())
