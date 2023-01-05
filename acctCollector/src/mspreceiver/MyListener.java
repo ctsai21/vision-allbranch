@@ -55,6 +55,7 @@ public class MyListener implements MessageListener {
             reader.close();
         } catch (FileNotFoundException e){
             System.out.println("Error reading Db Credentials");
+            System.exit(1);
             throw new RuntimeException(e);
         }
     }
@@ -68,6 +69,7 @@ public class MyListener implements MessageListener {
                 System.out.println("SQLException: " + e.getMessage());
                 System.out.println("SQLState: " + e.getSQLState());
                 System.out.println("VendorError: " + e.getErrorCode());
+                System.exit(1);
                 throw new RuntimeException(e);
         }    
     }
@@ -84,6 +86,7 @@ public class MyListener implements MessageListener {
                     System.out.println("SQLException: " + e.getMessage());
                     System.out.println("SQLState: " + e.getSQLState());
                     System.out.println("VendorError: " + e.getErrorCode());
+                    System.exit(1);
                     throw new RuntimeException(e);
             }
         }    
@@ -99,6 +102,7 @@ public class MyListener implements MessageListener {
             processMessage(modMsg);
         }catch(JMSException e){
             System.out.println(e);
+            System.exit(1);
             throw new RuntimeException(e);
         }  
     }
@@ -118,6 +122,7 @@ public class MyListener implements MessageListener {
             sqlTime = new Timestamp(date.getTime());
         } catch (ParseException e) {
             System.out.println(e);
+            System.exit(1);
             throw new RuntimeException(e);
         }
         if (msgType.endsWith("Series")){
@@ -134,6 +139,7 @@ public class MyListener implements MessageListener {
             Document document = builder.parse(new InputSource(new StringReader(input)));
             return document;
         } catch (IOException | ParserConfigurationException | SAXException e) {
+            System.exit(1);
             throw new RuntimeException(e);
         }
     }    
@@ -154,9 +160,8 @@ public class MyListener implements MessageListener {
                 System.out.println("SQLException: " + e.getMessage());
                 System.out.println("SQLState: " + e.getSQLState());
                 System.out.println("VendorError: " + e.getErrorCode());
-                System.out.println("Attempting to reconnect to AWS DB");
-                dbDisconnect();
-                dbConnect();
+                System.exit(1);
+                throw new RuntimeException(e);
         }
     }    
 } 

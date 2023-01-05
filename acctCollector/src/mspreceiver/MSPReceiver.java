@@ -11,6 +11,10 @@ import java.util.Properties;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.Console;
+import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.naming.NamingException;
 
 /**
  *
@@ -60,8 +64,7 @@ public class MSPReceiver {
 //            String passwd = new String(password);
             
 //            TopicConnection con=f.createTopicConnection("DCD",passwd); 
-            TopicConnection con=f.createTopicConnection("DCD",prop.getProperty("java.naming.security.credentials"));  
-            con.start();  
+            TopicConnection con=f.createTopicConnection("DCD",prop.getProperty("java.naming.security.credentials"));   
             //2) create topic session  
             TopicSession ses=con.createTopicSession(false, Session.AUTO_ACKNOWLEDGE);  
             //3) get the Topic object  
@@ -74,6 +77,7 @@ public class MSPReceiver {
               
             //6) register the listener object with subscriber  
             receiver.setMessageListener(listener);  
+            con.start(); 
                           
             System.out.println("Subscriber is ready, waiting for messages...");
             System.out.print("Subscribed to MSP venue: ");
@@ -84,13 +88,30 @@ public class MSPReceiver {
             Runtime.getRuntime().addShutdownHook(new Thread() {
             @Override
                 public void run() {
-                    listener.exit();
+                    try
+                    {
+                        System.out.println("Starting Shutdown");
+                        listener.exit();
+                        System.out.println("Shutdown 1");
+                        receiver.close();
+                        System.out.println("Shutdown 2");
+                        ses.close();
+                        System.out.println("Shutdown 3");
+                        con.close();
+                        System.out.println("Shutdown 4");
+                        ctx.close();
+                        System.out.println("Shutdown Complete");
+                    }
+                    catch(JMSException | NamingException e)
+                    {
+                        System.out.println(e);
+                    }
                 }   
             });
             while(true){                  
                 Thread.sleep(1000);  
             }  
-        }catch(Exception e){
+        }catch(IOException | InterruptedException | JMSException | NamingException e){
             System.out.println(e);
             System.exit(1);
         }  
