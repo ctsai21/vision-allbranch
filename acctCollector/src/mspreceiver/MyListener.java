@@ -100,11 +100,14 @@ public class MyListener implements MessageListener {
             modMsg = msg.getText().replaceAll("<DISAHeader>.*</DISAHeader>","");
             //System.out.println("following message is received:"+modMsg);
             processMessage(modMsg);
-        }catch(JMSException e){
+        } catch(JMSException e){
             System.out.println(e);
             System.exit(1);
             throw new RuntimeException(e);
-        }  
+        } catch (Exception e){
+                System.out.println(e);
+                System.exit(1);
+        }
     }
     
     private void processMessage(String rawXml){
@@ -154,6 +157,7 @@ public class MyListener implements MessageListener {
             sqlInsert.setString(5, rawXml);
             sqlInsert.setInt(6, seriesSfduCount);
             sqlInsert.executeUpdate();
+            sqlInsert.close();
         }
         catch (SQLException e){
                 System.out.println("SQL Error on inserting row!");
