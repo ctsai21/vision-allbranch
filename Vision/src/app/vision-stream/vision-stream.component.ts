@@ -53,9 +53,10 @@ export class VisionStreamComponent implements OnInit {
           csv: {
             headerCategory: 'timestamp',
             dateFormatter(timestamp) {
-              var ts = new Date(timestamp).toUTCString();
-              ts = ts.replace('GMT', 'UTC');
-              return ts.replace(',', ' ');
+              // 2022-10-27 22:57:41.296
+              // Directly sortable and Excel will detect it as a timestamp
+              var ts = new Date(timestamp).toISOString().slice(0,-1).replace('T', ' ');
+              return ts;
             }
           }
         }
