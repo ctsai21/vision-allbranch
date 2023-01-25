@@ -19,3 +19,5 @@ CHANNELS_JSON_PATH = 'channels.json'
 
 EMAIL_NOTIF = 0
 EMAIL_NOTIF_FILE = 'emailnotif.txt'
+
+LOGGING_JSON_PATH = 'logging.json'
