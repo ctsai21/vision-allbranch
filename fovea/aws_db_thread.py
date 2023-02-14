@@ -25,17 +25,8 @@ class AWSDBThread(Thread):
         self.db_conn = None
         self.tlm_lastId = None
         self.trk_lastId = None
+        # logger - child of fovea
         self.logger = logging.getLogger('fovea.aws_db_thread')
-
-        ch = logging.StreamHandler()
-        if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
-            self.logger.setLevel(logging.DEBUG)
-            ch.setLevel(logging.DEBUG)
-
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-        ch.setFormatter(formatter)
-
-        self.logger.addHandler(ch)
 
     def __get_db_conn(self):
         """
