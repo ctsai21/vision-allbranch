@@ -16,5 +16,5 @@ STATIONS_JSON_PATH = 'stations.json'
 SPACECRAFT_JSON_PATH = 'spacecraft.json'
 CHANNELS_JSON_PATH = 'channels.json'
 
-EMAIL_NOTIF = 0
+EMAIL_NOTIF = 1
 EMAIL_NOTIF_FILE = 'emailnotif.txt'
