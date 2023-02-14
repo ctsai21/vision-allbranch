@@ -328,6 +328,10 @@ class FoveaModel:
 
     def __parse_stream_info(self, data_row, stream_type):
         if stream_type == 'telemetry':
+            if data_row[8] == None:
+                temp = list(data_row)
+                temp[8] = "*"
+                data_row = tuple(temp)
             stream_id = '.'.join((
                 'tlm', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
                 data_row[6], data_row[7], data_row[8], data_row[9], data_row[10],
@@ -712,10 +716,7 @@ class FoveaModel:
     def __update_series_data(self, series_data, lat_rate_data, msg_time):
         # convert timestamp from seconds to milliseconds
         timestamp = timegm(datetime.strptime(msg_time, '%Y-%m-%dT%H:%M:%S').timetuple()) * 1000
-        print("RICKY: in __update_series_data: args: ")
-        print(series_data)
-        print(lat_rate_data)
-        print(msg_time)
+
         for idx, val in enumerate(lat_rate_data):
             telem_type = telem_types[idx]
             datum = {'msg_time': timestamp, 'telem_type': telem_type, 'data': float(val)}
