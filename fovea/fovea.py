@@ -45,7 +45,7 @@ app_dir = os.path.dirname(app_path)
 os.chdir(app_dir)
 
 # logging configuration
-if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
+if (config.ENABLE_LOGGING == 1) or ('FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev'):
     with open(config.LOGGING_JSON_PATH) as json_file:
         log = json.load(json_file)
     logging.config.dictConfig(log)
