@@ -40,6 +40,40 @@ def_latency = {
     'offline': {'latency': 0, 'timestamp': 0},
 }
 
+# dict for tlm_stream_data_table
+# field:row
+tlm_table = {
+    'sc_id':1,
+    'msg_src':2,
+    'dss_id':3,
+    'equip_id':4,
+    'vs_id':5,
+    'vc_id':6,
+    'pc_id':7,
+    'dl_band':8,
+    'data_type':9,
+    'data_route':10,
+    'start_time':11,
+    'msg_type':13,
+    'session_id':14
+}
+
+# dict for trk_stream_data_table
+# field:row
+trk_table = {
+    'sc_id':1,
+    'msg_src':2,
+    'dss_id':3,
+    'trk_type':4,
+    'trk_subtype':5,
+    'trk_chan_num':6,
+    'data_route':7,
+    'start_time':8,
+    'msg_time':9,
+    'msg_type':10,
+    'session_id':11,
+}
+
 # 45 min stream inactivity window
 inactive_window = '0:45:0'
 
@@ -333,56 +367,62 @@ class FoveaModel:
                 temp[8] = "*"
                 data_row = tuple(temp)
             stream_id = '.'.join((
-                'tlm', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
-                data_row[6], data_row[7], data_row[8], data_row[9], data_row[10],
-                data_row[11].rsplit('.', 1)[0], data_row[13], data_row[14]
+                'tlm', data_row[tlm_table['sc_id']], data_row[tlm_table['msg_src']], data_row[['dss_id']],
+                data_row[tlm_table['equip_id']], data_row[tlm_table['vs_id']],
+                data_row[tlm_table['vc_id']], data_row[tlm_table['pc_id']], data_row[tlm_table['dl_band']],
+                data_row[tlm_table['data_type']], data_row[tlm_table['data_route']],
+                data_row[tlm_table['start_time']].rsplit('.', 1)[0], data_row[tlm_table['msg_type']],
+                data_row[tlm_table['session_id']]
             )).lower()
             info = {
                 'stream_id': stream_id,
                 'stream_type': stream_type,
-                'msg_type': data_row[13],
-                'cap_or_dlv': 'capture' if 'cap' in data_row[13].lower() else 'delivery',
-                'data_route': data_row[10],
-                'sc_id': data_row[1],
-                'msg_src': data_row[2],
-                'dss_id': data_row[3],
-                'session_id': data_row[14],
-                'start_time': data_row[11],
-                'equip_id': data_row[4],
-                'vs_id': data_row[5],
-                'vc_id': data_row[6],
-                'pc_id': data_row[7],
-                'dl_band': data_row[8],
-                'data_type': data_row[9],
+                'msg_type': data_row[tlm_table['msg_type']],
+                'cap_or_dlv': 'capture' if 'cap' in data_row[tlm_table['msg_type']].lower() else 'delivery',
+                'data_route': data_row[tlm_table['data_route']],
+                'sc_id': data_row[tlm_table['sc_id']],
+                'msg_src': data_row[tlm_table['msg_src']],
+                'dss_id': data_row[tlm_table['dss_id']],
+                'session_id': data_row[tlm_table['session_id']],
+                'start_time': data_row[tlm_table['start_time']],
+                'equip_id': data_row[tlm_table['equip_id']],
+                'vs_id': data_row[tlm_table['vs_id']],
+                'vc_id': data_row[tlm_table['vc_id']],
+                'pc_id': data_row[tlm_table['pc_id']],
+                'dl_band': data_row[tlm_table['dl_band']],
+                'data_type': data_row[tlm_table['data_type']],
                 'trk_type': None,
                 'trk_subtype': None,
                 'trk_chan_num': None,
             }
         else:
             stream_id = '.'.join((
-                'trk', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
-                data_row[6], data_row[7], data_row[8].rsplit('.', 1)[0], data_row[10], data_row[11]
+                'trk', data_row[trk_table['sc_id']], data_row[trk_table['msg_src']],
+                data_row[trk_table['dss_id']], data_row[trk_table['trk_type']], data_row[trk_table['trk_subtype']],
+                data_row[trk_table['trk_chan_num']], data_row[trk_table['data_route']],
+                data_row[trk_table['start_time']].rsplit('.', 1)[0], data_row[trk_table['msg_type']],
+                data_row[trk_table['session_id']]
             )).lower()
             info = {
                 'stream_id': stream_id,
                 'stream_type': stream_type,
-                'msg_type': data_row[10],
-                'cap_or_dlv': 'capture' if 'cap' in data_row[10].lower() else 'delivery',
-                'data_route': data_row[7],
-                'sc_id': data_row[1],
-                'msg_src': data_row[2],
-                'dss_id': data_row[3],
-                'session_id': data_row[11],
-                'start_time': data_row[8],
+                'msg_type': data_row[trk_table['msg_type']],
+                'cap_or_dlv': 'capture' if 'cap' in data_row[trk_table['msg_type']].lower() else 'delivery',
+                'data_route': data_row[trk_table['data_route']],
+                'sc_id': data_row[trk_table['sc_id']],
+                'msg_src': data_row[trk_table['msg_src']],
+                'dss_id': data_row[trk_table['dss_id']],
+                'session_id': data_row[trk_table['session_id']],
+                'start_time': data_row[trk_table['start_time']],
                 'equip_id': None,
                 'vs_id': None,
                 'vc_id': None,
                 'pc_id': None,
                 'dl_band': None,
                 'data_type': None,
-                'trk_type': data_row[4],
-                'trk_subtype': data_row[5],
-                'trk_chan_num': data_row[6],
+                'trk_type': data_row[trk_table['trk_type']],
+                'trk_subtype': data_row[trk_table['trk_subtype']],
+                'trk_chan_num': data_row[trk_table['trk_chan_num']],
             }
         return info
 
