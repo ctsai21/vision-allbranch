@@ -362,9 +362,9 @@ class FoveaModel:
 
     def __parse_stream_info(self, data_row, stream_type):
         if stream_type == 'telemetry':
-            if data_row[8] == None:
+            if data_row[tlm_table['dl_band']] == None:
                 temp = list(data_row)
-                temp[8] = "*"
+                temp[tlm_table['dl_band']] = "*"
                 data_row = tuple(temp)
             stream_id = '.'.join((
                 'tlm', data_row[tlm_table['sc_id']], data_row[tlm_table['msg_src']], data_row[['dss_id']],
