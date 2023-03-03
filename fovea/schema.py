@@ -2,8 +2,6 @@ DB_NAME = 'fovea'
 DB_TLM_STREAM_COLS = 20
 DB_TRK_STREAM_COLS = 17
 DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
-DB_SESSION_ID_TABLE = "CREATE TABLE IF NOT EXISTS session_id_table(sessionId VARCHAR(20), msgSrc VARCHAR(20), msgTime VARCHAR(30), \
-    PRIMARY KEY (sessionId, msgSrc))"
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
     id INT NOT NULL PRIMARY KEY, \
     scId VARCHAR(5), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \
@@ -17,7 +15,6 @@ DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
     minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), notif VARCHAR(10)\
 )"
 DB_ST_SC_INSERT = "INSERT INTO st_sc_list_table VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"
-DB_SESSION_ID_INSERT = "INSERT INTO session_id_table VALUES(%s,%s,%s) ON DUPLICATE KEY UPDATE msgTime=%s"
 DB_TLM_STREAM_INSERT = "INSERT INTO tlm_stream_data_table (\
     id, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, \
     minLatency, avgLatency, maxLatency, bitRate, recordCount, notif\

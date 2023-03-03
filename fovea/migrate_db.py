@@ -118,7 +118,6 @@ class MigrateDB:
         cursor.execute("CREATE DATABASE IF NOT EXISTS %s" % self.db_name)
         cursor.execute("USE %s" % self.db_name)
         cursor.execute(schema.DB_ST_SC_TABLE)
-        cursor.execute(schema.DB_SESSION_ID_TABLE)
         cursor.execute(schema.DB_TLM_STREAM_TABLE)
         cursor.execute(schema.DB_TRK_STREAM_TABLE)
 
@@ -224,13 +223,6 @@ class MigrateDB:
             rows += 1
             result = self.__acct_parse(id, raw_acct, stream_type)
             result['notif'] = '1'
-            if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
-                if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
-                    cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessId'], result['msgSrc'], result['msgTime'], result['msgTime']))
-                else:
-                    cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessId'], result['msgSrc']))
-                    if cursor.rowcount > 0:
-                        result['dataRoute'] = 'complete'
             values = tuple(result.values())
             cursor.execute(insert_cmd, values)
             if stream_type == 'telemetry':

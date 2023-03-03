@@ -186,13 +186,6 @@ class AWSDBThread(Thread):
             rows += 1
             result = self.__acct_parse(id, raw_acct, stream_type)
             result['notif'] = '0'
-            if stream_type == 'telemetry' and ('dsoc' in result['msgSrc'].lower() or 'ecc' in result['msgSrc'].lower()):
-                if 'cap' in result['msgType'].lower() and result['dataType'] == 'dsntlm' and result['dataRoute'] == 'complete':
-                    cursor.execute(schema.DB_SESSION_ID_INSERT, (result['sessId'], result['msgSrc'], result['msgTime'], result['msgTime']))
-                else:
-                    cursor.execute("SELECT * FROM session_id_table WHERE sessionId = %s AND msgSrc = %s", (result['sessId'], result['msgSrc']))
-                    if cursor.rowcount > 0:
-                        result['dataRoute'] = 'complete'
             values = tuple(result.values())
             cursor.execute(insert_cmd, values)
         self.logger.debug("Stream AWS query returned %d rows" %(rows))
