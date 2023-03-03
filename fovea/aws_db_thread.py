@@ -83,13 +83,6 @@ class AWSDBThread(Thread):
             self.trk_last_id = cursor.fetchone()[0]
         self.logger.debug('Got Last IDs tlm:%d, trk:%d' %(self.tlm_last_id, self.trk_last_id))
 
-    def __clear_session_ids(self):
-        delete_cmd = "DELETE FROM session_id_table WHERE msgTime < SUBTIME(UTC_TIMESTAMP(), %s)"
-        cursor = self.db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute(delete_cmd, (inactive_window, ))
-        self.db_conn.commit()
-
     def __acct_parse(self, id, raw_acct, stream_type):
         result = {}
         tree = etree.fromstring(raw_acct)
@@ -209,7 +202,6 @@ class AWSDBThread(Thread):
             self.__update_lastIds()
             self.__update_stream_data('telemetry')
             self.__update_stream_data('tracking')
-            self.__clear_session_ids()
             self.aws_db_conn.close()
             self.db_conn.close()
             self.logger.debug('finished while loop')

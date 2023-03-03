@@ -6,3 +6,6 @@ Vision/src/environments/version.ts
 Vision/angular.json
 Vision/package.json
 Vision/yarn.lock
+acctCollector/build
+acctCollector/nbproject/private
+
