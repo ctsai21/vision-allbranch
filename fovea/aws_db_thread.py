@@ -96,6 +96,18 @@ class AWSDBThread(Thread):
         mainNode = None
         for child in tree:
             mainNode = child
+
+        # Get the start and end time delta
+        fmt = "%Y-%m-%dT%H:%M:%S"
+        end = datetime.strptime(mainNode.find("seriesEndTime").text, fmt)
+        start = datetime.strptime(mainNode.find("seriesStartTime").text, fmt)
+        delta = end-start
+
+        diff_sec = delta.total_seconds();
+
+        if diff_sec == 0:
+            diff_sec = 60
+
         result['id'] = str(id)
         result['scId'] = mainNode.find("scId").text
         result['msgSrc'] = mainNode.find("msgSrc").text
@@ -119,7 +131,7 @@ class AWSDBThread(Thread):
         result['seriesMinLatency'] = mainNode.find("seriesMinLatency").text
         result['seriesAvgLatency'] = mainNode.find("seriesAvgLatency").text
         result['seriesMaxLatency'] = mainNode.find("seriesMaxLatency").text
-        result['bitRate'] = str(int((int(mainNode.find("seriesBytes").text)*8)/60))
+        result['bitRate'] = str(int((int(mainNode.find("seriesBytes").text)*8)/diff_sec))
         result['seriesSfduCount'] = mainNode.find("seriesSfduCount").text
         return result
 
