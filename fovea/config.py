@@ -21,3 +21,4 @@ EMAIL_NOTIF = 0
 EMAIL_NOTIF_FILE = 'emailnotif.txt'
 
 LOGGING_JSON_PATH = 'logging.json'
+ENABLE_LOGGING = 0 # Set to 1 to enable fovea logging
