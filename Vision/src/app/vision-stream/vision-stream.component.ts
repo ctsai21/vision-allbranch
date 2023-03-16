@@ -47,6 +47,19 @@ export class VisionStreamComponent implements OnInit {
             }
           }
         }
+      },
+      toolbar: {
+        export: {
+          csv: {
+            headerCategory: 'timestamp',
+            dateFormatter(timestamp) {
+              // 2022-10-27 22:57:41.296
+              // Directly sortable and Excel will detect it as a timestamp
+              var ts = new Date(timestamp).toISOString().slice(0,-1).replace('T', ' ');
+              return ts;
+            }
+          }
+        }
       }
     },
     grid: {
