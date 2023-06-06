@@ -8,4 +8,6 @@ Vision/package.json
 Vision/yarn.lock
 acctCollector/build
 acctCollector/nbproject/private
-
+acctCollector/msp_*_credentials.txt
+acctCollector/aws_db_credentials.txt
+fovea/aws_db_credentials.txt

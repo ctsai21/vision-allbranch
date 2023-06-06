@@ -39,6 +39,11 @@ create a file in the `acctCollector` directory called `aws_db_credentials.txt` a
 the username as the first line and password as the second line (make sure to
 restrict read/write access to this file).
 
+#### MSP (Message Bus) Credentials
+As with the AWS DB credentials, the MSP credentials need to be configured during deployment and updated as necessary.
+Create a file for each environment in the `acctCollector` directory, named `msp_<env>_credentials.txt`, where `<env>` is ops, test, or dev.
+Enter the username as the first line and password as the second line (make sure to restrict read/write access to this file).
+
 
 Starting the server
 -------------------
