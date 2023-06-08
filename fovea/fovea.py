@@ -43,13 +43,17 @@ logger = logging.getLogger('fovea')
 app_path = os.path.abspath(__file__)
 app_dir = os.path.dirname(app_path)
 os.chdir(app_dir)
-if 'FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev':
-    logger.setLevel(logging.DEBUG)
+
+# logging configuration
+if (config.ENABLE_LOGGING == 1) or ('FOVEA_ENV' in os.environ and os.environ['FOVEA_ENV'].lower() == 'dev'):
+    with open(config.LOGGING_JSON_PATH) as json_file:
+        log = json.load(json_file)
+    logging.config.dictConfig(log)
 
 fovea = FoveaController()
-if not fovea.connected:
-    logger.info("Couldn't reach data source. Fovea startup aborted.")
-    sys.exit(0)
+# if not fovea.connected:
+#     logger.info("Couldn't reach data source. Fovea startup aborted.")
+#     sys.exit(0)
 
 def signal_handler(signum: int, frame):
     logger.info('Shutting down Fovea...')
