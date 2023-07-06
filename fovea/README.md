@@ -73,9 +73,9 @@ The following instructions are for deployment on CentOS7 / RHEL7:
    $ sudo systemctl daemon-reload
    $ sudo systemctl enable fovea.service
 
-#### Splunk credentials
-To have fovea start without needing to manually enter the Splunk password,
-create a file in the `fovea` directory called `splunk_credentials.txt` and enter
+#### AWS DB credentials
+To have fovea start without needing to manually enter the AWS DB password,
+create a file in the `fovea` directory called `aws_db_credentials.txt` and enter
 the username as the first line and password as the second line (make sure to
 restrict read/write access to this file).
 
@@ -87,7 +87,7 @@ read/write access to this file).
 
 Migrating the DB
 -------------------
-In order to build the MariaDB tables and populate historical data from Splunk,
+In order to build the MariaDB tables and populate historical data from the AWS DB,
 the following should be run at least once before starting the fovea server:
 
 ```
