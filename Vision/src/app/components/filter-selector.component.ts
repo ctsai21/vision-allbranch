@@ -31,12 +31,12 @@ export class FilterSelectorComponent {
       display_type: 'Data Route',
       color: 'primary',
       filters: [
-        { type: 'data_route', display_name: 'HSF', tooltip: 'Human Spaceflight', value: 'hsf', selected: false },
-        { type: 'data_route', display_name: 'HRLL', tooltip: 'High Rate, Low Latency', value: 'hrll', selected: false },
-        { type: 'data_route', display_name: 'Expedited', tooltip: '', value: 'expedited', selected: false },
-        { type: 'data_route', display_name: 'CFDP', tooltip: 'CCSDS File Delivery Protocol', value: 'cfdp', selected: false },
-        { type: 'data_route', display_name: 'Complete', tooltip: '', value: 'complete', selected: false },
-        { type: 'data_route', display_name: 'Offline', tooltip: '', value: 'offline', selected: false },
+        { type: 'data_route', display_name: 'HSF', tooltip: 'Human Spaceflight; Grade 1 - Online Timely', value: 'hsf', selected: false },
+        { type: 'data_route', display_name: 'HRLL', tooltip: 'High Rate, Low Latency; Grade 1 - Online Timely', value: 'hrll', selected: false },
+        { type: 'data_route', display_name: 'Expedited', tooltip: 'Expedited; Grade 1 - Online Timely', value: 'expedited', selected: false },
+        { type: 'data_route', display_name: 'CFDP', tooltip: 'CCSDS File Delivery Protocol; Grade 2 - Online Complete', value: 'cfdp', selected: false },
+        { type: 'data_route', display_name: 'Complete', tooltip: 'Complete; Grade 2 - Online Complete', value: 'complete', selected: false },
+        { type: 'data_route', display_name: 'Offline', tooltip: 'Offline; Grade 3 - Offline Complete', value: 'offline', selected: false },
       ]
     },
   ]
