@@ -548,10 +548,10 @@ class FoveaModel:
 
                     for trkStream in trkStreamList:
                         if((trkStream[0] == "*" or trkStream[0] == scid)
-                            and (trkStream[1] == "*" or trkStream[1] == "MMTRK")
-                            and (trkStream[2] == "*" or trkStream[2] == route.upper())
+                            and (trkStream[1] == "*" or trkStream[1].upper() == "MMTRK")
+                            and (trkStream[2] == "*" or trkStream[2].upper() == route.upper())
                             and (trkStream[3] == "*")
-                            and (trkStream[4] == "*" or trkStream[4] == msgSrc)):
+                            and (trkStream[4] == "*" or trkStream[4].upper() == msgSrc.upper())):
                             if(email not in streamsByEmail):
                                 streamsByEmail[email] = [stream]
                             else:
@@ -617,10 +617,10 @@ class FoveaModel:
 
                     for tlmStream in tlmStreamList:
                         if((tlmStream[0] == "*" or tlmStream[0] == scid)
-                            and (tlmStream[1] == "*" or tlmStream[1] == "DSNTLM")
-                            and (tlmStream[2] == "*" or tlmStream[2] == route.upper())
+                            and (tlmStream[1] == "*" or tlmStream[1].upper() == "DSNTLM")
+                            and (tlmStream[2] == "*" or tlmStream[2].upper() == route.upper())
                             and (tlmStream[3] == "*" or tlmStream[3] == vsId)
-                            and (tlmStream[4] == "*" or tlmStream[4] == msgSrc)):
+                            and (tlmStream[4] == "*" or tlmStream[4].upper() == msgSrc.upper())):
                             if(email not in streamsByEmail):
                                 streamsByEmail[email] = [stream]
                             else:
