@@ -44,3 +44,14 @@
     font-size: 2rem;
   }
 }
+
+.announcement {
+  font-size: 1rem;
+  mat-icon {
+    color: rgba($color: #ff6600, $alpha: 1.0);
+  };
+  span {
+    margin-left: 1rem;
+    font-weight: normal;
+  };
+}

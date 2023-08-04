@@ -1,4 +1,8 @@
 {
+    "announcement": {
+        "icon": "sentiment_dissatisfied",
+        "text": "Due to Splunk performance issues, realtime features are currently unavailable. Historical searches are still functional."
+    },
     "data": {
         "latencyThresholds": {            
             "hsf": {
