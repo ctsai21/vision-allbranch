@@ -166,6 +166,7 @@ export class HistoryComponent implements OnInit {
     this.trackChannel = '';
     this.trackType = '';
     this.trackSubtype = '';
+    this.streamList = [];
   }
 
   ngOnInit(): void {
