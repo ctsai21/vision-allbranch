@@ -67,11 +67,11 @@ SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
 
 
 
-AWS_ST_QUERY = "SELECT DISTINCT(msg_source) FROM dcdAcct.raw_acct WHERE seriesSfduCount > 0 AND msg_time > %s"
-AWS_SC_QUERY = "SELECT DISTINCT(scId) FROM dcdAcct.raw_acct WHERE seriesSfduCount > 0 AND msg_source=%s AND msg_time > %s"
+AWS_ST_QUERY = "SELECT DISTINCT(msg_source) FROM dcdAcct.raw_acct WHERE seriesSfduCount > 0 AND msg_time > %s AND msg_time <= NOW()"
+AWS_SC_QUERY = "SELECT DISTINCT(scId) FROM dcdAcct.raw_acct WHERE seriesSfduCount > 0 AND msg_source=%s AND msg_time > %s AND msg_time <= NOW()"
 
-AWS_TLM_STREAM_QUERY = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND id > %s ORDER BY msg_time ASC"
-AWS_TRK_STREAM_QUERY = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND id > %s ORDER BY msg_time ASC"
+AWS_TLM_STREAM_QUERY = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time <= NOW() ORDER BY msg_time ASC"
+AWS_TRK_STREAM_QUERY = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time <= NOW() ORDER BY msg_time ASC"
 
-AWS_TLM_STREAM_QUERY_BACKFILL = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s ORDER BY msg_time ASC"
-AWS_TRK_STREAM_QUERY_BACKFILL = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s ORDER BY msg_time ASC"
+AWS_TLM_STREAM_QUERY_BACKFILL = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s AND msg_time <= NOW() ORDER BY msg_time ASC"
+AWS_TRK_STREAM_QUERY_BACKFILL = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s AND msg_time <= NOW() ORDER BY msg_time ASC"
