@@ -28,8 +28,6 @@ from tabulate import tabulate
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-#emails = []
-
 telem_types = ['min_latency', 'avg_latency', 'max_latency', 'bit_rate', 'record_count']
 def_latency = {
     'hsf': {'latency': 0, 'timestamp': 0},
@@ -72,10 +70,48 @@ class FoveaModel:
         try:
             with open(config.EMAIL_NOTIF_FILE) as emailsFile:
                 config.EMAIL_NOTIF = 1
-                global emails
-                emails = emailsFile.readlines()
+                self.get_notif_streams(emailsFile)
         except:
             self.logger.warning('Email notifications file not found.')
+
+    def get_notif_streams(self, notifFile):
+        global tlmEmailStreamsDict
+        global trkEmailStreamsDict
+
+        tlmEmailStreamsDict = {}
+        trkEmailStreamsDict = {}
+
+        line = notifFile.readline() # the header line
+
+        if line:
+            line = notifFile.readline() # the first entry
+
+        while line:
+            entries = line.split(",")
+            entries[5] = entries[5].strip()
+
+            if(entries[2].upper() == "DSNTLM" or entries[2] == "*"):
+                email = entries[0]
+                tlmStreamList = copy.deepcopy(tlmEmailStreamsDict.get(email))
+
+                if(tlmStreamList == None):
+                    tlmStreamList = []
+
+                tlmStreamList.append(entries[1:])
+                tlmEmailStreamsDict.update({email: tlmStreamList})
+            if(entries[2].upper() == "MMTRK" or entries[2] == "*"):
+                email = entries[0]
+
+                trkStreamList = copy.deepcopy(trkEmailStreamsDict.get(email))
+
+                if(trkStreamList == None):
+                    trkStreamList = []
+
+                trkStreamList.append(entries[1:])
+                trkEmailStreamsDict.update({email: trkStreamList})
+
+            line = notifFile.readline()
+
 
     def __initialize_model(self):
         for station in self.__load_stations():
@@ -90,7 +126,6 @@ class FoveaModel:
     def __get_db_credentials(self):
         """
         Get MariaDB credentials.
-
         Future implementation may use something like keyring to securely store
         the credentials.
         """
@@ -232,9 +267,7 @@ class FoveaModel:
     def __merge_station_latency(self, stream_type):
         """
         Merge temporary station latency dictionary with the master station latency dictionary.
-
         First, if stid does not exist in the master dictionary, simply copy that stid over.
-
         Otherwise, check if latency is greater, or if the current value is too old (2min), and overwrite if either are true.
         """
         for stid, stid_dict in self.temp_station_latency_dict.items():
@@ -389,11 +422,9 @@ class FoveaModel:
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
         Fetch data from MariaDB tlm_stream_data_table and post-process it.
-
         tlm_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
-
         tlm streamId:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
@@ -426,11 +457,9 @@ class FoveaModel:
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
         Fetch data from MariaDB trk_stream_data_table and post-process it.
-
         trk_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
-
         trk streamId:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
@@ -483,12 +512,10 @@ class FoveaModel:
             (inactive_window, ),
         )
 
-        headers = ["scId", "seriesMaxLatency", "threshold", "dssId", "msgType", "trkType", "trkSubType", "trkChanNum", "dataStartTime"]
+        headers = ["streamId", "msgSrc", "msgTime", "scId", "route", "seriesMaxLatency", "threshold", "dssId", "msgType", "trkType", "trkSubType", "trkChanNum", "dataStartTime"]
 
         tableRouteDict = {}
-        streamsByScid = {}
-        routeMsgDict = {}
-        allStreams = []
+        streamsByEmail = {}
         for row in cursor.fetchall():
             if row[7] == "complete":
                 threshold = 600.0
@@ -503,23 +530,33 @@ class FoveaModel:
             scid = row[1]
             notif = row[17]
             route = row[7]
+            msgSrc = row[2]
+            msgTime = row[9]
+            streamId = row[0]
 
             if(float(maxLatency) >= threshold and int(notif) == 0):
-                self.update_trk_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17])
-                stream = [scid, maxLatency, str(threshold), row[3], row[10], row[4], row[5], row[6], row[8]]
+                stream = [streamId, msgSrc, msgTime, scid, route, maxLatency, str(threshold), row[3], row[10], row[4], row[5], row[6], row[8]]
+                for email in trkEmailStreamsDict:
+                    trkStreamList = trkEmailStreamsDict.get(email)
 
-                if(scid not in streamsByScid):
-                    streamsByScid[scid] = [stream]
-                else:
-                    curStream = streamsByScid[scid]
-                    if(stream not in curStream):
-                        curStream.append(stream)
-                    streamsByScid.update({scid: curStream})
-
+                    for trkStream in trkStreamList:
+                        if((trkStream[0] == "*" or trkStream[0] == scid)
+                            and (trkStream[1] == "*" or trkStream[1].upper() == "MMTRK")
+                            and (trkStream[2] == "*" or trkStream[2].upper() == route.upper())
+                            and (trkStream[3] == "*")
+                            and (trkStream[4] == "*" or trkStream[4].upper() == msgSrc.upper())):
+                            if(email not in streamsByEmail):
+                                streamsByEmail[email] = [stream]
+                            else:
+                                curStream = streamsByEmail[email]
+                                if(stream not in curStream):
+                                    curStream.append(stream)
+                                streamsByEmail.update({email: curStream})
+                            self.update_trk_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17])
 
         db_conn.commit()
-        for sc in streamsByScid:
-           self.send_notif(headers, streamsByScid[sc])
+        for email in streamsByEmail:
+            self.send_notif(email, headers, streamsByEmail[email])
 
         db_conn.close()
 
@@ -542,12 +579,10 @@ class FoveaModel:
             (inactive_window, ),
         )
 
-        headers = ["scId", "seriesMaxLatency", "threshold", "equipId", "vsId", "vcId", "pcId", "dlBand", "msgType", "dataType", "dataStartTime"]
+        headers = ["streamId", "msgSrc", "msgTime", "scId", "route", "seriesMaxLatency", "threshold", "equipId", "vsId", "vcId", "pcId", "dlBand", "msgType", "dataType", "dataStartTime"]
 
         tableRouteDict = {}
-        streamsByScid = {}
-        routeMsgDict = {}
-        allStreams = []
+        streamsByEmail = {}
         for row in cursor.fetchall():
             if row[10] == "complete":
                 threshold = 600.0
@@ -560,24 +595,36 @@ class FoveaModel:
 
             maxLatency = row[17]
             scid = row[1]
+            msgSrc = row[2]
+            msgTime = row[12]
             notif = row[20]
             route = row[10]
+            streamId = row[0]
+            vsId = row[5]
 
             if(float(maxLatency) >= threshold and int(notif) == 0):
-                self.update_tlm_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18], row[19], row[20])
-                stream = [scid, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], row[13], row[9], row[11]]
+                stream = [streamId, msgSrc, msgTime, scid, route, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], row[13], row[9], row[11]]
+                for email in tlmEmailStreamsDict:
+                    tlmStreamList = tlmEmailStreamsDict.get(email)
 
-                if(scid not in streamsByScid):
-                    streamsByScid[scid] = [stream]
-                else:
-                    curStream = streamsByScid[scid]
-                    if(stream not in curStream):
-                        curStream.append(stream)
-                    streamsByScid.update({scid: curStream})
+                    for tlmStream in tlmStreamList:
+                        if((tlmStream[0] == "*" or tlmStream[0] == scid)
+                            and (tlmStream[1] == "*" or tlmStream[1].upper() == "DSNTLM")
+                            and (tlmStream[2] == "*" or tlmStream[2].upper() == route.upper())
+                            and (tlmStream[3] == "*" or tlmStream[3] == vsId)
+                            and (tlmStream[4] == "*" or tlmStream[4].upper() == msgSrc.upper())):
+                            if(email not in streamsByEmail):
+                                streamsByEmail[email] = [stream]
+                            else:
+                                curStream = streamsByEmail[email]
+                                if(stream not in curStream):
+                                    curStream.append(stream)
+                                streamsByEmail.update({email: curStream})
+                            self.update_tlm_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18], row[19], row[20])
 
         db_conn.commit()
-        for sc in streamsByScid:
-           self.send_notif(headers, streamsByScid[sc])
+        for email in streamsByEmail:
+            self.send_notif(email, headers, streamsByEmail[email])
 
         db_conn.close()
 
@@ -603,7 +650,7 @@ class FoveaModel:
         db_conn.commit()
         db_conn.close()
 
-    def send_notif(self, headers, streams):
+    def send_notif(self, email, headers, streams):
         text = """
         The following streams have exceeded the latency threshold:
         {table}"""
@@ -622,10 +669,10 @@ class FoveaModel:
 
         message['Subject'] = "Latency Alert"
         message['From'] = 'donotreply@vision.jpl.nasa.gov'
-        message['To'] = ", ".join(emails)
+        message['To'] = email
 
         sender = 'donotreply@vision.jpl.nasa.gov'
-        recipients = emails
+        recipients = email
 
         try:
             smtpObj.sendmail(sender, recipients, message.as_string())         
@@ -742,18 +789,14 @@ class FoveaModel:
     ):
         """
         Fetch filtered stream data from MariaDB tlm_stream_data_table and trk_stream_data_table
-
         tlm_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
-
         trk_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
-
         tlm streamId:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
-
         trk streamId:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
