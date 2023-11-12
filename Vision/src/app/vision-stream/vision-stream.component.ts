@@ -3,10 +3,12 @@ import { Subscription } from 'rxjs';
 import { DsnService } from '../dsn.service';
 import { StorageService } from '../local-storage.service';
 import { VisionUpdate, VisionDatum } from '../vision-socket.model';
+import { Stream } from '../stream.model';
 import { StreamService } from '../stream.service';
 
 const LS_THEME_SELECTION = 'theme.selection';
 const ONE_HOUR = 3600000;
+//var test = 'nicole';
 
 @Component({
   selector: 'vision-stream',
@@ -35,6 +37,7 @@ export class VisionStreamComponent implements OnInit {
     },
     series: [],
     chart: {
+      id: undefined,
       foreColor: "#373d3f",
       height: 400,
       type: "line",
@@ -51,6 +54,7 @@ export class VisionStreamComponent implements OnInit {
       toolbar: {
         export: {
           csv: {
+            filename: undefined,
             headerCategory: 'timestamp',
             dateFormatter(timestamp) {
               // 2022-10-27 22:57:41.296
@@ -58,6 +62,12 @@ export class VisionStreamComponent implements OnInit {
               var ts = new Date(timestamp).toISOString().slice(0,-1).replace('T', ' ');
               return ts;
             }
+          },
+          png: {
+            filename: undefined,
+          },
+          svg: {
+            filename: undefined,
           }
         }
       }
@@ -87,7 +97,7 @@ export class VisionStreamComponent implements OnInit {
     colors: [
       '#006db0',
       '#676767',
-      '#87cefa'      
+      '#87cefa'
     ],
     dataLabels: {
       enabled: false
@@ -183,7 +193,7 @@ export class VisionStreamComponent implements OnInit {
     let seriesLastX   = this.chartOptions.series[seriesIndex].data[lastIndex].x
 
     if ( seriesLastX > this.chartLastX ) {
-      this.chartLastX  = seriesLastX      
+      this.chartLastX  = seriesLastX
       if ( this.isRangeLimited || (seriesLastX - seriesFirstX > ONE_HOUR) ) {
         this.isRangeLimited = true
         this.chartOptions.xaxis = {
@@ -197,7 +207,7 @@ export class VisionStreamComponent implements OnInit {
       }
     }
   }
-  
+
   /* checks if the new data point is latent or near-latent and handles appropriately */
   private checkLatency (value: number) {
     if (!this.min_max_latency || value < this.min_max_latency) this.min_max_latency = value;
@@ -208,7 +218,7 @@ export class VisionStreamComponent implements OnInit {
         this.setGradient(offset, "#d50000"); //red
       }
     }
-    else if (this.stream.isNearLatent(this.route, value)) { 
+    else if (this.stream.isNearLatent(this.route, value)) {
       if (value > this.max_latency) {
         this.max_latency = value;
         let offset = this.stream.getLatentOffset(this.route, this.min_max_latency, this.max_latency)
@@ -216,6 +226,19 @@ export class VisionStreamComponent implements OnInit {
       }
     }
   }
+
+  private setFilename() {
+    var scid = 'sc'+this.streamInfo.sc_id;
+    var dss_id = 'dss'+this.streamInfo.dss_id;
+    var start_time = this.streamInfo.start_time;
+
+    start_time = start_time.replace(/:/g,'-').slice(0,19);
+
+    var filename = [scid, dss_id, start_time];
+
+    this.chartOptions.chart.id = filename.join('-');
+  }
+
 
   /* sets the gradient color based on latency */
   private setGradient(newOffset: number, newColor: string) {
@@ -282,7 +305,7 @@ export class VisionStreamComponent implements OnInit {
   }
 
   /* gets all historical data for the stream then loads it */
-  private getHistory(channel: string) {    
+  private getHistory(channel: string) {
     if (this.dsn.store.get(channel)) {
       let streamData = this.dsn.store.get(channel);
       this.loadHistory(streamData);
@@ -317,6 +340,7 @@ export class VisionStreamComponent implements OnInit {
 
   /* initializes/changes the chart options for the single series charts */
   private initCharts() {
+    this.setFilename();
     for (let i = 0; i < this.chartOptions.series.length; i++) {
       if ( this.chartOptions.series[i].name === "bit_rate" || this.chartOptions.series[i].name === "record_count" ) {
         // we want these to look a lot different than the latency graphs
@@ -485,6 +509,7 @@ export class VisionStreamComponent implements OnInit {
     }
   }
 
+
   ngOnInit() {
     this.storage.localStorage().subscribe( e => {
       if (e.key === LS_THEME_SELECTION) {
@@ -518,6 +543,7 @@ export class VisionStreamComponent implements OnInit {
   }
 
   @Input() streamId: string;
+  @Input() streamInfo: Stream;
   @Input() capOrDlv: string;
   @Input() route: string;
   @Input() telemTypes: string[];
