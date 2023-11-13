@@ -8,7 +8,6 @@ import { StreamService } from '../stream.service';
 
 const LS_THEME_SELECTION = 'theme.selection';
 const ONE_HOUR = 3600000;
-//var test = 'nicole';
 
 @Component({
   selector: 'vision-stream',
@@ -24,7 +23,7 @@ export class VisionStreamComponent implements OnInit {
   public data = {};
 
   /*
-   * chartOptions is initially setup for latency graphs... It gets 
+   * chartOptions is initially setup for latency graphs... It gets
    * modified for single series charts during initCharts()
    */
   public chartOptions = {
