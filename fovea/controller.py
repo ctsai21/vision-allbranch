@@ -88,3 +88,6 @@ class FoveaController:
 
     async def notif_all_data(self):
         await self.model.notif_stream_data(self.broadcast)
+
+    async def clear_notif_streams(self):
+        await self.model.clear_notif_streams(self.broadcast)
