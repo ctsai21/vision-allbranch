@@ -164,8 +164,7 @@ async def notif_all_data() -> None:
         await fovea.notif_all_data()
 
 @app.on_event('startup')
-# @repeat_every(seconds=60 * 60 * 24)
-@repeat_every(seconds=20)
+@repeat_every(seconds=60 * 60 * 24)
 async def clear_notif_streams() -> None:
     if(config.EMAIL_NOTIF == 1):
         await fovea.clear_notif_streams()

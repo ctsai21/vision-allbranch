@@ -178,7 +178,6 @@ class AWSDBThread(Thread):
         for (id, raw_acct) in awscursor:
             rows += 1
             result = self.__acct_parse(id, raw_acct, stream_type)
-            result['notif'] = '0'
             values = tuple(result.values())
             cursor.execute(insert_cmd, values)
         self.logger.debug("Stream AWS query returned %d rows" %(rows))
