@@ -2,7 +2,6 @@ DB_NAME = 'fovea'
 DB_TLM_STREAM_COLS = 20
 DB_TRK_STREAM_COLS = 17
 DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
-#should i change the name tlm_stream_data_table bc of IF NOT EXISTS
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
     stream_id INT NOT NULL PRIMARY KEY, \
     scId VARCHAR(5), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \

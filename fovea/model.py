@@ -432,14 +432,6 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        """
-        cursor.execute(
-            "SELECT * FROM tlm_stream_data_table \
-            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-            ORDER BY msgTime",
-            (inactive_window, ),
-        )
-        """
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
@@ -480,14 +472,6 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        """
-        cursor.execute(
-            "SELECT * FROM trk_stream_data_table \
-            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-            ORDER BY msgTime",
-            (inactive_window, ),
-        )
-        """
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
                      s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
@@ -531,14 +515,6 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        """
-        cursor.execute(
-            "SELECT * FROM trk_stream_data_table \
-            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-            ORDER BY msgTime",
-            (inactive_window, ),
-        )
-        """
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
                      s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
@@ -611,14 +587,6 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        """
-        cursor.execute(
-            "SELECT * FROM tlm_stream_data_table \
-            WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-            ORDER BY msgTime",
-            (inactive_window, ),
-        )
-        """
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
@@ -684,12 +652,6 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        """
-        cursor.execute("UPDATE trk_stream_data_table SET notif = %s \
-            WHERE id = %s AND scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s AND dataRoute = %s AND dataStartTime = %s \
-            AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
-            (1, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
-        """
         update_query = "UPDATE trk_stream_data_table SET notif = %s WHERE scId = %s \
             AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s \
             AND dataRoute = %s AND dataStartTime = %s AND sessionId = %s \
@@ -703,12 +665,6 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        """
-        cursor.execute("UPDATE tlm_stream_data_table SET notif = %s \
-            WHERE id = %s AND scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
-            AND dataRoute = %s AND dataStartTime = %s AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
-            (1, id, scId, msgSrc, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
-        """
         #can i use only stream_id here, why isnt dssid used here
         update_query = "UPDATE tlm_stream_data_table SET notif = %s \
             WHERE scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
@@ -764,20 +720,12 @@ class FoveaModel:
         trk_type: Optional[str] = None,
         trk_subtype: Optional[str] = None,
     ):
-        """
-        tlm_query = "SELECT * FROM tlm_stream_data_table \
-            WHERE msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
-        """
         tlm_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
                      INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
-        """
-        trk_query = "SELECT * FROM trk_stream_data_table \
-            WHERE msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
-        """
         trk_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
                      s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
