@@ -2,29 +2,62 @@ DB_NAME = 'fovea'
 DB_TLM_STREAM_COLS = 20
 DB_TRK_STREAM_COLS = 17
 DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
+#should i change the name tlm_stream_data_table bc of IF NOT EXISTS
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
-    id INT NOT NULL PRIMARY KEY, \
+    stream_id INT NOT NULL PRIMARY KEY, \
     scId VARCHAR(5), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \
-    dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), sessionId VARCHAR(20), \
-    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), notif VARCHAR(10)\
+    dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
+    notif VARCHAR(10)\
+)"
+DB_TLM_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS tlm_metrics_data_table(\
+    acct_id INT NOT NULL PRIMARY KEY, \
+    stream_id INT NOT NULL, \
+    msgTime VARCHAR(30), msgType VARCHAR(24), \
+    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), \
+    FOREIGN KEY (stream_id) REFERENCES tlm_stream_data_table(stream_id)\
 )"
 DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
-    id INT NOT NULL PRIMARY KEY, \
+    stream_id INT NOT NULL PRIMARY KEY, \
     scId VARCHAR(5), msgSrc VARCHAR(20), dssId VARCHAR(3), trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum VARCHAR(3), \
-    dataRoute VARCHAR(16), dataStartTime VARCHAR(30), msgTime VARCHAR(30), msgType VARCHAR(24), sessionId VARCHAR(20), \
-    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), notif VARCHAR(10)\
+    dataRoute VARCHAR(16), dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
+    notif VARCHAR(10)\
+)"
+DB_TRK_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS trk_metrics_data_table(\
+    acct_id INT NOT NULL PRIMARY KEY, \
+    stream_id INT NOT NULL, \
+    msgTime VARCHAR(30), msgType VARCHAR(24), \
+    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), \
+    FOREIGN KEY (stream_id) REFERENCES trk_stream_data_table(stream_id)\
 )"
 DB_ST_SC_INSERT = "INSERT INTO st_sc_list_table VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"
 DB_TLM_STREAM_INSERT = "INSERT INTO tlm_stream_data_table (\
-    id, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, \
-    minLatency, avgLatency, maxLatency, bitRate, recordCount, notif\
+    scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, sessionId, \
+    stream_id, notif\
   ) \
-  VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+  VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+DB_TLM_METRICS_INSERT = "INSERT INTO tlm_metrics_data_table (\
+    acct_id, msgTime, msgType, \
+    minLatency, avgLatency, maxLatency, bitRate, recordCount, stream_id\
+  ) \
+  VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)"
 DB_TRK_STREAM_INSERT = "INSERT INTO trk_stream_data_table (\
-    id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, \
-    minLatency, avgLatency, maxLatency, bitRate, recordCount, notif\
+    scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, sessionId, \
+    stream_id, notif\
   ) \
-  VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+  VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+DB_TRK_METRICS_INSERT = "INSERT INTO trk_metrics_data_table (\
+    acct_id, msgTime, msgType, \
+    minLatency, avgLatency, maxLatency, bitRate, recordCount, stream_id\
+  ) \
+  VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+DB_TLM_STREAM_SEARCH = "SELECT stream_id FROM tlm_stream_data_table \
+    WHERE scId = %s AND msgSrc = %s AND dssId = %s AND equipId = %s AND vsId = %s \
+    AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s AND dataRoute = %s \
+    AND dataStartTime = %s AND sessionId = %s"
+DB_TRK_STREAM_SEARCH = "SELECT stream_id FROM trk_stream_data_table \
+    WHERE scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s \
+    AND trkChanNum = %s AND dataRoute = %s \
+    AND dataStartTime = %s AND sessionId = %s"
 
 
 

@@ -205,10 +205,10 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(msgTime) FROM tlm_stream_data_table")
+            cursor.execute("SELECT MAX(msgTime) FROM tlm_metrics_data_table")
             self.tlm_timestamp = cursor.fetchone()[0]
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(msgTime) FROM trk_stream_data_table")
+            cursor.execute("SELECT MAX(msgTime) FROM trk_metrics_data_table")
             self.trk_timestamp = cursor.fetchone()[0]
 
     def __update_station(self, stid, key, datum):
@@ -424,7 +424,7 @@ class FoveaModel:
         Fetch data from MariaDB tlm_stream_data_table and post-process it.
         tlm_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
         tlm streamId:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
@@ -432,10 +432,23 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        """
         cursor.execute(
             "SELECT * FROM tlm_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
+            (inactive_window, ),
+        )
+        """
+        join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
+                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
+                     FROM tlm_stream_data_table s \
+                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+                     ORDER BY m.msgTime"
+        cursor.execute(
+            join_query,
             (inactive_window, ),
         )
         for row in cursor.fetchall():
@@ -445,7 +458,7 @@ class FoveaModel:
             stid = re.sub(r'.*\@', '', row[2]).lower()
             stream_info = self.__parse_stream_info(row, 'telemetry')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
-            self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
+            self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.tlm_timestamp:
                 await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
                 self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
@@ -459,7 +472,7 @@ class FoveaModel:
         Fetch data from MariaDB trk_stream_data_table and post-process it.
         trk_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
         trk streamId:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
@@ -467,10 +480,23 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        """
         cursor.execute(
             "SELECT * FROM trk_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
+            (inactive_window, ),
+        )
+        """
+        join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
+                     s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
+                     FROM trk_stream_data_table s \
+                     INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
+                     WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+                     ORDER BY m.msgTime"
+        cursor.execute(
+            join_query,
             (inactive_window, ),
         )
         for row in cursor.fetchall():
@@ -480,7 +506,7 @@ class FoveaModel:
             stid = re.sub(r'.*\@', '', row[2]).lower()
             stream_info = self.__parse_stream_info(row, 'tracking')
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
-            self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
+            self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.trk_timestamp:
                 await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
                 self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
@@ -505,10 +531,23 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        """
         cursor.execute(
             "SELECT * FROM trk_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
+            (inactive_window, ),
+        )
+        """
+        join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
+                     s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
+                     FROM trk_stream_data_table s \
+                     INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
+                     WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+                     ORDER BY m.msgTime"
+        cursor.execute(
+            join_query,
             (inactive_window, ),
         )
 
@@ -572,10 +611,23 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        """
         cursor.execute(
             "SELECT * FROM tlm_stream_data_table \
             WHERE msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
             ORDER BY msgTime",
+            (inactive_window, ),
+        )
+        """
+        join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
+                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
+                     FROM tlm_stream_data_table s \
+                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
+                     ORDER BY m.msgTime"
+        cursor.execute(
+            join_query,
             (inactive_window, ),
         )
 
@@ -632,10 +684,18 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        """
         cursor.execute("UPDATE trk_stream_data_table SET notif = %s \
             WHERE id = %s AND scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s AND dataRoute = %s AND dataStartTime = %s \
             AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
             (1, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
+        """
+        update_query = "UPDATE trk_stream_data_table SET notif = %s WHERE scId = %s \
+            AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s \
+            AND dataRoute = %s AND dataStartTime = %s AND sessionId = %s \
+            AND notif = %s"
+        cursor.execute(update_query,
+        (1, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, sessionId, notif),)
         db_conn.commit()
         db_conn.close()
 
@@ -643,10 +703,18 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
+        """
         cursor.execute("UPDATE tlm_stream_data_table SET notif = %s \
             WHERE id = %s AND scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
             AND dataRoute = %s AND dataStartTime = %s AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
             (1, id, scId, msgSrc, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
+        """
+        #can i use only stream_id here, why isnt dssid used here
+        update_query = "UPDATE tlm_stream_data_table SET notif = %s \
+            WHERE scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
+            AND dataRoute = %s AND dataStartTime = %s AND sessionId = %s AND notif = %s"
+        cursor.execute(update_query,
+        (1, scId, msgSrc, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, sessionId, notif),)
         db_conn.commit()
         db_conn.close()
 
@@ -696,68 +764,84 @@ class FoveaModel:
         trk_type: Optional[str] = None,
         trk_subtype: Optional[str] = None,
     ):
+        """
         tlm_query = "SELECT * FROM tlm_stream_data_table \
             WHERE msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
+        """
+        tlm_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
+                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
+                     FROM tlm_stream_data_table s \
+                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
+        """
         trk_query = "SELECT * FROM trk_stream_data_table \
             WHERE msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
+        """
+        trk_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
+                     s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
+                     FROM trk_stream_data_table s \
+                     INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
+                     WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
         start_date = start_date.split('T')[0] + 'T00:00:00'
         end_date = end_date.split('T')[0] + 'T23:59:59'
         tlm_params = [start_date, end_date]
         trk_params = [start_date, end_date]
         if st_id:
-            tlm_query += " AND msgSrc LIKE ?"
-            trk_query += " AND msgSrc LIKE ?"
+            tlm_query += " AND s.msgSrc LIKE ?"
+            trk_query += " AND s.msgSrc LIKE ?"
             tlm_params.append('%'+st_id.lower()+'%')
             trk_params.append('%'+st_id.lower()+'%')
         if sc_id:
-            tlm_query += " AND scId = ?"
-            trk_query += " AND scId = ?"
+            tlm_query += " AND s.scId = ?"
+            trk_query += " AND s.scId = ?"
             tlm_params.append(sc_id)
             trk_params.append(sc_id)
         if cap_or_dlv:
             if 'capture' in cap_or_dlv and 'delivery' not in cap_or_dlv:
-                tlm_query += " AND msgType LIKE ?"
-                trk_query += " AND msgType LIKE ?"
+                tlm_query += " AND m.msgType LIKE ?"
+                trk_query += " AND m.msgType LIKE ?"
                 tlm_params.append('%cap%')
                 trk_params.append('%cap%')
             elif 'delivery' in cap_or_dlv and 'capture' not in cap_or_dlv:
-                tlm_query += " AND msgType LIKE ?"
-                trk_query += " AND msgType LIKE ?"
+                tlm_query += " AND m.msgType LIKE ?"
+                trk_query += " AND m.msgType LIKE ?"
                 tlm_params.append('%dlv%')
                 trk_params.append('%dlv%')
         if data_route:
-            tlm_query += " AND dataRoute IN (%s)" % ','.join('?'*len(data_route.split(',')))
-            trk_query += " AND dataRoute IN (%s)" % ','.join('?'*len(data_route.split(',')))
+            tlm_query += " AND s.dataRoute IN (%s)" % ','.join('?'*len(data_route.split(',')))
+            trk_query += " AND s.dataRoute IN (%s)" % ','.join('?'*len(data_route.split(',')))
             tlm_params.extend(data_route.split(','))
             trk_params.extend(data_route.split(','))
         if dss:
-            tlm_query += " AND dssId = ?"
-            trk_query += " AND dssId = ?"
+            tlm_query += " AND s.dssId = ?"
+            trk_query += " AND s.dssId = ?"
             tlm_params.append(dss)
             trk_params.append(dss)
         if pc_id:
-            tlm_query += " AND pcId = ?"
+            tlm_query += " AND s.pcId = ?"
             tlm_params.append(pc_id)
         if vc_id:
-            tlm_query += " AND vcId = ?"
+            tlm_query += " AND s.vcId = ?"
             tlm_params.append(vc_id)
         if vs_id:
-            tlm_query += " AND vsId = ?"
+            tlm_query += " AND s.vsId = ?"
             tlm_params.append(vs_id)
         if dl_band:
-            tlm_query += " AND dlBand = ?"
+            tlm_query += " AND s.dlBand = ?"
             tlm_params.append(dl_band.upper())
         if trk_channel:
-            trk_query += " AND trkChanNum = ?"
+            trk_query += " AND s.trkChanNum = ?"
             trk_params.append(trk_channel)
         if trk_type:
-            trk_query += " AND trkType = ?"
+            trk_query += " AND s.trkType = ?"
             trk_params.append(trk_type)
         if trk_subtype:
-            trk_query += " AND trkSubType = ?"
+            trk_query += " AND s.trkSubType = ?"
             trk_params.append(trk_subtype.upper())
-        tlm_query += " ORDER BY msgTime"
-        trk_query += " ORDER BY msgTime"
+        tlm_query += " ORDER BY m.msgTime"
+        trk_query += " ORDER BY m.msgTime"
         return tlm_query, trk_query, tlm_params, trk_params
 
     def __update_series_data(self, series_data, lat_rate_data, msg_time):
@@ -791,10 +875,10 @@ class FoveaModel:
         Fetch filtered stream data from MariaDB tlm_stream_data_table and trk_stream_data_table
         tlm_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
         trk_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
         tlm streamId:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         trk streamId:
