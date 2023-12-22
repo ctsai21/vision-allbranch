@@ -218,7 +218,7 @@ class MigrateDB:
         awscursor = self.aws_db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
         awscursor.execute(search_query, (start_index, start_time))
-        # print("Stream AWS query: %s" %(awscursor._executed))
+        print("Stream AWS query: %s" %(awscursor._executed))
         for (id, raw_acct) in awscursor:
             rows += 1
             result = self.__acct_parse(id, raw_acct, stream_type)
