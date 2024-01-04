@@ -14,8 +14,8 @@ export class HomeComponent implements OnInit {
   public selectedStreamType: string = 'telemetry';
   public displayName: string = 'Telemetry';
   public streamTypes = [
-    { icon: 'trending_up', value: 'Telemetry', selected: false },
-    { icon: 'my_location', value: 'Tracking', selected: false },
+    { display_name: 'Telemetry', icon: 'trending_up', value: 'Telemetry', selected: false },
+    { display_name: 'Tracking', icon: 'my_location', value: 'Tracking', selected: false },
   ];
 
   constructor(private dsn: DsnService) { }
