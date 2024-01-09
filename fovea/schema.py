@@ -4,7 +4,7 @@ DB_TRK_STREAM_COLS = 17
 DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
     stream_id INT NOT NULL PRIMARY KEY, \
-    scId VARCHAR(5), msgSrc VARCHAR(20), dssId VARCHAR(3), equipId VARCHAR(3), vsId VARCHAR(3), vcId VARCHAR(3), pcId VARCHAR(3), \
+    scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, equipId TINYINT DEFAULT NULL, vsId SMALLINT DEFAULT NULL, vcId SMALLINT DEFAULT NULL, pcId TINYINT DEFAULT NULL, \
     dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
     notif VARCHAR(10)\
 )"
@@ -12,12 +12,12 @@ DB_TLM_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS tlm_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
     stream_id INT NOT NULL, \
     msgTime VARCHAR(30), msgType VARCHAR(24), \
-    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), \
+    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES tlm_stream_data_table(stream_id)\
 )"
 DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
     stream_id INT NOT NULL PRIMARY KEY, \
-    scId VARCHAR(5), msgSrc VARCHAR(20), dssId VARCHAR(3), trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum VARCHAR(3), \
+    scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum TINYINT UNSIGNED DEFAULT NULL, \
     dataRoute VARCHAR(16), dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
     notif VARCHAR(10)\
 )"
@@ -25,7 +25,7 @@ DB_TRK_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS trk_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
     stream_id INT NOT NULL, \
     msgTime VARCHAR(30), msgType VARCHAR(24), \
-    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate VARCHAR(16), recordCount VARCHAR(10), \
+    minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES trk_stream_data_table(stream_id)\
 )"
 DB_ST_SC_INSERT = "INSERT INTO st_sc_list_table VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"

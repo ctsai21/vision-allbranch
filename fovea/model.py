@@ -444,6 +444,8 @@ class FoveaModel:
             (inactive_window, ),
         )
         for row in cursor.fetchall():
+            #row = tuple(map(str, row)) 
+            row = tuple(str(item) if item is not None else None for item in row)
             msg_time = row[12]
             if not self.tlm_timestamp:
                 self.tlm_timestamp = msg_time
@@ -484,6 +486,8 @@ class FoveaModel:
             (inactive_window, ),
         )
         for row in cursor.fetchall():
+            #row = tuple(map(str, row)) 
+            row = tuple(str(item) if item is not None else None for item in row)
             msg_time = row[9]
             if not self.trk_timestamp:
                 self.trk_timestamp = msg_time
@@ -532,6 +536,8 @@ class FoveaModel:
         tableRouteDict = {}
         streamsByEmail = {}
         for row in cursor.fetchall():
+            #row = tuple(map(str, row)) 
+            row = tuple(str(item) if item is not None else None for item in row)
             if row[7] == "complete":
                 threshold = 600.0
             elif row[7] == "expedited":
@@ -604,6 +610,8 @@ class FoveaModel:
         tableRouteDict = {}
         streamsByEmail = {}
         for row in cursor.fetchall():
+            #row = tuple(map(str, row)) 
+            row = tuple(str(item) if item is not None else None for item in row)
             if row[10] == "complete":
                 threshold = 600.0
             elif row[10] == "expedited":
@@ -855,6 +863,8 @@ class FoveaModel:
         if not stream_type or 'telemetry' in stream_type:
             cursor.execute(tlm_query, tlm_params)
             for row in cursor.fetchall():
+                #row = tuple(map(str, row)) 
+                row = tuple(str(item) if item is not None else None for item in row)
                 stream_info = self.__parse_stream_info(row, 'telemetry')
                 if not stream_info['stream_id'] in streams_dict:
                     stream_info['data'] = {
@@ -869,6 +879,8 @@ class FoveaModel:
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
+                #row = tuple(map(str, row)) 
+                row = tuple(str(item) if item is not None else None for item in row)
                 stream_info = self.__parse_stream_info(row, 'tracking')
                 if not stream_info['stream_id'] in streams_dict:
                     stream_info['data'] = {
