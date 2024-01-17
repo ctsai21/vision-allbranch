@@ -20,6 +20,7 @@
     [telemTypes]="['max_latency', 'avg_latency', 'min_latency']"
     [inputData]="streamData.latencies"
     [route]="streamInfo.data_route"
+    [streamInfo]="streamInfo"
   >
   </vision-stream>
   <vision-stream
@@ -28,6 +29,7 @@
     [telemTypes]="['bit_rate']"
     [inputData]="streamData.bit_rate"
     [capOrDlv]="streamInfo.cap_or_dlv"
+    [streamInfo]="streamInfo"
   >
   </vision-stream>
   <vision-stream
@@ -35,6 +37,7 @@
     [streamId]="streamInfo.stream_id"
     [telemTypes]="['record_count']"
     [inputData]="streamData.record_count"
+    [streamInfo]="streamInfo"
   >
   </vision-stream>
 </div>
