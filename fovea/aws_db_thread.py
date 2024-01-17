@@ -221,12 +221,6 @@ class AWSDBThread(Thread):
             values_metrics = tuple(result_metrics.values())
             cursor.execute(insert_cmd_metrics, values_metrics)
         self.logger.debug("Stream AWS query returned %d rows" %(rows))
-        if rows == 0:
-            if stream_type == 'telemetry':
-                awscursor.execute("SELECT MAX(id) FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0")
-            else:
-                awscursor.execute("SELECT MAX(id) FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0")
-            self.logger.debug("MAX id in AWS DB = %s" %(awscursor.fetchone()[0]))
         self.db_conn.commit()
         self.__update_lastIds(stream_type=stream_type)
         awscursor.close()
