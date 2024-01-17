@@ -5,26 +5,30 @@ DB_ST_SC_TABLE = "CREATE TABLE IF NOT EXISTS st_sc_list_table(msgSrc VARCHAR(20)
 DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
     stream_id INT NOT NULL PRIMARY KEY, \
     scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, equipId TINYINT DEFAULT NULL, vsId SMALLINT DEFAULT NULL, vcId SMALLINT DEFAULT NULL, pcId TINYINT DEFAULT NULL, \
-    dlBand VARCHAR(3), dataType VARCHAR(16), dataRoute VARCHAR(16), dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
+    dlBand ENUM('*', 'K', 'Ka', 'X', 'S', 'U', '') DEFAULT NULL, dataType ENUM('dsntlm', 'dsnacct', 'dsnbcn', 'misc', '') DEFAULT NULL, \
+    dataRoute ENUM('complete', 'expedited', 'cfdp', 'hsf', 'hrll') DEFAULT NULL, dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
     notif VARCHAR(10)\
 )"
+
+# TODO: optimize msgType to a boolean
 DB_TLM_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS tlm_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
     stream_id INT NOT NULL, \
-    msgTime VARCHAR(30), msgType VARCHAR(24), \
+    msgTime VARCHAR(30), msgType ENUM('tlmCompleteDlvSeries', 'tlmTimelyDlvSeries', 'tlmCapSeries') DEFAULT NULL, \
     minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES tlm_stream_data_table(stream_id)\
 )"
 DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
     stream_id INT NOT NULL PRIMARY KEY, \
-    scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, trkType VARCHAR(8), trkSubType VARCHAR(6), trkChanNum TINYINT UNSIGNED DEFAULT NULL, \
-    dataRoute VARCHAR(16), dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
+    scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, trkType VARCHAR(8), \
+    trkSubType ENUM('USRP', 'UCP', 'DCP', 'DSRP', 'ANGLES', 'UPRP', 'DPRP') DEFAULT NULL, trkChanNum TINYINT UNSIGNED DEFAULT NULL, \
+    dataRoute ENUM('complete', 'expedited', 'cfdp', 'hsf', 'hrll') DEFAULT NULL, dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
     notif VARCHAR(10)\
 )"
 DB_TRK_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS trk_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
     stream_id INT NOT NULL, \
-    msgTime VARCHAR(30), msgType VARCHAR(24), \
+    msgTime VARCHAR(30), msgType ENUM('trkCompleteDlvSeries', 'trkTimelyDlvSeries', 'trkCapSeries') DEFAULT NULL, \
     minLatency VARCHAR(16), avgLatency VARCHAR(16), maxLatency VARCHAR(16), bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES trk_stream_data_table(stream_id)\
 )"
