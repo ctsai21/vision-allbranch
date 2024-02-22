@@ -228,7 +228,6 @@ class AWSDBThread(Thread):
                 awscursor.execute("SELECT MAX(id) FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0")
             self.logger.debug("MAX id in AWS DB = %s" %(awscursor.fetchone()[0]))
         self.db_conn.commit()
-        #is this necessary
         self.__update_lastIds(stream_type=stream_type)
         awscursor.close()
 
