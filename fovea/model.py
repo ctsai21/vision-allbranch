@@ -205,10 +205,10 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(msgTime) FROM tlm_metrics_data_table")
+            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM tlm_metrics_data_table")
             self.tlm_timestamp = cursor.fetchone()[0]
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(msgTime) FROM trk_metrics_data_table")
+            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM trk_metrics_data_table")
             self.trk_timestamp = cursor.fetchone()[0]
 
     def __update_station(self, stid, key, datum):
@@ -433,7 +433,7 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
-                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
                      INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
@@ -474,7 +474,7 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
-                     s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM trk_stream_data_table s \
                      INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
@@ -518,7 +518,7 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
-                     s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM trk_stream_data_table s \
                      INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
@@ -591,7 +591,7 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
-                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
                      INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
@@ -725,13 +725,13 @@ class FoveaModel:
         trk_subtype: Optional[str] = None,
     ):
         tlm_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
-                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
                      INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
         trk_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
-                     s.dataRoute, s.dataStartTime, m.msgTime, m.msgType, s.sessionId, \
+                     s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM trk_stream_data_table s \
                      INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
