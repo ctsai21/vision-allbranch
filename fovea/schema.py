@@ -14,7 +14,7 @@ DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
 DB_TLM_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS tlm_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
     stream_id INT NOT NULL, \
-    msgTime DATETIME, msgType ENUM('tlmCompleteDlvSeries', 'tlmTimelyDlvSeries', 'tlmCapSeries') DEFAULT NULL, \
+    msgTime DATETIME DEFAULT NULL, msgType ENUM('tlmCompleteDlvSeries', 'tlmTimelyDlvSeries', 'tlmCapSeries') DEFAULT NULL, \
     minLatency DECIMAL(14,3) DEFAULT NULL, avgLatency DECIMAL(14,3) DEFAULT NULL, maxLatency DECIMAL(14,3) DEFAULT NULL, bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES tlm_stream_data_table(stream_id)\
 )"
@@ -28,7 +28,7 @@ DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
 DB_TRK_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS trk_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
     stream_id INT NOT NULL, \
-    msgTime DATETIME, msgType ENUM('trkCompleteDlvSeries', 'trkTimelyDlvSeries', 'trkCapSeries') DEFAULT NULL, \
+    msgTime DATETIME DEFAULT NULL, msgType ENUM('trkCompleteDlvSeries', 'trkTimelyDlvSeries', 'trkCapSeries') DEFAULT NULL, \
     minLatency DECIMAL(14,3) DEFAULT NULL, avgLatency DECIMAL(14,3) DEFAULT NULL, maxLatency DECIMAL(14,3) DEFAULT NULL, bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES trk_stream_data_table(stream_id)\
 )"
@@ -98,6 +98,7 @@ SPLUNK_TRK_STREAM_QUERY = 'search index="dsn_dcd" AND sourcetype=dcd_acct_log' \
     + ' dataRoute dataStartTime msgTime msgType sessionId' \
     + ' minLatency avgLatency maxLatency bitRate recordCount' \
     + ' | sort 0 msgTime'
+
 
 
 
