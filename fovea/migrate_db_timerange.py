@@ -108,11 +108,11 @@ class MigrateDB:
 
         tlm_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
 
         trk_stream_data_table columns:
         ['scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         """
         cursor = self.db_conn.cursor()
         cursor.execute("CREATE DATABASE IF NOT EXISTS %s" % self.db_name)
@@ -183,7 +183,6 @@ class MigrateDB:
         for (id, raw_acct) in awscursor:
             rows += 1
             result = self.__acct_parse(id, raw_acct, stream_type)
-            result['notif'] = '1'
             values = tuple(result.values())
             cursor.execute(insert_cmd, values)
             if stream_type == 'telemetry':
