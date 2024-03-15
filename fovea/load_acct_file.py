@@ -126,7 +126,7 @@ class LoadAcctData:
                 insert_cmd = trk_insert_cmd
             rows += 1
             result = self.__acct_parse(rows, series, stream_type)
-            result['notif'] = '1'
+            #result['notif'] = '1'
             values = tuple(result.values())
             #print("INSERT: cmd:%s vals: %s" %(insert_cmd, values))
             cursor.execute(insert_cmd, values)
