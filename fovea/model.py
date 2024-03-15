@@ -41,6 +41,9 @@ def_latency = {
 # 45 min stream inactivity window
 inactive_window = '0:45:0'
 
+notified_trk_streams = {}
+notified_tlm_streams = {}
+
 class FoveaModel:
     """
     Application model
@@ -447,8 +450,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.tlm_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
         self.__update_timestamps(db_conn, stream_type='telemetry')
@@ -482,8 +485,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             self.__update_station_bitrate(stid, row[-2], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.trk_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('tracking')
         self.__update_timestamps(db_conn, stream_type='tracking')
@@ -493,12 +496,16 @@ class FoveaModel:
         self.notif_tlm_stream_data()
         self.notif_trk_stream_data()
 
+    async def clear_notif_streams(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
+        notified_trk_streams.clear()
+        notified_tlm_streams.clear()
+
     def notif_trk_stream_data(self):
         """
         Fetch data from sqlite trk_stream_data_table and post-process it.
         trk_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
-        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
+        'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         trk streamId:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
@@ -512,7 +519,7 @@ class FoveaModel:
             (inactive_window, ),
         )
 
-        headers = ["streamId", "msgSrc", "msgTime", "scId", "route", "seriesMaxLatency", "threshold", "dssId", "msgType", "trkType", "trkSubType", "trkChanNum", "dataStartTime"]
+        headers = ["Server", "Site", "Message Time", "SC ID", "Route", "Latency", "Threshold", "DSS ID", "Message Type", "Trk Type", "Trk Subtype", "Trk Chan Num", "Data Start Time"]
 
         tableRouteDict = {}
         streamsByEmail = {}
@@ -528,14 +535,22 @@ class FoveaModel:
 
             maxLatency = row[14]
             scid = row[1]
-            notif = row[17]
             route = row[7]
             msgSrc = row[2]
+            msgSrcSplit = msgSrc.split("@")
             msgTime = row[9]
+            msgType = row[10]
             streamId = row[0]
 
-            if(float(maxLatency) >= threshold and int(notif) == 0):
-                stream = [streamId, msgSrc, msgTime, scid, route, maxLatency, str(threshold), row[3], row[10], row[4], row[5], row[6], row[8]]
+            if("Cap" in msgType):
+                msgType = "Capture"
+            elif("Dlv" in msgType):
+                msgType = "Delivery"
+
+            check_notif_stream = str([row[1], row[2], row[3], row[4], row[5], row[6]])
+
+            if(float(maxLatency) >= threshold and check_notif_stream not in notified_trk_streams):
+                stream = [msgSrcSplit[0], msgSrcSplit[1], msgTime, scid, route, maxLatency, str(threshold), row[3], msgType, row[4], row[5], row[6], row[8]]
                 for email in trkEmailStreamsDict:
                     trkStreamList = trkEmailStreamsDict.get(email)
 
@@ -552,8 +567,7 @@ class FoveaModel:
                                 if(stream not in curStream):
                                     curStream.append(stream)
                                 streamsByEmail.update({email: curStream})
-                            self.update_trk_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17])
-
+                            self.update_trk_stream_notif(row[1], row[2], row[3], row[4], row[5], row[6], row[8])
         db_conn.commit()
         for email in streamsByEmail:
             self.send_notif(email, headers, streamsByEmail[email])
@@ -565,7 +579,7 @@ class FoveaModel:
         Fetch data from MariaDB tlm_stream_data_table and post-process it.
         tlm_stream_data_table columns:
         ['id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
-        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
+        'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         tlm streamId:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
@@ -579,7 +593,7 @@ class FoveaModel:
             (inactive_window, ),
         )
 
-        headers = ["streamId", "msgSrc", "msgTime", "scId", "route", "seriesMaxLatency", "threshold", "equipId", "vsId", "vcId", "pcId", "dlBand", "msgType", "dataType", "dataStartTime"]
+        headers = ["Server", "Site", "Message Time", "SC ID", "Route", "Latency", "Threshold", "Equip ID", "VS ID", "VC ID", "PC ID", "Downlink Band", "Message Type", "Data Type", "Data Start Time"]
 
         tableRouteDict = {}
         streamsByEmail = {}
@@ -596,14 +610,21 @@ class FoveaModel:
             maxLatency = row[17]
             scid = row[1]
             msgSrc = row[2]
+            msgSrcSplit = msgSrc.split("@")
             msgTime = row[12]
-            notif = row[20]
+            msgType = row[13]
             route = row[10]
-            streamId = row[0]
             vsId = row[5]
 
-            if(float(maxLatency) >= threshold and int(notif) == 0):
-                stream = [streamId, msgSrc, msgTime, scid, route, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], row[13], row[9], row[11]]
+            if("Cap" in msgType):
+                msgType = "Capture"
+            elif("Dlv" in msgType):
+                msgType = "Delivery"
+
+            check_notif_stream = str([row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9]])
+
+            if(float(maxLatency) >= threshold and check_notif_stream not in notified_tlm_streams):
+                stream = [msgSrcSplit[0], msgSrcSplit[1], msgTime, scid, route, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], msgType, row[9], row[11]]
                 for email in tlmEmailStreamsDict:
                     tlmStreamList = tlmEmailStreamsDict.get(email)
 
@@ -620,7 +641,7 @@ class FoveaModel:
                                 if(stream not in curStream):
                                     curStream.append(stream)
                                 streamsByEmail.update({email: curStream})
-                            self.update_tlm_stream_notif(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18], row[19], row[20])
+                            self.update_tlm_stream_notif(row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[11])
 
         db_conn.commit()
         for email in streamsByEmail:
@@ -628,27 +649,15 @@ class FoveaModel:
 
         db_conn.close()
 
-    def update_trk_stream_notif(self, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif):
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("UPDATE trk_stream_data_table SET notif = %s \
-            WHERE id = %s AND scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s AND dataRoute = %s AND dataStartTime = %s \
-            AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
-            (1, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
-        db_conn.commit()
-        db_conn.close()
+    def update_trk_stream_notif(self, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataStartTime):
+        trk_stream = [scId, msgSrc, dssId, trkType, trkSubType, trkChanNum]
+        trk_stream_str = str(trk_stream)
+        notified_trk_streams[trk_stream_str] = dataStartTime
 
-    def update_tlm_stream_notif(self, id, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif):
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("UPDATE tlm_stream_data_table SET notif = %s \
-            WHERE id = %s AND scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
-            AND dataRoute = %s AND dataStartTime = %s AND msgTime = %s AND msgType = %s AND sessionId = %s AND minLatency = %s AND avgLatency = %s AND maxLatency = %s AND bitRate = %s AND recordCount = %s AND notif = %s",
-            (1, id, scId, msgSrc, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif),)
-        db_conn.commit()
-        db_conn.close()
+    def update_tlm_stream_notif(self, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataStartTime):
+        tlm_stream = [scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType]
+        tlm_stream_str = str(tlm_stream)
+        notified_tlm_streams[tlm_stream_str] = dataStartTime
 
     def send_notif(self, email, headers, streams):
         text = """
@@ -660,8 +669,8 @@ class FoveaModel:
         {table}
         </body></html>"""
 
-        text = text.format(table=tabulate(streams, headers, tablefmt="pretty"))
-        html = html.format(table=tabulate(streams, headers, tablefmt="html"))
+        text = text.format(table=tabulate(streams, headers, tablefmt="rst", stralign="left", numalign="right", colalign="left"))
+        html = html.format(table=tabulate(streams, headers, tablefmt="html", stralign="left", numalign="right", colalign="left"))
 
         smtpObj = smtplib.SMTP('smtp.jpl.nasa.gov', 25)
 
@@ -833,7 +842,7 @@ class FoveaModel:
                         'record_count': [],
                     }
                     streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[12])
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
@@ -847,6 +856,6 @@ class FoveaModel:
                         'record_count': [],
                     }
                     streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[9])
         db_conn.close()
         return list(streams_dict.values())
