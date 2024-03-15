@@ -168,46 +168,7 @@ class MigrateDB:
         result['seriesSfduCount'] = mainNode.find("seriesSfduCount").text
         return result
 
-    def __update_sc_list(self):
-        station_query = schema.AWS_ST_QUERY
-        scft_query = schema.AWS_SC_QUERY
-        cursor = self.db_conn.cursor()
-        awscursor = self.aws_db_conn.cursor()
-        start_time = datetime.utcnow() - timedelta(minutes=config.REALTIME_WINDOW)
-
-
-        cursor.execute("USE %s" % schema.DB_NAME)
-        row_num = 0
-        awscursor.execute(station_query, ([start_time]))
-        stations = awscursor.fetchall()
-        # Add these to some sort of logging/logger
-        # print("SC AWS ST query: %s" %(awscursor._executed))
-        # print("SC AWS ST query returned %d rows" %(awscursor.rowcount))
-        for (station) in stations:
-            station = station[0]
-            #sys.stdout.write("Processing Station: %s\n" % (station))
-            #sys.stdout.write("Station type: %s\n" % (type(station)))
-            cursor.execute("TRUNCATE TABLE st_sc_list_table")
-            awscursor.execute(scft_query, (station ,start_time))
-            scft = awscursor.fetchall()
-            # print("SC AWS SC query: %s" %(awscursor._executed))
-            # print("SC AWS SC query returned %d rows" %(awscursor.rowcount))
-            if len(scft) == 0:
-                next
-            scId = str(scft[0][0])
-            if len(scft) > 1:
-                for sc in scft[1:]:
-                    scId += ','
-                    scId += str(sc[0])
-            cursor.execute(schema.DB_ST_SC_INSERT, (station, scId, scId))
-            row_num += 1
-            sys.stdout.write("\rProcessed %s rows" % row_num)
-            sys.stdout.flush()
-        self.db_conn.commit()
-        print("\r")
-        awscursor.close()
-
-    def __update_stream_data(self, stream_type, start_time, end_time, start_index):
+    def __update_stream_data(self, stream_type, start_time, end_time):
         rows = 0
         lastTime = ""
         search_query = schema.AWS_TLM_STREAM_QUERY_BACKFILL_TIME_RANGE if stream_type == 'telemetry' else schema.AWS_TRK_STREAM_QUERY_BACKFILL_TIME_RANGE
@@ -217,7 +178,7 @@ class MigrateDB:
 
         awscursor = self.aws_db_conn.cursor()
         cursor.execute("USE %s" % self.db_name)
-        awscursor.execute(search_query, (start_index, start_time, end_time))
+        awscursor.execute(search_query, (start_time, end_time))
         print("Stream AWS query: %s" %(awscursor._executed))
         for (id, raw_acct) in awscursor:
             rows += 1
@@ -253,7 +214,7 @@ class MigrateDB:
         sys.stdout.flush()
         self.db_conn.commit()
         awscursor.close()
-        print("Stream AWS query returned %d rows" %(rows))
+        print("\nStream AWS query returned %d rows" %(rows))
 
     def __update_lastIds(self, stream_type=None):
         cursor = self.db_conn.cursor()
@@ -292,12 +253,10 @@ class MigrateDB:
 
         print("""Updating tlm_stream_data_table and trk_stream_data_table
         (accountability data for telemetry and tracking streams)""")
-        self.__update_lastIds()
-        self.__update_stream_data('telemetry', start_time, end_time, self.tlm_last_id)
-        self.__update_stream_data('tracking', start_time, end_time, self.trk_last_id)
+        #self.__update_lastIds()
+        self.__update_stream_data('telemetry', start_time, end_time)
+        self.__update_stream_data('tracking', start_time, end_time)
         print("\r")
-        print("Updating st_sc_list_table (stations and their connected spacecraft)")
-        self.__update_sc_list()
 
 if __name__ == '__main__':
     migrate = MigrateDB()

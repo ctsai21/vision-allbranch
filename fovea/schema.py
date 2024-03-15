@@ -76,5 +76,5 @@ AWS_TRK_STREAM_QUERY = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE ms
 AWS_TLM_STREAM_QUERY_BACKFILL = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s AND msg_time <= NOW() ORDER BY msg_time ASC"
 AWS_TRK_STREAM_QUERY_BACKFILL = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s AND msg_time <= NOW() ORDER BY msg_time ASC"
 
-AWS_TLM_STREAM_QUERY_BACKFILL_TIME_RANGE = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s AND msg_time <= %s ORDER BY msg_time ASC"
-AWS_TRK_STREAM_QUERY_BACKFILL_TIME_RANGE = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND id > %s AND msg_time > %s AND msg_time <= %s ORDER BY msg_time ASC"
+AWS_TLM_STREAM_QUERY_BACKFILL_TIME_RANGE = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'tlm%Series' AND seriesSfduCount > 0 AND msg_time > %s AND msg_time <= %s ORDER BY msg_time ASC"
+AWS_TRK_STREAM_QUERY_BACKFILL_TIME_RANGE = "SELECT id, accountability FROM dcdAcct.raw_acct WHERE msg_type LIKE 'trk%Series' AND seriesSfduCount > 0 AND msg_time > %s AND msg_time <= %s ORDER BY msg_time ASC"
