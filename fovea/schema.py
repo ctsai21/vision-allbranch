@@ -16,7 +16,7 @@ DB_TLM_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS tlm_metrics_data_table(\
     stream_id INT NOT NULL, \
     msgTime DATETIME DEFAULT NULL, msgType ENUM('tlmCompleteDlvSeries', 'tlmTimelyDlvSeries', 'tlmCapSeries') DEFAULT NULL, \
     minLatency DECIMAL(14,3) DEFAULT NULL, avgLatency DECIMAL(14,3) DEFAULT NULL, maxLatency DECIMAL(14,3) DEFAULT NULL, bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
-    FOREIGN KEY (stream_id) REFERENCES tlm_stream_data_table(stream_id)\
+    FOREIGN KEY (stream_id) REFERENCES tlm_stream_data_table(stream_id), INDEX idx_msgTime (msgTime)\
 )"
 DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
     stream_id INT NOT NULL PRIMARY KEY, \
@@ -30,7 +30,7 @@ DB_TRK_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS trk_metrics_data_table(\
     stream_id INT NOT NULL, \
     msgTime DATETIME DEFAULT NULL, msgType ENUM('trkCompleteDlvSeries', 'trkTimelyDlvSeries', 'trkCapSeries') DEFAULT NULL, \
     minLatency DECIMAL(14,3) DEFAULT NULL, avgLatency DECIMAL(14,3) DEFAULT NULL, maxLatency DECIMAL(14,3) DEFAULT NULL, bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
-    FOREIGN KEY (stream_id) REFERENCES trk_stream_data_table(stream_id)\
+    FOREIGN KEY (stream_id) REFERENCES trk_stream_data_table(stream_id), INDEX idx_msgTime (msgTime)\
 )"
 DB_ST_SC_INSERT = "INSERT INTO st_sc_list_table VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"
 DB_TLM_STREAM_INSERT = "INSERT INTO tlm_stream_data_table (\
@@ -56,11 +56,11 @@ DB_TRK_METRICS_INSERT = "INSERT INTO trk_metrics_data_table (\
 DB_TLM_STREAM_SEARCH = "SELECT stream_id FROM tlm_stream_data_table \
     WHERE scId = %s AND msgSrc = %s AND dssId = %s AND equipId = %s AND vsId = %s \
     AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s AND dataRoute = %s \
-    AND dataStartTime = %s AND sessionId = %s"
+    AND dataStartTime = %s AND sessionId = %s LIMIT 1"
 DB_TRK_STREAM_SEARCH = "SELECT stream_id FROM trk_stream_data_table \
     WHERE scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s \
     AND trkChanNum = %s AND dataRoute = %s \
-    AND dataStartTime = %s AND sessionId = %s"
+    AND dataStartTime = %s AND sessionId = %s LIMIT 1"
 
 
 
