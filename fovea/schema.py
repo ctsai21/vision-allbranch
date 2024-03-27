@@ -7,7 +7,7 @@ DB_TLM_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS tlm_stream_data_table(\
     scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, equipId TINYINT DEFAULT NULL, vsId SMALLINT DEFAULT NULL, vcId SMALLINT DEFAULT NULL, pcId TINYINT DEFAULT NULL, \
     dlBand ENUM('*', 'K', 'Ka', 'X', 'S', 'U', '') DEFAULT NULL, dataType ENUM('dsntlm', 'dsnacct', 'dsnbcn', 'misc', '') DEFAULT NULL, \
     dataRoute ENUM('complete', 'expedited', 'cfdp', 'hsf', 'hrll') DEFAULT NULL, dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
-    notif BOOLEAN DEFAULT NULL\
+    notif BOOLEAN DEFAULT NULL, INDEX covering_index (scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, sessionId)\
 )"
 
 # TODO: optimize msgType to a boolean
@@ -23,7 +23,7 @@ DB_TRK_STREAM_TABLE = "CREATE TABLE IF NOT EXISTS trk_stream_data_table(\
     scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, trkType VARCHAR(8), \
     trkSubType ENUM('USRP', 'UCP', 'DCP', 'DSRP', 'ANGLES', 'UPRP', 'DPRP') DEFAULT NULL, trkChanNum TINYINT UNSIGNED DEFAULT NULL, \
     dataRoute ENUM('complete', 'expedited', 'cfdp', 'hsf', 'hrll') DEFAULT NULL, dataStartTime VARCHAR(30), sessionId VARCHAR(20), \
-    notif BOOLEAN DEFAULT NULL\
+    notif BOOLEAN DEFAULT NULL, INDEX covering_index (scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, sessionId)\
 )"
 DB_TRK_METRICS_TABLE = "CREATE TABLE IF NOT EXISTS trk_metrics_data_table(\
     acct_id INT NOT NULL PRIMARY KEY, \
