@@ -456,8 +456,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.tlm_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
         self.__update_timestamps(db_conn, stream_type='telemetry')
@@ -497,8 +497,8 @@ class FoveaModel:
             self.spacecrafts_dict[row[1]].add_stream(stream_info)
             self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
             if msg_time > self.trk_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-5], row[-4], row[-3], row[-2], row[-1]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-3], stream_info['data_route'], msg_time)
+                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('tracking')
         self.__update_timestamps(db_conn, stream_type='tracking')
@@ -673,31 +673,15 @@ class FoveaModel:
 
         db_conn.close()
 
-    def update_trk_stream_notif(self, id, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif):
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        update_query = "UPDATE trk_stream_data_table SET notif = %s WHERE scId = %s \
-            AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s \
-            AND dataRoute = %s AND dataStartTime = %s AND sessionId = %s \
-            AND notif = %s"
-        cursor.execute(update_query,
-        (1, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, sessionId, notif),)
-        db_conn.commit()
-        db_conn.close()
+    def update_trk_stream_notif(self, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataStartTime):
+        trk_stream = [scId, msgSrc, dssId, trkType, trkSubType, trkChanNum]
+        trk_stream_str = str(trk_stream)
+        notified_trk_streams[trk_stream_str] = dataStartTime
 
-    def update_tlm_stream_notif(self, id, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, msgTime, msgType, sessionId, minLatency, avgLatency, maxLatency, bitRate, recordCount, notif):
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        #can i use only stream_id here, why isnt dssid used here
-        update_query = "UPDATE tlm_stream_data_table SET notif = %s \
-            WHERE scId = %s AND msgSrc = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s \
-            AND dataRoute = %s AND dataStartTime = %s AND sessionId = %s AND notif = %s"
-        cursor.execute(update_query,
-        (1, scId, msgSrc, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, sessionId, notif),)
-        db_conn.commit()
-        db_conn.close()
+    def update_tlm_stream_notif(self, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataStartTime):
+        tlm_stream = [scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType]
+        tlm_stream_str = str(tlm_stream)
+        notified_tlm_streams[tlm_stream_str] = dataStartTime
 
     def send_notif(self, email, headers, streams):
         text = """
@@ -891,7 +875,7 @@ class FoveaModel:
                         'record_count': [],
                     }
                     streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[12])
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[12])
         if not stream_type or 'tracking' in stream_type:
             cursor.execute(trk_query, trk_params)
             for row in cursor.fetchall():
@@ -906,6 +890,6 @@ class FoveaModel:
                         'record_count': [],
                     }
                     streams_dict[stream_info['stream_id']] = stream_info
-                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-5], row[-4], row[-3], row[-2], row[-1]], row[9])
+                self.__update_series_data(streams_dict[stream_info['stream_id']]['data'], [row[-6], row[-5], row[-4], row[-3], row[-2]], row[9])
         db_conn.close()
         return list(streams_dict.values())
