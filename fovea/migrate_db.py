@@ -104,12 +104,12 @@ class MigrateDB:
         Set up MariaDB DB and tables if not done already
         st_sc_data_table columns:
         ['msgSrc', 'scId']
-        tlm_stream_data_table columns:
+        tlm_stream_data columns:
         ['stream_id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'sessionId', 'notif']
         tlm_metrics_data columns:
         ['acct_id', 'stream_id', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
-        trk_stream_data_table columns:
+        trk_stream_data columns:
         ['stream_id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'sessionId', 'notif']
         trk_metrics_data columns:
@@ -303,12 +303,12 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(stream_id) FROM tlm_stream_data_table")
+            cursor.execute("SELECT MAX(stream_id) FROM tlm_stream_data")
             self.tlm_last_stream_id = cursor.fetchone()[0]
             if not self.tlm_last_stream_id:
                 self.tlm_last_stream_id = 0
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(stream_id) FROM trk_stream_data_table")
+            cursor.execute("SELECT MAX(stream_id) FROM trk_stream_data")
             self.trk_last_stream_id = cursor.fetchone()[0]
             if not self.trk_last_stream_id:
                 self.trk_last_stream_id = 0
@@ -328,7 +328,7 @@ class MigrateDB:
             start_time = datetime.utcnow() - timedelta(days=config.AWS_DB_MIGRATE_WINDOW)
         if not backfill_hours:
             backfill_hours = config.AWS_DB_MIGRATE_WINDOW*24
-        print("""Updating tlm_stream_data_table and trk_stream_data_table
+        print("""Updating tlm_stream_data and trk_stream_data
         (accountability data for telemetry and tracking streams)""")
         self.__update_lastIds()
         self.__update_last_stream_ids()
