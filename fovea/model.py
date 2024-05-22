@@ -208,10 +208,10 @@ class FoveaModel:
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM tlm_metrics_data_table")
+            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM tlm_metrics_data")
             self.tlm_timestamp = cursor.fetchone()[0]
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM trk_metrics_data_table")
+            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM trk_metrics_data")
             self.trk_timestamp = cursor.fetchone()[0]
 
     def __update_station(self, stid, key, datum):
@@ -312,7 +312,7 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("SELECT * FROM st_sc_list_table")
+        cursor.execute("SELECT * FROM st_sc_list")
         for scid, sc in self.spacecrafts_dict.items():
             sc.remove_all_stations()
         for row in cursor.fetchall():
@@ -424,7 +424,7 @@ class FoveaModel:
 
     async def update_tlm_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
-        Fetch data from MariaDB tlm_stream_data_table and tlm_metrics_data_table and post-process it.
+        Fetch data from MariaDB tlm_stream_data_table and tlm_metrics_data and post-process it.
         selected columns from join_query:
         ['acct_id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
@@ -439,7 +439,7 @@ class FoveaModel:
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
-                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN tlm_metrics_data m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
                      ORDER BY m.msgTime"
         cursor.execute(
@@ -465,7 +465,7 @@ class FoveaModel:
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
-        Fetch data from MariaDB trk_stream_data_table and trk_metrics_data_table and post-process it.
+        Fetch data from MariaDB trk_stream_data_table and trk_metrics_data and post-process it.
         selected columns from join_query:
         ['acct_id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
@@ -480,7 +480,7 @@ class FoveaModel:
                      s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM trk_stream_data_table s \
-                     INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN trk_metrics_data m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
                      ORDER BY m.msgTime"
         cursor.execute(
@@ -514,7 +514,7 @@ class FoveaModel:
 
     def notif_trk_stream_data(self):
         """
-        Fetch data from sqlite trk_stream_data_table and trk_metrics_data_table and post-process it.
+        Fetch data from sqlite trk_stream_data_table and trk_metrics_data and post-process it.
         selected columns from join_query:
         ['acct_id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
@@ -528,7 +528,7 @@ class FoveaModel:
                      s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM trk_stream_data_table s \
-                     INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN trk_metrics_data m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
                      ORDER BY m.msgTime"
         cursor.execute(
@@ -594,7 +594,7 @@ class FoveaModel:
 
     def notif_tlm_stream_data(self):
         """
-        Fetch data from MariaDB tlm_stream_data_table and tlm_metrics_data_table and post-process it.
+        Fetch data from MariaDB tlm_stream_data_table and tlm_metrics_data and post-process it.
         selected columns from join_query:
         ['acct_id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']
@@ -608,7 +608,7 @@ class FoveaModel:
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
-                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN tlm_metrics_data m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
                      ORDER BY m.msgTime"
         cursor.execute(
@@ -733,13 +733,13 @@ class FoveaModel:
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
-                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN tlm_metrics_data m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
         trk_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
                      s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM trk_stream_data_table s \
-                     INNER JOIN trk_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN trk_metrics_data m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
         start_date = start_date.split('T')[0] + 'T00:00:00'
         end_date = end_date.split('T')[0] + 'T23:59:59'
@@ -829,7 +829,7 @@ class FoveaModel:
         trk_subtype: Optional[str] = None,
     ):
         """
-        Fetch filtered stream data from MariaDB tlm_stream_data_table, tlm_metrics_data_table, trk_stream_data_table, and trk_metrics_data_table
+        Fetch filtered stream data from MariaDB tlm_stream_data_table, tlm_metrics_data, trk_stream_data_table, and trk_metrics_data
         selected columns from tlm_query:
         ['acct_id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'msgTime', 'msgType', 'sessionId', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount', 'notif']

@@ -107,22 +107,22 @@ class MigrateDB:
         tlm_stream_data_table columns:
         ['stream_id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'sessionId', 'notif']
-        tlm_metrics_data_table columns:
+        tlm_metrics_data columns:
         ['acct_id', 'stream_id', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         trk_stream_data_table columns:
         ['stream_id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'sessionId', 'notif']
-        trk_metrics_data_table columns:
+        trk_metrics_data columns:
         ['acct_id', 'stream_id', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         """
         cursor = self.db_conn.cursor()
         cursor.execute("CREATE DATABASE IF NOT EXISTS %s" % self.db_name)
         cursor.execute("USE %s" % self.db_name)
-        cursor.execute(schema.DB_ST_SC_TABLE)
-        cursor.execute(schema.DB_TLM_STREAM_TABLE)
-        cursor.execute(schema.DB_TLM_METRICS_TABLE)
-        cursor.execute(schema.DB_TRK_STREAM_TABLE)
-        cursor.execute(schema.DB_TRK_METRICS_TABLE)
+        cursor.execute(schema.DB_ST_SC)
+        cursor.execute(schema.DB_TLM_STREAM)
+        cursor.execute(schema.DB_TLM_METRICS)
+        cursor.execute(schema.DB_TRK_STREAM)
+        cursor.execute(schema.DB_TRK_METRICS)
 
     def __acct_parse(self, id, raw_acct, stream_type, cursor):
         result_stream = {}
@@ -212,7 +212,7 @@ class MigrateDB:
             station = station[0]
             #sys.stdout.write("Processing Station: %s\n" % (station))
             #sys.stdout.write("Station type: %s\n" % (type(station)))
-            cursor.execute("TRUNCATE TABLE st_sc_list_table")
+            cursor.execute("TRUNCATE TABLE st_sc_list")
             awscursor.execute(scft_query, (station ,start_time))
             scft = awscursor.fetchall()
             # print("SC AWS SC query: %s" %(awscursor._executed))
@@ -289,12 +289,12 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(acct_id) FROM tlm_metrics_data_table")
+            cursor.execute("SELECT MAX(acct_id) FROM tlm_metrics_data")
             self.tlm_last_id = cursor.fetchone()[0]
             if not self.tlm_last_id:
                 self.tlm_last_id = 0
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(acct_id) FROM trk_metrics_data_table")
+            cursor.execute("SELECT MAX(acct_id) FROM trk_metrics_data")
             self.trk_last_id = cursor.fetchone()[0]
             if not self.trk_last_id:
                 self.trk_last_id = 0
@@ -335,7 +335,7 @@ class MigrateDB:
         self.__update_stream_data('telemetry', start_time, self.tlm_last_id)
         self.__update_stream_data('tracking', start_time, self.trk_last_id)
         print("\r")
-        print("Updating st_sc_list_table (stations and their connected spacecraft)")
+        print("Updating st_sc_list (stations and their connected spacecraft)")
         self.__update_sc_list()
 
 if __name__ == '__main__':
