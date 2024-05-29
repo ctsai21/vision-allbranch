@@ -104,15 +104,15 @@ class MigrateDB:
         Set up MariaDB DB and tables if not done already
         st_sc_data_table columns:
         ['msgSrc', 'scId']
-        tlm_stream_data columns:
+        tlm_stream columns:
         ['stream_id', 'scId', 'msgSrc', 'dssId', 'equipId', 'vsId', 'vcId', 'pcId', 'dlBand', 'dataType', 'dataRoute',
         'dataStartTime', 'sessionId', 'notif']
-        tlm_metrics_data columns:
+        tlm_metrics columns:
         ['acct_id', 'stream_id', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
-        trk_stream_data columns:
+        trk_stream columns:
         ['stream_id', 'scId', 'msgSrc', 'dssId', 'trkType', 'trkSubType', 'trkChanNum', 'dataRoute', 'dataStartTime',
         'sessionId', 'notif']
-        trk_metrics_data columns:
+        trk_metrics columns:
         ['acct_id', 'stream_id', 'msgTime', 'msgType', 'minLatency', 'avgLatency', 'maxLatency', 'bitRate', 'recordCount']
         """
         cursor = self.db_conn.cursor()
@@ -250,12 +250,12 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(acct_id) FROM tlm_metrics_data")
+            cursor.execute("SELECT MAX(acct_id) FROM tlm_metrics")
             self.tlm_last_id = cursor.fetchone()[0]
             if not self.tlm_last_id:
                 self.tlm_last_id = 0
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(acct_id) FROM trk_metrics_data")
+            cursor.execute("SELECT MAX(acct_id) FROM trk_metrics")
             self.trk_last_id = cursor.fetchone()[0]
             if not self.trk_last_id:
                 self.trk_last_id = 0
@@ -264,12 +264,12 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(stream_id) FROM tlm_stream_data")
+            cursor.execute("SELECT MAX(stream_id) FROM tlm_stream")
             self.tlm_last_stream_id = cursor.fetchone()[0]
             if not self.tlm_last_stream_id:
                 self.tlm_last_stream_id = 0
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(stream_id) FROM trk_stream_data")
+            cursor.execute("SELECT MAX(stream_id) FROM trk_stream")
             self.trk_last_stream_id = cursor.fetchone()[0]
             if not self.trk_last_stream_id:
                 self.trk_last_stream_id = 0
@@ -295,7 +295,7 @@ class MigrateDB:
         if not backfill_start:
             backfill_hours = config.AWS_DB_MIGRATE_WINDOW*24
 
-        print("""Updating tlm_stream_data and trk_stream_data
+        print("""Updating tlm_stream and trk_stream
         (accountability data for telemetry and tracking streams)""")
         # self.__update_lastIds() not needed for migrate_db_timerange
         self.__update_last_stream_ids()
