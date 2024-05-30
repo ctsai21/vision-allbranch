@@ -312,7 +312,7 @@ class FoveaModel:
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("SELECT * FROM st_sc_list")
+        cursor.execute("SELECT * FROM station_scft")
         for scid, sc in self.spacecrafts_dict.items():
             sc.remove_all_stations()
         for row in cursor.fetchall():

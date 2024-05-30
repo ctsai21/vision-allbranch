@@ -212,7 +212,7 @@ class MigrateDB:
             station = station[0]
             #sys.stdout.write("Processing Station: %s\n" % (station))
             #sys.stdout.write("Station type: %s\n" % (type(station)))
-            cursor.execute("TRUNCATE TABLE st_sc_list")
+            cursor.execute("TRUNCATE TABLE station_scft")
             awscursor.execute(scft_query, (station ,start_time))
             scft = awscursor.fetchall()
             # print("SC AWS SC query: %s" %(awscursor._executed))
@@ -335,7 +335,7 @@ class MigrateDB:
         self.__update_stream_data('telemetry', start_time, self.tlm_last_id)
         self.__update_stream_data('tracking', start_time, self.trk_last_id)
         print("\r")
-        print("Updating st_sc_list (stations and their connected spacecraft)")
+        print("Updating station_scft (stations and their connected spacecraft)")
         self.__update_sc_list()
 
 if __name__ == '__main__':

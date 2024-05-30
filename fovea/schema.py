@@ -1,7 +1,7 @@
 DB_NAME = 'fovea'
 DB_TLM_STREAM_COLS = 19
 DB_TRK_STREAM_COLS = 16
-DB_ST_SC = "CREATE TABLE IF NOT EXISTS st_sc_list(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
+DB_ST_SC = "CREATE TABLE IF NOT EXISTS station_scft(msgSrc VARCHAR(20) PRIMARY KEY, scId VARCHAR(200))"
 DB_TLM_STREAM = "CREATE TABLE IF NOT EXISTS tlm_stream(\
     stream_id INT NOT NULL PRIMARY KEY, \
     scId MEDIUMINT DEFAULT NULL, msgSrc VARCHAR(20), dssId TINYINT UNSIGNED DEFAULT NULL, equipId TINYINT DEFAULT NULL, vsId SMALLINT DEFAULT NULL, vcId SMALLINT DEFAULT NULL, pcId TINYINT DEFAULT NULL, \
@@ -32,7 +32,7 @@ DB_TRK_METRICS = "CREATE TABLE IF NOT EXISTS trk_metrics(\
     minLatency DECIMAL(14,3) DEFAULT NULL, avgLatency DECIMAL(14,3) DEFAULT NULL, maxLatency DECIMAL(14,3) DEFAULT NULL, bitRate INT UNSIGNED DEFAULT NULL, recordCount INT UNSIGNED DEFAULT NULL, \
     FOREIGN KEY (stream_id) REFERENCES trk_stream(stream_id), INDEX idx_msgTime (msgTime)\
 )"
-DB_ST_SC_INSERT = "INSERT INTO st_sc_list VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"
+DB_ST_SC_INSERT = "INSERT INTO station_scft VALUES(%s,%s) ON DUPLICATE KEY UPDATE scId=%s"
 DB_TLM_STREAM_INSERT = "INSERT INTO tlm_stream (\
     scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataRoute, dataStartTime, sessionId, \
     stream_id, notif\

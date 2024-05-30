@@ -176,7 +176,7 @@ class AWSDBThread(Thread):
         self.logger.debug("SC AWS ST query returned %d rows" %(awscursor.rowcount))
         for (station) in stations:
             station = station[0]
-            cursor.execute("TRUNCATE TABLE st_sc_list")
+            cursor.execute("TRUNCATE TABLE station_scft")
             awscursor.execute(scft_query, (station, start_time))
             scft = awscursor.fetchall()
             self.logger.debug("SC AWS SC query: %s" %(awscursor._executed))
