@@ -4,3 +4,4 @@ mariadb
 fastapi-utils
 python-dotenv
 mysql-connector-python
+tabulate
