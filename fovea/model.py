@@ -7,6 +7,7 @@ import mariadb
 import copy
 import smtplib
 import ssl
+from sqlalchemy import create_engine
 
 from time import sleep
 from getpass import getpass
@@ -40,6 +41,10 @@ def_latency = {
 
 # 45 min stream inactivity window
 inactive_window = '0:45:0'
+
+def init_orm(username, password, hostname, dbname):
+    engine = create_engine(f'mysql+pymysql://{username}:{password}@{hostname}/{dbname}?charset=utf8mb4')
+    return engine
 
 class FoveaModel:
     """
