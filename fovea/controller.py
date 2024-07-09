@@ -1,6 +1,7 @@
 import logging
 import sys
 import atexit
+import asyncio
 
 from model import FoveaModel
 
@@ -16,6 +17,7 @@ class FoveaController:
         self.model = FoveaModel()
         self.model.backfill_db()
         self.model.start_worker()
+        self.lock = asyncio.Lock()
         atexit.register(self.shutdown)
 
     def __clean_channels(self):
@@ -79,12 +81,15 @@ class FoveaController:
         self.__clean_channels()
 
     async def update_all_data(self):
-        self.model.update_sc_list()
-        self.model.clear_sc_streams()
-        self.model.clear_bitrate()
-        self.model.clear_latency()
-        await self.model.update_tlm_stream_data(self.broadcast)
-        await self.model.update_trk_stream_data(self.broadcast)
+        async with self.lock:
+            self.logger.debug('Lock acquired by update_all_data')
+            self.model.update_sc_list()
+            self.model.clear_sc_streams()
+            self.model.clear_bitrate()
+            self.model.clear_latency()
+            await self.model.update_tlm_stream_data(self.broadcast)
+            await self.model.update_trk_stream_data(self.broadcast)
+        self.logger.debug('Lock released by update_all_data')
 
     async def notif_all_data(self):
         await self.model.notif_stream_data(self.broadcast)
