@@ -559,16 +559,21 @@ class FoveaModel:
             msgTime = row[9]
             msgType = row[10]
             streamId = row[0]
+            notif = row[17]
+            dssId = row[3]
+            trkType = row[4]
+            trkSubtype = row[5]
+            trkChanNum = row[6]
+            dataStartTime = row[8]
 
             if("Cap" in msgType):
                 msgType = "Capture"
             elif("Dlv" in msgType):
                 msgType = "Delivery"
 
-            check_notif_stream = str([row[1], row[2], row[3], row[4], row[5], row[6]])
-
-            if(float(maxLatency) >= threshold and check_notif_stream not in notified_trk_streams):
-                stream = [msgSrcSplit[0], msgSrcSplit[1], msgTime, scid, route, maxLatency, str(threshold), row[3], msgType, row[4], row[5], row[6], row[8]]
+            if(float(maxLatency) >= threshold and int(notif) == 0):
+                stream = [msgSrcSplit[0], msgSrcSplit[1], msgTime, scid, route, maxLatency, str(threshold), dssId, msgType, trkType, trkSubtype, trkChanNum, dataStartTime]
+                
                 for email in trkEmailStreamsDict:
                     trkStreamList = trkEmailStreamsDict.get(email)
 
@@ -585,7 +590,7 @@ class FoveaModel:
                                 if(stream not in curStream):
                                     curStream.append(stream)
                                 streamsByEmail.update({email: curStream})
-                            self.update_trk_stream_notif(row[1], row[2], row[3], row[4], row[5], row[6], row[8])
+                            self.update_trk_stream_notif(scid, msgSrc, dssId, trkType, trkSubtype, trkChanNum, route, dataStartTime, 1)
         db_conn.commit()
         for email in streamsByEmail:
             self.send_notif(email, headers, streamsByEmail[email])
@@ -639,16 +644,23 @@ class FoveaModel:
             msgType = row[13]
             route = row[10]
             vsId = row[5]
+            vcId = row[6]
+            equipId = row[4]
+            pcId = row[7]
+            dlBand = row[8]
+            dataType = row[9]
+            dataStartTime = row[11]
+            dssId = row[3]
+            notif = row[20]
 
             if("Cap" in msgType):
                 msgType = "Capture"
             elif("Dlv" in msgType):
                 msgType = "Delivery"
 
-            check_notif_stream = str([row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9]])
-
-            if(float(maxLatency) >= threshold and check_notif_stream not in notified_tlm_streams):
-                stream = [msgSrcSplit[0], msgSrcSplit[1], msgTime, scid, route, maxLatency, str(threshold), row[4], row[5], row[6], row[7], row[8], msgType, row[9], row[11]]
+            if(float(maxLatency) >= threshold and int(notif) == 0):
+                stream = [msgSrcSplit[0], msgSrcSplit[1], msgTime, scid, route, maxLatency, str(threshold), equipId, vsId, vcId, pcId, dlBand, msgType, dataType, dataStartTime]
+                
                 for email in tlmEmailStreamsDict:
                     tlmStreamList = tlmEmailStreamsDict.get(email)
 
@@ -665,7 +677,7 @@ class FoveaModel:
                                 if(stream not in curStream):
                                     curStream.append(stream)
                                 streamsByEmail.update({email: curStream})
-                            self.update_tlm_stream_notif(row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[11])
+                            self.update_tlm_stream_notif(scid, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataStartTime)
 
         db_conn.commit()
         for email in streamsByEmail:
@@ -673,15 +685,25 @@ class FoveaModel:
 
         db_conn.close()
 
-    def update_trk_stream_notif(self, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataStartTime):
-        trk_stream = [scId, msgSrc, dssId, trkType, trkSubType, trkChanNum]
-        trk_stream_str = str(trk_stream)
-        notified_trk_streams[trk_stream_str] = dataStartTime
+    def update_trk_stream_notif(self, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime, notif):
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute("UPDATE trk_stream SET notif = %s \
+            WHERE scId = %s AND msgSrc = %s AND dssId = %s AND trkType = %s AND trkSubType = %s AND trkChanNum = %s AND dataRoute = %s AND dataStartTime = %s",
+            (1, scId, msgSrc, dssId, trkType, trkSubType, trkChanNum, dataRoute, dataStartTime),)
+        db_conn.commit()
+        db_conn.close()
 
     def update_tlm_stream_notif(self, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataStartTime):
-        tlm_stream = [scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType]
-        tlm_stream_str = str(tlm_stream)
-        notified_tlm_streams[tlm_stream_str] = dataStartTime
+        db_conn = self.__get_db_connection()
+        cursor = db_conn.cursor()
+        cursor.execute("USE %s" % schema.DB_NAME)
+        cursor.execute("UPDATE tlm_stream SET notif = %s \
+            WHERE scId = %s AND msgSrc = %s AND dssId = %s AND equipId = %s AND vsId = %s AND vcId = %s AND pcId = %s AND dlBand = %s AND dataType = %s AND dataStartTime = %s",
+            (1, scId, msgSrc, dssId, equipId, vsId, vcId, pcId, dlBand, dataType, dataStartTime),)
+        db_conn.commit()
+        db_conn.close()
 
     def send_notif(self, email, headers, streams):
         text = """
