@@ -7,7 +7,10 @@ import mariadb
 import copy
 import smtplib
 import ssl
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, URL, select, func
+from sqlalchemy.orm import Session
+from stream_message import TelemStreamMessage, TrackingStreamMessage
+from metric_message import TelemMetricMessage, TrackingMetricMessage
 
 from time import sleep
 from getpass import getpass
@@ -42,8 +45,19 @@ def_latency = {
 # 45 min stream inactivity window
 inactive_window = '0:45:0'
 
-def init_orm(username, password, hostname, dbname):
-    engine = create_engine(f'mysql+pymysql://{username}:{password}@{hostname}/{dbname}?charset=utf8mb4')
+engine = None
+def init_orm(username, password, host, database, port=3306):
+    global engine, session
+    connect_url = URL.create(
+        "mysql+pymysql",
+        username=username,
+        password=password,
+        host=host,
+        port=port,
+        database=database,
+        charset='utf8mb4'
+    )
+    engine = create_engine(connect_url)
     return engine
 
 class FoveaModel:
@@ -145,6 +159,7 @@ class FoveaModel:
         return cred
 
     def __get_db_connection(self):
+        init_orm(self.db_cred['user'], self.db_cred['pass'], config.DB_HOST, schema.DB_NAME, config.DB_PORT)
         db_conn = mariadb.connect(
             user=self.db_cred['user'],
             password=self.db_cred['pass'],
@@ -206,15 +221,16 @@ class FoveaModel:
         for channel in self.channels:
             self.channel_data[scid + '.' + channel['id']] = []
 
-    def __update_timestamps(self, db_conn, stream_type=None):
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
+    def __update_timestamps(self, stream_type=None):
+        global engine
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM tlm_metrics_data_table")
-            self.tlm_timestamp = cursor.fetchone()[0]
+            with engine.connect() as conn:
+                result = conn.execute(select(func.strftime(func.max(TelemMetricMessage.msgTime), '%Y-%m-%dT%H:%i:%s')))
+                self.tlm_timestamp = result.scalars().one()
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT DATE_FORMAT(MAX(msgTime), '%Y-%m-%dT%H:%i:%s') FROM trk_metrics_data_table")
-            self.trk_timestamp = cursor.fetchone()[0]
+            with engine.connect() as conn:
+                result = conn.execute(select(func.strftime(func.max(TrackingMetricMessage.msgTime), '%Y-%m-%dT%H:%i:%s')))
+                self.trk_timestamp, = result.scalars().one()
 
     def __update_station(self, stid, key, datum):
         if stid not in self.stations_dict:
@@ -462,7 +478,7 @@ class FoveaModel:
                 self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
         self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
-        self.__update_timestamps(db_conn, stream_type='telemetry')
+        self.__update_timestamps(stream_type='telemetry')
         db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
