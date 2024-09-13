@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, URL, select, func
 from sqlalchemy.orm import Session
 from stream_message import TelemStreamMessage, TrackingStreamMessage
 from metric_message import TelemMetricMessage, TrackingMetricMessage
+from station_spacecraft import StationSpacecraft
 
 from time import sleep
 from getpass import getpass
@@ -327,30 +328,26 @@ class FoveaModel:
         Refresh stream data for spacecraft that are still associated with any stations.
         """
         self.logger.debug('Querying spacecraft list...')
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        cursor.execute("SELECT * FROM st_sc_list_table")
-        for scid, sc in self.spacecrafts_dict.items():
-            sc.remove_all_stations()
-        for row in cursor.fetchall():
-            msgsrc = row[0]
-            scids = row[1].split(',')
-            stid = re.sub(r'.*\@', '', msgsrc).lower()
-            self.__update_station(stid, 'scid', scids)
-            for scid in scids:
-                if scid not in self.spacecrafts_dict:
-                    self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
-                self.spacecrafts_dict[scid].add_station(stid)
-        temp_streams_dict = {}
-        for scid, sc in self.spacecrafts_dict.items():
-            if sc.get_all_stations():
-                for stream in sc.get_all_streams():
-                    stream_id = stream['stream_id']
-                    if stream_id in self.streams_dict:
-                        temp_streams_dict[stream_id] = self.streams_dict[stream_id]
-        self.streams_dict = temp_streams_dict
-        db_conn.close()
+        with engine.connect() as conn:
+            result = conn.execute(select(StationSpacecraft))
+            for scid, sc in self.spacecrafts_dict.items():
+                sc.remove_all_stations()
+            for station_spacecraft in result:
+                scids = station_spacecraft.scId.split(',')
+                stid = re.sub(r'.*\@', '', station_spacecraft.msgSrc).lower()
+                self.__update_station(stid, 'scid', scids)
+                for scid in scids:
+                    if scid not in self.spacecrafts_dict:
+                        self.spacecrafts_dict[scid] = Spacecraft(id=scid, name=f'spacecraft{scid}')
+                    self.spacecrafts_dict[scid].add_station(stid)
+            temp_streams_dict = {}
+            for scid, sc in self.spacecrafts_dict.items():
+                if sc.get_all_stations():
+                    for stream in sc.get_all_streams():
+                        stream_id = stream['stream_id']
+                        if stream_id in self.streams_dict:
+                            temp_streams_dict[stream_id] = self.streams_dict[stream_id]
+            self.streams_dict = temp_streams_dict
 
     def clear_sc_streams(self):
         """
