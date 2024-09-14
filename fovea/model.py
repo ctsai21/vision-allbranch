@@ -16,7 +16,7 @@ from station_spacecraft import StationSpacecraft
 from time import sleep
 from getpass import getpass
 from calendar import timegm
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from threading import Timer
 from typing import Dict, List, Callable, Optional, Awaitable
 
@@ -353,7 +353,7 @@ class FoveaModel:
         """
         Remove streams associated with all spacecraft
         """
-        for scid, sc in self.spacecrafts_dict.items():
+        for _, sc in self.spacecrafts_dict.items():
             sc.remove_all_streams()
 
     def clear_bitrate(self):
@@ -373,7 +373,7 @@ class FoveaModel:
                     if route_dict['timestamp'] == 0:
                         route_dict['latency'] = 0
                         continue
-                    if datetime.strptime(route_dict['timestamp'], '%Y-%m-%dT%H:%M:%S')  < datetime.utcnow() - timedelta(minutes=5):
+                    if datetime.strptime(route_dict['timestamp'], '%Y-%m-%dT%H:%M:%S')  < datetime.now(timezone.utc) - timedelta(minutes=5):
                         self.station_latency_dict[stid][s_type][data_route]['latency'] = 0
                         self.station_latency_dict[stid][s_type][data_route]['timestamp'] = 0
 
