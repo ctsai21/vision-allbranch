@@ -1,10 +1,14 @@
 import enum
+from typing import List
 
-from sqlalchemy import Integer, String, ForeignKey, Enum
+from sqlalchemy import String, Enum
 from sqlalchemy.dialects.mysql import (MEDIUMINT, SMALLINT, TINYINT)
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import relationship
+
+from metric_message import TelemMetricMessage, TrackingMetricMessage
 
 class DataRoute(enum.Enum):
     complete = 1
@@ -41,27 +45,35 @@ class TrackingSubType(enum.Enum):
 class Base(DeclarativeBase):
     pass
 
-class StreamMessage(Base):
-    stream_id = mapped_column(Integer, primary_key=True)
-    scId: Mapped[MEDIUMINT]
-    msgSrc: Mapped[String(20)]
-    dssId: Mapped[TINYINT(unsigned=True)]
-    dataRoute: Mapped[Enum(DataRoute)]
-    dataStartTime: Mapped[String(30)]
-    sessionId: Mapped[String(20)]
-    notif: Mapped[bool]
-
-class TelemStreamMessage(StreamMessage):
+class TelemStreamMessage(Base):
     __tablename__ = "tlm_stream_data_table"
-    equipId: Mapped[TINYINT(display_width=4)]
-    vsId: Mapped[SMALLINT(display_width=6)]
-    vcId: Mapped[SMALLINT(display_width=6)]
-    pcId: Mapped[TINYINT(display_width=4)]
-    dlBand: Mapped[Enum(DownlinkBand, values_callabe=lambda x: [i.value for i in x])]
-    dataType: Mapped[Enum(DataType, values_callabe=lambda x: [i.value for i in x])]
+    stream_id: Mapped[int] = mapped_column(primary_key=True)
+    scId: Mapped[int] = MEDIUMINT()
+    msgSrc: Mapped[str]
+    dssId: Mapped[int] = TINYINT(unsigned=True)
+    dataRoute: Mapped[DataRoute]
+    dataStartTime: Mapped[str]
+    sessionId: Mapped[str]
+    notif: Mapped[bool]
+    equipId: Mapped[int] = TINYINT(display_width=4)
+    vsId: Mapped[int] = SMALLINT(display_width=6)
+    vcId: Mapped[int] = SMALLINT(display_width=6)
+    pcId: Mapped[int] = TINYINT(display_width=4)
+    dlBand: Mapped[DownlinkBand] = Enum(DownlinkBand, values_callabe=lambda x: [i.value for i in x])
+    dataType: Mapped[DataType] = Enum(DataType, values_callabe=lambda x: [i.value for i in x])
+    metrics: Mapped[List["TelemMetricMessage"]] = relationship()
 
-class TrackingStreamMessage(StreamMessage):
+class TrackingStreamMessage(Base):
     __tablename__ = "trk_stream_data_table"
-    trkType: Mapped[String(8)]
-    trkSubType: Mapped[Enum(TrackingSubType)]
-    trkChanNum: Mapped[TINYINT(display_width=3, unsigned=True)]
+    stream_id: Mapped[int] = mapped_column(primary_key=True)
+    scId: Mapped[int] = MEDIUMINT()
+    msgSrc: Mapped[str]
+    dssId: Mapped[int] = TINYINT(unsigned=True)
+    dataRoute: Mapped[DataRoute]
+    dataStartTime: Mapped[str]
+    sessionId: Mapped[str]
+    notif: Mapped[bool]
+    trkType: Mapped[str] = String(8)
+    trkSubType: Mapped[TrackingSubType] = Enum(TrackingSubType)
+    trkChanNum: Mapped[int] = TINYINT(display_width=3, unsigned=True)
+    metrics: Mapped[List["TrackingMetricMessage"]] = relationship()

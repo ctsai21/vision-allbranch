@@ -55,8 +55,7 @@ def init_orm(username, password, host, database, port=3306):
         password=password,
         host=host,
         port=port,
-        database=database,
-        charset='utf8mb4'
+        database=database
     )
     engine = create_engine(connect_url)
     return engine
@@ -377,63 +376,65 @@ class FoveaModel:
                         self.station_latency_dict[stid][s_type][data_route]['latency'] = 0
                         self.station_latency_dict[stid][s_type][data_route]['timestamp'] = 0
 
-    def __parse_stream_info(self, data_row, stream_type):
-        if stream_type == 'telemetry':
-            if data_row[8] == None:
-                temp = list(data_row)
-                temp[8] = "*"
-                data_row = tuple(temp)
+    def __parse_stream_info(self, stream, metric):
+        """
+        'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
+        'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
+        """
+        if isinstance(stream, TelemStreamMessage):
+            if stream.dlBand == None:
+                stream.dlBand = "*"
             stream_id = '.'.join((
-                'tlm', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
-                data_row[6], data_row[7], data_row[8], data_row[9], data_row[10],
-                data_row[11].rsplit('.', 1)[0], data_row[13], data_row[14]
+                'tlm', stream.scId, stream.msgSrc, stream.dssId, stream.equipId, stream.vsId,
+                stream.vcId, stream.pcId, stream.dlBand, stream.dataType, stream.dataRoute,
+                stream.dataStartTime.rsplit('.', 1)[0], metric.msgType, stream.sessionId
             )).lower()
             info = {
                 'stream_id': stream_id,
-                'stream_type': stream_type,
-                'msg_type': data_row[13],
-                'cap_or_dlv': 'capture' if 'cap' in data_row[13].lower() else 'delivery',
-                'data_route': data_row[10],
-                'sc_id': data_row[1],
-                'msg_src': data_row[2],
-                'dss_id': data_row[3],
-                'session_id': data_row[14],
-                'start_time': data_row[11],
-                'equip_id': data_row[4],
-                'vs_id': data_row[5],
-                'vc_id': data_row[6],
-                'pc_id': data_row[7],
-                'dl_band': data_row[8],
-                'data_type': data_row[9],
+                'stream_type': 'telemetry',
+                'msg_type': metric.msgType,
+                'cap_or_dlv': 'capture' if 'cap' in metric.msgType.lower() else 'delivery',
+                'data_route': stream.dataRoute,
+                'sc_id': stream.scId,
+                'msg_src': stream.msgSrc,
+                'dss_id': stream.dssId,
+                'session_id': stream.sessionId,
+                'start_time': stream.dataStartTime,
+                'equip_id': stream.equipId,
+                'vs_id': stream.vsId,
+                'vc_id': stream.vcId,
+                'pc_id': stream.pcId,
+                'dl_band': stream.dlBand,
+                'data_type': stream.dataType,
                 'trk_type': None,
                 'trk_subtype': None,
                 'trk_chan_num': None,
             }
-        else:
+        elif isinstance(stream, TrackingStreamMessage):
             stream_id = '.'.join((
-                'trk', data_row[1], data_row[2], data_row[3], data_row[4], data_row[5],
-                data_row[6], data_row[7], data_row[8].rsplit('.', 1)[0], data_row[10], data_row[11]
+                'trk', stream.scId , stream.msgSrc, stream.dssId, stream.trkType, stream.trkSubType,
+                stream.trkChanNum, stream.dataRoute, stream.dataStartTime.rsplit('.', 1)[0], metric.msgType, stream.sessionId
             )).lower()
             info = {
                 'stream_id': stream_id,
-                'stream_type': stream_type,
-                'msg_type': data_row[10],
-                'cap_or_dlv': 'capture' if 'cap' in data_row[10].lower() else 'delivery',
-                'data_route': data_row[7],
-                'sc_id': data_row[1],
-                'msg_src': data_row[2],
-                'dss_id': data_row[3],
-                'session_id': data_row[11],
-                'start_time': data_row[8],
+                'stream_type': 'tracking',
+                'msg_type': metric.msgType,
+                'cap_or_dlv': 'capture' if 'cap' in metric.msgType else 'delivery',
+                'data_route': stream.dataRoute,
+                'sc_id': stream.scId,
+                'msg_src': stream.msgSrc,
+                'dss_id': stream.dssId,
+                'session_id': stream.sessionId,
+                'start_time': stream.dataStartTime,
                 'equip_id': None,
                 'vs_id': None,
                 'vc_id': None,
                 'pc_id': None,
                 'dl_band': None,
                 'data_type': None,
-                'trk_type': data_row[4],
-                'trk_subtype': data_row[5],
-                'trk_chan_num': data_row[6],
+                'trk_type': stream.trkType,
+                'trk_subtype': stream.trkSubType,
+                'trk_chan_num': stream.trkChanNum,
             }
         return info
 
@@ -447,6 +448,19 @@ class FoveaModel:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tlm stream list...')
+        with engine.connect() as conn:
+            result = conn.execute(select(TelemStreamMessage))
+            for telem_stream in result:
+                if not self.tlm_timestamp:
+                    self.tlm_timestamp = telem_stream.msgTime
+                stid = re.sub(r'.*\@', '', telem_stream.msgSrc).lower()
+                for metric in telem_stream.metrics:
+                    stream_info = self.__parse_stream_info(telem_stream, metric)
+                self.spacecrafts_dict[stream.scId].add_stream(stream_info)
+                self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
+                if msg_time > self.tlm_timestamp:
+                    await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
+                    self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)

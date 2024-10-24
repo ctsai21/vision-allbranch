@@ -1,6 +1,7 @@
 uvicorn[standard]
 splunk-sdk
 mariadb
+fastapi
 fastapi-utils
 python-dotenv
 mysql-connector-python

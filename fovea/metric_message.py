@@ -1,7 +1,7 @@
 import enum
 
-from sqlalchemy import Integer, String, ForeignKey, Enum, DateTime, DECIMAL
-from sqlalchemy.dialects.mysql import (MEDIUMINT, SMALLINT, TINYINT)
+from datetime import datetime
+from sqlalchemy import Integer, Enum, DateTime, Float, ForeignKey
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
@@ -19,21 +19,28 @@ class TrackingMessageType(enum.Enum):
 class Base(DeclarativeBase):
     pass
 
-
-class MetricMessage(Base):
-    acct_id = mapped_column(Integer, primary_key=True)
-    stream_id: Mapped[Integer]
-    msgTime: Mapped[DateTime]
-    minLatency: Mapped[DECIMAL(precision=14, scale=3)]
-    avgLatency: Mapped[DECIMAL(precision=14, scale=3)]
-    maxLatency: Mapped[DECIMAL(precision=14, scale=3)]
-    bitRate: Mapped[Integer(display_width=10, unsigned=True)]
-    recordCount: Mapped[Integer(unsigned=True)]
-
-class TelemMetricMessage(MetricMessage):
+class TelemMetricMessage(Base):
     __tablename__ = "tlm_metrics_data_table"
-    msgType: Mapped[Enum(TelemMessageType)]
+    acct_id: Mapped[int] = mapped_column(primary_key=True)
+    stream_id: Mapped[int]
+    msgTime: Mapped[datetime]
+    minLatency: Mapped[float]
+    avgLatency: Mapped[float]
+    maxLatency: Mapped[float]
+    bitRate: Mapped[int]
+    recordCount: Mapped[int]
+    msgType: Mapped[TelemMessageType]
+    stream_id: Mapped[int] = mapped_column(ForeignKey("tlm_stream_data_table.stream_id"))
 
-class TrackingMetricMessage(MetricMessage):
+class TrackingMetricMessage(Base):
     __tablename__ = "trk_metrics_data_table"
-    msgType: Mapped[Enum(TrackingMessageType)]
+    acct_id: Mapped[int] = mapped_column(primary_key=True)
+    stream_id: Mapped[int]
+    msgTime: Mapped[datetime]
+    minLatency: Mapped[float]
+    avgLatency: Mapped[float]
+    maxLatency: Mapped[float]
+    bitRate: Mapped[int]
+    recordCount: Mapped[int]
+    msgType: Mapped[TrackingMessageType]
+    stream_id: Mapped[int] = mapped_column(ForeignKey("trk_stream_data_table.stream_id"))
