@@ -149,7 +149,10 @@ class FoveaModel:
             host=config.DB_HOST,
             port=config.DB_PORT,
         )
-        return db_conn
+        cursor = db_conn.cursor()
+        cursor.execute("SET SESSION wait_timeout=600")  # Set wait_timeout to 10 minutes (600 seconds)
+        cursor.close()
+        return db_conn # Note any future cursor created from the returned db_conn will inherit the 10 minutes timeout setting
 
     def shutdown(self):
         """
