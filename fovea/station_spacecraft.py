@@ -8,6 +8,6 @@ class Base(DeclarativeBase):
 
 
 class StationSpacecraft(Base):
-    __tablename__ = "st_sc_list_table"
+    __tablename__ = "station_scft"
     msgSrc: Mapped[str] = mapped_column(primary_key=True)
     scId: Mapped[str]

@@ -212,7 +212,7 @@ class MigrateDB:
             station = station[0]
             #sys.stdout.write("Processing Station: %s\n" % (station))
             #sys.stdout.write("Station type: %s\n" % (type(station)))
-            cursor.execute("TRUNCATE TABLE st_sc_list_table")
+            cursor.execute("TRUNCATE TABLE station_scft")
             awscursor.execute(scft_query, (station ,start_time))
             scft = awscursor.fetchall()
             # print("SC AWS SC query: %s" %(awscursor._executed))
@@ -289,12 +289,12 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(acct_id) FROM tlm_metrics_data_table")
+            cursor.execute("SELECT MAX(acct_id) FROM tlm_metrics")
             self.tlm_last_id = cursor.fetchone()[0]
             if not self.tlm_last_id:
                 self.tlm_last_id = 0
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(acct_id) FROM trk_metrics_data_table")
+            cursor.execute("SELECT MAX(acct_id) FROM trk_metrics")
             self.trk_last_id = cursor.fetchone()[0]
             if not self.trk_last_id:
                 self.trk_last_id = 0
@@ -303,12 +303,12 @@ class MigrateDB:
         cursor = self.db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
         if stream_type == 'telemetry' or not stream_type:
-            cursor.execute("SELECT MAX(stream_id) FROM tlm_stream_data_table")
+            cursor.execute("SELECT MAX(stream_id) FROM tlm_stream")
             self.tlm_last_stream_id = cursor.fetchone()[0]
             if not self.tlm_last_stream_id:
                 self.tlm_last_stream_id = 0
         if stream_type == 'tracking' or not stream_type:
-            cursor.execute("SELECT MAX(stream_id) FROM trk_stream_data_table")
+            cursor.execute("SELECT MAX(stream_id) FROM trk_stream")
             self.trk_last_stream_id = cursor.fetchone()[0]
             if not self.trk_last_stream_id:
                 self.trk_last_stream_id = 0
@@ -335,7 +335,7 @@ class MigrateDB:
         self.__update_stream_data('telemetry', start_time, self.tlm_last_id)
         self.__update_stream_data('tracking', start_time, self.trk_last_id)
         print("\r")
-        print("Updating st_sc_list_table (stations and their connected spacecraft)")
+        print("Updating station_scft (stations and their connected spacecraft)")
         self.__update_sc_list()
 
 if __name__ == '__main__':

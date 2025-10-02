@@ -46,7 +46,7 @@ class Base(DeclarativeBase):
     pass
 
 class TelemStreamMessage(Base):
-    __tablename__ = "tlm_stream_data_table"
+    __tablename__ = "tlm_stream"
     stream_id: Mapped[int] = mapped_column(primary_key=True)
     scId: Mapped[int] = MEDIUMINT()
     msgSrc: Mapped[str]
@@ -64,7 +64,7 @@ class TelemStreamMessage(Base):
     metrics: Mapped[List["TelemMetricMessage"]] = relationship()
 
 class TrackingStreamMessage(Base):
-    __tablename__ = "trk_stream_data_table"
+    __tablename__ = "trk_stream"
     stream_id: Mapped[int] = mapped_column(primary_key=True)
     scId: Mapped[int] = MEDIUMINT()
     msgSrc: Mapped[str]

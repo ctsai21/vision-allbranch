@@ -7,7 +7,7 @@ import mariadb
 import copy
 import smtplib
 import ssl
-from sqlalchemy import create_engine, URL, select, func
+from sqlalchemy import create_engine, URL, select, func, text, column
 from sqlalchemy.orm import Session
 from stream_message import TelemStreamMessage, TrackingStreamMessage
 from metric_message import TelemMetricMessage, TrackingMetricMessage
@@ -44,7 +44,8 @@ def_latency = {
 }
 
 # 45 min stream inactivity window
-inactive_window = '0:45:0'
+INACTIVE_MINUTES = 45
+inactive_window = f"0:{INACTIVE_MINUTES}:0"
 
 engine = None
 def init_orm(username, password, host, database, port=3306):
@@ -223,12 +224,11 @@ class FoveaModel:
 
     def __update_timestamps(self, stream_type=None):
         global engine
-        if stream_type == 'telemetry' or not stream_type:
-            with engine.connect() as conn:
+        with engine.connect() as conn:
+            if stream_type == 'telemetry' or not stream_type:
                 result = conn.execute(select(func.strftime(func.max(TelemMetricMessage.msgTime), '%Y-%m-%dT%H:%i:%s')))
                 self.tlm_timestamp = result.scalars().one()
-        if stream_type == 'tracking' or not stream_type:
-            with engine.connect() as conn:
+            if stream_type == 'tracking' or not stream_type:
                 result = conn.execute(select(func.strftime(func.max(TrackingMetricMessage.msgTime), '%Y-%m-%dT%H:%i:%s')))
                 self.trk_timestamp, = result.scalars().one()
 
@@ -275,6 +275,9 @@ class FoveaModel:
                 self.bitrate_timer.setDaemon(True)
                 self.bitrate_timer.start()
 
+    """
+    update station's max latency?
+    """
     def __update_temp_station_latency(self, stid, latency, data_route, timestamp):
         if stid in self.temp_station_latency_dict:
             station_latency = copy.deepcopy(self.temp_station_latency_dict[stid])
@@ -327,11 +330,14 @@ class FoveaModel:
         Refresh stream data for spacecraft that are still associated with any stations.
         """
         self.logger.debug('Querying spacecraft list...')
-        with engine.connect() as conn:
-            result = conn.execute(select(StationSpacecraft))
+        with Session(engine) as session:
+            stmt = select(StationSpacecraft)
+            self.logger.debug(stmt)
+            result = session.execute(stmt)
             for scid, sc in self.spacecrafts_dict.items():
                 sc.remove_all_stations()
-            for station_spacecraft in result:
+            for row in result:
+                station_spacecraft = row.StationSpacecraft
                 scids = station_spacecraft.scId.split(',')
                 stid = re.sub(r'.*\@', '', station_spacecraft.msgSrc).lower()
                 self.__update_station(stid, 'scid', scids)
@@ -376,7 +382,7 @@ class FoveaModel:
                         self.station_latency_dict[stid][s_type][data_route]['latency'] = 0
                         self.station_latency_dict[stid][s_type][data_route]['timestamp'] = 0
 
-    def __parse_stream_info(self, stream, metric):
+    def __parse_stream_info(self, stream, metrics):
         """
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
@@ -387,13 +393,13 @@ class FoveaModel:
             stream_id = '.'.join((
                 'tlm', stream.scId, stream.msgSrc, stream.dssId, stream.equipId, stream.vsId,
                 stream.vcId, stream.pcId, stream.dlBand, stream.dataType, stream.dataRoute,
-                stream.dataStartTime.rsplit('.', 1)[0], metric.msgType, stream.sessionId
+                stream.dataStartTime.rsplit('.', 1)[0], metrics.msgType, stream.sessionId
             )).lower()
             info = {
                 'stream_id': stream_id,
                 'stream_type': 'telemetry',
-                'msg_type': metric.msgType,
-                'cap_or_dlv': 'capture' if 'cap' in metric.msgType.lower() else 'delivery',
+                'msg_type': metrics.msgType,
+                'cap_or_dlv': 'capture' if 'cap' in metrics.msgType.lower() else 'delivery',
                 'data_route': stream.dataRoute,
                 'sc_id': stream.scId,
                 'msg_src': stream.msgSrc,
@@ -413,13 +419,13 @@ class FoveaModel:
         elif isinstance(stream, TrackingStreamMessage):
             stream_id = '.'.join((
                 'trk', stream.scId , stream.msgSrc, stream.dssId, stream.trkType, stream.trkSubType,
-                stream.trkChanNum, stream.dataRoute, stream.dataStartTime.rsplit('.', 1)[0], metric.msgType, stream.sessionId
+                stream.trkChanNum, stream.dataRoute, stream.dataStartTime.rsplit('.', 1)[0], metrics.msgType, stream.sessionId
             )).lower()
             info = {
                 'stream_id': stream_id,
                 'stream_type': 'tracking',
-                'msg_type': metric.msgType,
-                'cap_or_dlv': 'capture' if 'cap' in metric.msgType else 'delivery',
+                'msg_type': metrics.msgType,
+                'cap_or_dlv': 'capture' if 'cap' in metrics.msgType else 'delivery',
                 'data_route': stream.dataRoute,
                 'sc_id': stream.scId,
                 'msg_src': stream.msgSrc,
@@ -447,50 +453,26 @@ class FoveaModel:
         tlm streamId:
         'tlm.<scId>.<msgSrc>.<dssId>.<equipId>.<vsId>.<vcId>.<pcId>.<dlBand>.<dataType>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
-        self.logger.debug('Querying tlm stream list...')
+        self.logger.debug('Updating TLM stream data...')
         with engine.connect() as conn:
-            result = conn.execute(select(TelemStreamMessage))
-            for telem_stream in result:
+            result = conn.execute(select(TelemStreamMessage)\
+                                  .where(TelemStreamMessage.metrics.msgTime > func.date_sub(func.now(), text(f"INTERVAL {INACTIVE_MINUTES} MINUTE")))\
+                                        .order_by(TelemStreamMessage.metrics.msgTime.desc()))
+            self.logger.debug('Processing TelemStreamMessage results...')
+            for row in result:
+                telem_stream = row.TelemStreamMessage
                 if not self.tlm_timestamp:
-                    self.tlm_timestamp = telem_stream.msgTime
+                    self.tlm_timestamp = telem_stream.metrics.msgTime
                 stid = re.sub(r'.*\@', '', telem_stream.msgSrc).lower()
-                for metric in telem_stream.metrics:
-                    stream_info = self.__parse_stream_info(telem_stream, metric)
-                self.spacecrafts_dict[stream.scId].add_stream(stream_info)
-                self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
-                if msg_time > self.tlm_timestamp:
-                    await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
-                    self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
-        db_conn = self.__get_db_connection()
-        cursor = db_conn.cursor()
-        cursor.execute("USE %s" % schema.DB_NAME)
-        join_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.equipId, s.vsId, s.vcId, s.pcId, \
-                     s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
-                     m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
-                     FROM tlm_stream_data_table s \
-                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
-                     WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
-                     ORDER BY m.msgTime"
-        cursor.execute(
-            join_query,
-            (inactive_window, ),
-        )
-        for row in cursor.fetchall():
-            row = tuple(str(item) if item is not None else None for item in row)
-            msg_time = row[12]
-            if not self.tlm_timestamp:
-                self.tlm_timestamp = msg_time
-            stid = re.sub(r'.*\@', '', row[2]).lower()
-            stream_info = self.__parse_stream_info(row, 'telemetry')
-            self.spacecrafts_dict[row[1]].add_stream(stream_info)
-            self.__update_station_bitrate(stid, row[-3], stream_info['cap_or_dlv'], msg_time)
-            if msg_time > self.tlm_timestamp:
-                await self.__update_stream(stream_info['stream_id'], [row[-6], row[-5], row[-4], row[-3], row[-2]], msg_time, cb)
-                self.__update_temp_station_latency(stid, row[-4], stream_info['data_route'], msg_time)
+                stream_info = self.__parse_stream_info(telem_stream, telem_stream.metrics)
+                self.spacecrafts_dict[telem_stream.scId].add_stream(stream_info)
+                self.__update_station_bitrate(stid, telem_stream.bitRate, stream_info['cap_or_dlv'], telem_stream.metrics.msgTime)
+                if telem_stream.metrics.msgTime > self.tlm_timestamp:
+                    await self.__update_stream(stream_info['stream_id'], [telem_stream.metrics.minLatency, telem_stream.metrics.avgLatency, telem_stream.metrics.maxLatency, telem_stream.metrics.bitRate, telem_stream.metrics.recordCount], telem_stream.metrics.msgTime, cb)
+                    self.__update_temp_station_latency(stid, telem_stream.metrics.maxLatency, stream_info['data_route'], telem_stream.metrics.msgTime)
         self.__push_station_bitrate()
         self.__push_station_latency('telemetry')
         self.__update_timestamps(stream_type='telemetry')
-        db_conn.close()
 
     async def update_trk_stream_data(self, cb: Optional[Callable[[str, dict], Awaitable[None]]] = None):
         """
@@ -502,6 +484,11 @@ class FoveaModel:
         'trk.<scId>.<msgSrc>.<dssId>.<trkType>.<trkSubType>.<trkChanNum>.<dataRoute>.<dataStartTime>.<msgType>.<sessionId>'
         """
         self.logger.debug('Querying tracking stream list...')
+        with engine.connect() as conn:
+            result = conn.execute(select(TrackingStreamMessage)\
+                                  .join(TrackingMetricMessage, TrackingStreamMessage.stream_id == TrackingMetricMessage.stream_id)\
+                                    .where(TrackingMetricMessage.msgTime > func.date_sub(func.now(), text(f"INTERVAL {INACTIVE_MINUTES} MINUTE")))\
+                                        .order_by(TrackingMetricMessage.msgTime.desc()))
         db_conn = self.__get_db_connection()
         cursor = db_conn.cursor()
         cursor.execute("USE %s" % schema.DB_NAME)
@@ -626,7 +613,7 @@ class FoveaModel:
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
-                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN tlm_metrics m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime > SUBTIME(UTC_TIMESTAMP(), %s) \
                      ORDER BY m.msgTime"
         cursor.execute(
@@ -760,7 +747,7 @@ class FoveaModel:
                      s.dlBand, s.dataType, s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
                      m.minLatency, m.avgLatency, m.maxLatency, m.bitRate, m.recordCount, s.notif\
                      FROM tlm_stream_data_table s \
-                     INNER JOIN tlm_metrics_data_table m ON s.stream_id = m.stream_id \
+                     INNER JOIN tlm_metrics m ON s.stream_id = m.stream_id \
                      WHERE m.msgTime >= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s') AND m.msgTime <= DATE_FORMAT(?, '%Y-%m-%dT%H:%i:%s')"
         trk_query = "SELECT m.acct_id, s.scId, s.msgSrc, s.dssId, s.trkType, s.trkSubType, s.trkChanNum, \
                      s.dataRoute, s.dataStartTime, DATE_FORMAT(m.msgTime, '%Y-%m-%dT%H:%i:%s'), m.msgType, s.sessionId, \
