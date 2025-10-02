@@ -30,6 +30,14 @@ Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app w
 
 The `yarn serve` command also does the exact same thing.
 
+### ERR_OSSL_EVP_UNSUPPORTED
+If you get an `ERR_OSSL_EVP_UNSUPPORTED` error, you will need to run the
+following before starting the dev server:
+
+```bash
+export NODE_OPTIONS=--openssl-legacy-provider
+```
+
 ## Code scaffolding
 
 Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
